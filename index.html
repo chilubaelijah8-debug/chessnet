@@ -3169,7 +3169,55 @@ loadChessnetSettings();
   timeSelect.addEventListener("change", newGame);
 
   newGame();
+  // ----- SAVE / RESTORE HOOK (used by auto-save) -----
+  window.chessnetLocal = {
+    snapshot: function () {
+      return {
+        pgn: game.pgn(),
+        moves: game.history().length,
+        over: game.game_over() || timeExpired,
+        whiteTime: whiteTime,
+        blackTime: blackTime,
+        time: timeSelect.value,
+        savedAt: Date.now()
+      };
+    },
 
+    restore: function (saved) {
+      if (!saved || typeof saved.pgn !== "string") return false;
+
+      stopTimer();
+      game.reset();
+
+      if (saved.pgn.trim() && !game.load_pgn(saved.pgn)) {
+        newGame();
+        return false;
+      }
+
+      const wanted = String(saved.time || "");
+      if (wanted && Array.prototype.some.call(timeSelect.options, o => o.value === wanted)) {
+        timeSelect.value = wanted;
+      }
+
+      selectedSquare = null;
+      legalMoves = [];
+      flipped = false;
+      timeExpired = false;
+      whiteTime = Math.max(1, Math.floor(Number(saved.whiteTime)) || 1);
+      blackTime = Math.max(1, Math.floor(Number(saved.blackTime)) || 1);
+
+      const last = game.history({ verbose: true }).slice(-1)[0];
+      lastMove = last ? { from: last.from, to: last.to } : null;
+
+      updateClocks();
+      updateHistory();
+      updateCaptured();
+      updateStatus();
+      renderBoard();
+      startTimer();
+      return true;
+    }
+  };
   console.log("Chessnet chess engine loaded!");
 })();
 </script>
@@ -6672,6 +6720,198 @@ if ("serviceWorker" in navigator) {
   }
 
   refresh();
+})();
+</script>
+  <style>
+#resume-card{margin:0 0 12px;padding:12px;border-radius:12px;background:#281641;border:1px solid #f044ad;font-size:13px;line-height:1.5;color:#e8dcff}
+#resume-card .rs-row{display:flex;gap:8px;margin-top:10px}
+#resume-card .rs-row button{flex:1}
+.game-mode > #resume-card{display:none}
+#pull-pill{position:fixed;top:8px;left:50%;z-index:5000;transform:translate(-50%,-70px);padding:8px 16px;border-radius:20px;background:#1b1232;border:1px solid #f044ad;color:#fff;font-size:13px;opacity:0;pointer-events:none;transition:transform .15s,opacity .15s}
+@media (display-mode: standalone){html,body{overscroll-behavior-y:contain}}
+</style>
+
+<script>
+// CHESSNET AUTO-SAVE (local game) + SWIPE DOWN TO REFRESH
+(function () {
+  const KEY = "chessnet_local_game";
+  const panel = document.querySelector(".chess-game-panel");
+  const controls = panel && panel.querySelector(".chess-controls");
+  const historyBox = document.getElementById("chess-move-history");
+
+  const read = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY));
+      return v && typeof v.pgn === "string" ? v : null;
+    } catch (e) { return null; }
+  };
+  const write = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
+  const clear = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
+
+  const clock = s => {
+    s = Math.max(0, Math.floor(Number(s)) || 0);
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  };
+
+  function ago(ms) {
+    const m = Math.round((Date.now() - Number(ms)) / 60000);
+    if (!(m >= 1)) return "just now";
+    if (m < 60) return m + " min ago";
+    const h = Math.round(m / 60);
+    if (h < 24) return h + " h ago";
+    return Math.round(h / 24) + " d ago";
+  }
+
+  // ---------- CONTINUE CARD ----------
+  let card = null;
+
+  function removeCard() {
+    if (card) {
+      card.remove();
+      card = null;
+    }
+  }
+
+  function showResume() {
+    const api = window.chessnetLocal;
+    const saved = read();
+    if (!api || !saved || !controls) return;
+    if (api.snapshot().moves > 0) return;
+
+    removeCard();
+
+    card = document.createElement("div");
+    card.id = "resume-card";
+    card.innerHTML =
+      "<strong>Unfinished game</strong><br>" +
+      Math.ceil((Number(saved.moves) || 0) / 2) + " moves · White " + clock(saved.whiteTime) +
+      " · Black " + clock(saved.blackTime) + " · saved " + ago(saved.savedAt) +
+      '<div class="rs-row">' +
+        '<button type="button" class="btn" id="rs-go">Continue</button>' +
+        '<button type="button" class="btn btn-outline" id="rs-no">Discard</button>' +
+      "</div>";
+
+    controls.insertAdjacentElement("beforebegin", card);
+
+    card.querySelector("#rs-go").onclick = () => {
+      removeCard();
+      api.restore(saved);
+    };
+    card.querySelector("#rs-no").onclick = () => {
+      clear();
+      removeCard();
+    };
+  }
+
+  // ---------- AUTO-SAVE ----------
+  function save() {
+    const api = window.chessnetLocal;
+    if (!api) return;
+
+    const s = api.snapshot();
+
+    if (s.over) {
+      clear();
+      removeCard();
+      return;
+    }
+
+    // A fresh board never replaces an unfinished saved game
+    if (s.moves === 0) return;
+
+    write(s);
+    removeCard();
+  }
+
+  if (historyBox) {
+    new MutationObserver(save).observe(historyBox, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  }
+
+  setInterval(() => { if (!document.hidden) save(); }, 3000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
+  window.addEventListener("pagehide", save);
+
+  showResume();
+
+  // ---------- SWIPE DOWN TO REFRESH (installed app only) ----------
+  const installed =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+
+  if (!installed) return;
+
+  const pill = document.createElement("div");
+  pill.id = "pull-pill";
+  pill.textContent = "↓ Pull to refresh";
+  document.body.appendChild(pill);
+
+  const topOfPage = () => (document.scrollingElement || document.documentElement).scrollTop <= 0;
+
+  // Never pull on the board, overlays, popups or form fields
+  const blocked = target =>
+    document.body.classList.contains("game-lock") ||
+    document.body.classList.contains("online-lock") ||
+    !!target.closest(
+      "#chess-board, .game-mode, .online-overlay, .gate, .hub-pop, .install-pop, " +
+      ".share-pop, .gameover-overlay, #cn-captcha, input, textarea, select"
+    );
+
+  let startY = 0;
+  let pulling = false;
+  let dist = 0;
+
+  function hidePill() {
+    pill.style.opacity = "0";
+    pill.style.transform = "translate(-50%,-70px)";
+    pill.textContent = "↓ Pull to refresh";
+  }
+
+  document.addEventListener("touchstart", event => {
+    pulling = false;
+    if (event.touches.length !== 1 || blocked(event.target) || !topOfPage()) return;
+
+    startY = event.touches[0].clientY;
+    dist = 0;
+    pulling = true;
+  }, { passive: true });
+
+  document.addEventListener("touchmove", event => {
+    if (!pulling) return;
+
+    if (!topOfPage()) {
+      pulling = false;
+      hidePill();
+      return;
+    }
+
+    dist = event.touches[0].clientY - startY;
+
+    if (dist <= 10) {
+      hidePill();
+      return;
+    }
+
+    const d = Math.min(dist, 150);
+    pill.style.opacity = String(Math.min(1, d / 80));
+    pill.style.transform = "translate(-50%," + (d / 2 - 20) + "px)";
+    pill.textContent = dist > 110 ? "Release to refresh" : "↓ Pull to refresh";
+  }, { passive: true });
+
+  document.addEventListener("touchend", () => {
+    if (!pulling) return;
+    pulling = false;
+
+    if (dist > 110) {
+      pill.textContent = "Refreshing...";
+      setTimeout(() => location.reload(), 150);
+    } else {
+      hidePill();
+    }
+  });
 })();
 </script>
 </body>
