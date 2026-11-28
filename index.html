@@ -1050,6 +1050,97 @@ footer {
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   window.chessnetSupabase = client;
 
+  // ===== CHESSNET BOT PROTECTION (Cloudflare Turnstile) =====
+  // Every sign-up and log-in shows a security check first.
+  // The Site Key is public. The Secret Key goes only into Supabase.
+  const TURNSTILE_SITE_KEY = "0x4AAAAAAGXCQkYlemOx1eTm";
+  let turnstileLoading = null;
+
+  function loadTurnstile() {
+    if (window.turnstile) return Promise.resolve();
+    if (!turnstileLoading) {
+      turnstileLoading = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        const fail = () => {
+          clearTimeout(timer);
+          script.remove();
+          turnstileLoading = null;
+          reject(new Error("The security check could not load. Check your internet and try again."));
+        };
+        const timer = setTimeout(fail, 15000);
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.onload = () => { clearTimeout(timer); window.turnstile ? resolve() : fail(); };
+        script.onerror = fail;
+        document.head.appendChild(script);
+      });
+    }
+    return turnstileLoading;
+  }
+
+  async function securityCheck() {
+    await loadTurnstile();
+    return new Promise((resolve, reject) => {
+      const pop = document.createElement("div");
+      pop.id = "cn-captcha";
+      pop.style.cssText = "position:fixed;inset:0;z-index:6000;display:flex;" +
+        "align-items:center;justify-content:center;padding:8px;background:rgba(5,0,20,.9);";
+      pop.innerHTML = '<div style="width:100%;max-width:340px;background:#1b1232;color:#fff;' +
+        'border:2px solid #922de2;border-radius:16px;padding:18px 6px;text-align:center">' +
+        '<h3 style="margin-bottom:12px">Security check</h3>' +
+        '<div id="cn-captcha-box" style="min-height:70px;display:flex;justify-content:center"></div>' +
+        '<p id="cn-captcha-msg" style="font-size:13px;color:#cbb5ff;margin:10px 8px">' +
+        'Checking that you are not a bot...</p>' +
+        '<button type="button" id="cn-captcha-cancel" style="padding:9px 18px;border-radius:8px;' +
+        'border:1px solid #f044ad;background:transparent;color:#fff;cursor:pointer">Cancel</button></div>';
+      document.body.appendChild(pop);
+
+      let widget = null;
+      const close = () => {
+        try { if (widget !== null) window.turnstile.remove(widget); } catch (e) {}
+        pop.remove();
+      };
+      const message = text => pop.querySelector("#cn-captcha-msg").textContent = text;
+
+      pop.querySelector("#cn-captcha-cancel").onclick = () => {
+        close();
+        reject(new Error("Security check not completed. Please try again."));
+      };
+
+      try {
+        widget = window.turnstile.render(pop.querySelector("#cn-captcha-box"), {
+          sitekey: TURNSTILE_SITE_KEY,
+          theme: "dark",
+          size: "flexible",
+          callback: token => setTimeout(() => { close(); resolve(token); }, 300),
+          "error-callback": code => {
+            message("The security check failed (" + code + "). Tap Cancel and try again.");
+            return true;
+          },
+          "expired-callback": () => message("The check expired. Tap Cancel and try again.")
+        });
+      } catch (e) {
+        close();
+        reject(new Error("The security check could not start. Please try again."));
+      }
+    });
+  }
+
+  ["signUp", "signInWithPassword"].forEach(name => {
+    const original = client.auth[name].bind(client.auth);
+    client.auth[name] = async details => {
+      let captchaToken;
+      try {
+        captchaToken = await securityCheck();
+      } catch (error) {
+        return { data: { user: null, session: null }, error: error };
+      }
+      return original(Object.assign({}, details, {
+        options: Object.assign({}, details.options, { captchaToken: captchaToken })
+      }));
+    };
+  });
+  // ===== END BOT PROTECTION =====
+
 // LOAD SAVED CHESS ACCOUNT CONNECTIONS + RATING ANALYTICS
 async function loadConnectedAccounts(userId) {
   const { data, error } = await client
@@ -5019,6 +5110,39 @@ main .home-shortcuts small{display:block}
 .main-nav a[href="#rankings"],.home-shortcut[href="#rankings"]{display:none!important}
 #chessnet-groups button.zed-toggle{width:100%;margin-top:12px;background:transparent;border:1px solid #f044ad;color:#fff}
 #zed-hub .passed{display:block;margin-top:3px;font-size:12px}
+/* COMPACT RANKINGS */
+@media(max-width:700px){#chessnet-groups{padding:14px 6px}#chessnet-groups #zed-hub .hub-box{padding:12px 6px}}
+#zed-hub .rk-me{display:block;width:100%;text-align:left;font-size:12px;color:#cbb5ff;margin:4px 0 8px;cursor:pointer}
+#zed-hub .rk-tabs{display:flex;gap:6px;margin:8px 0}
+#chessnet-groups #zed-hub .rk-tabs button{flex:1;padding:7px 4px;font-size:12px}
+#zed-hub .rk-head,#zed-hub .rk-row{display:grid;grid-template-columns:44px minmax(0,1fr) 36px 50px;column-gap:4px;align-items:center;padding:0 8px 0 2px}
+#zed-hub .rk-head{font-size:10px;color:#9e89c1;margin:4px 0}
+#zed-hub .rk-head span:nth-child(1),#zed-hub .rk-head span:nth-child(3){text-align:center}
+#zed-hub .rk-head span:last-child{text-align:right}
+#zed-hub .rk-row{min-height:44px;padding-top:4px;padding-bottom:4px;margin-bottom:4px;background:#1b1232;border:1px solid #2e1d4d;border-radius:9px;cursor:pointer}
+#zed-hub .rk-row.t1{background:linear-gradient(90deg,#4a3708,#1b1232 70%);border-color:#a87400}
+#zed-hub .rk-row.t2{background:linear-gradient(90deg,#303849,#1b1232 70%);border-color:#69758a}
+#zed-hub .rk-row.t3{background:linear-gradient(90deg,#44250f,#1b1232 70%);border-color:#8a4a18}
+#zed-hub .rk-row.mine{border:2px solid #f044ad}
+#zed-hub .rk-pos{grid-column:1;grid-row:1;display:flex;justify-content:center;align-items:center;gap:2px;font-size:13px;color:#cbb5ff;font-weight:bold}
+#zed-hub .rk-pos svg{width:22px;height:20px;flex-shrink:0}
+#zed-hub .rk-name{grid-column:2;grid-row:1;min-width:0;line-height:1.3}
+#zed-hub .rk-name b{font-size:13px;overflow-wrap:anywhere}
+#zed-hub .rk-name small{display:block;font-size:10px;color:#a994cc}
+#zed-hub .rk-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3ee089;margin-left:5px}
+#zed-hub .rk-dot.play{background:#facc15}
+#zed-hub .rk-move{grid-column:3;grid-row:1;text-align:center;font-size:12px;font-weight:bold;white-space:nowrap}
+#zed-hub .rk-rating{grid-column:4;grid-row:1;text-align:right;line-height:1.25}
+#zed-hub .rk-rating b{display:block;font-size:14px}
+#zed-hub .rk-rating small{font-size:10px}
+#zed-hub .rk-story{grid-column:2 / -1;grid-row:2;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+#zed-hub .rk-story span{display:block}
+#zed-hub .rk-open{margin:-2px 0 6px;padding:8px 10px;background:#281641;border-radius:9px;font-size:11px;color:#cbb5ff;line-height:1.5}
+#zed-hub .rk-open .rk-acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+#chessnet-groups #zed-hub .rk-open .rk-acts>*{padding:7px 12px;font-size:12px}
+#zed-hub .rk-pager{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:#cbb5ff}
+#chessnet-groups #zed-hub .rk-pager button{padding:7px 13px;font-size:12px}
+#chessnet-groups #zed-hub .rk-pager button:disabled{opacity:.35}
 </style>
 
 <script>
@@ -5088,6 +5212,8 @@ main .home-shortcuts small{display:block}
   let members = [], statuses = {}, history_ = {}, myLichess = "";
   let isMember = false, session = null, run = 0;
   let loading = false, loadError = "", loadedAt = 0;
+  let daily = {}, page = 0, openId = "";
+  let size = recall("size", "10");
 
   const safe = v => String(v ?? "").replace(/[&<>"']/g, c =>
     ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -5247,6 +5373,28 @@ main .home-shortcuts small{display:block}
     if (result.error) throw new Error("Arrows: " + result.error.message);
     history_ = {};
     result.data.forEach(row => history_[row.perf] = row.moves);
+    await readDaily();
+  }
+
+  // Games played today. If this fails, the rankings still work.
+  async function readDaily() {
+    try {
+      const result = await db.from("chessnet_daily_games").select("perf, day, base, latest");
+      daily = {};
+      if (!result.error) result.data.forEach(row => daily[row.perf] = row);
+    } catch (e) { daily = {}; }
+  }
+
+  // Today's date in Zambia, as YYYY-MM-DD
+  const zambiaDay = () => new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 10);
+
+  function gamesToday(id) {
+    const row = daily[perf];
+    if (!row) return "";
+    if (row.day !== zambiaDay()) return "Today's count not updated yet";
+    if (!(id in row.base) || !(id in row.latest)) return "Count starting";
+    const n = Math.max(0, Number(row.latest[id]) - Number(row.base[id]));
+    return n + (n === 1 ? " game today" : " games today");
   }
 
   async function load() {
@@ -5295,14 +5443,22 @@ main .home-shortcuts small{display:block}
   }
 
   // ---------- RANKINGS ----------
+  function crown(place) {
+    const c = [["#ffd34d", "#a87400"], ["#dfe6f2", "#7d899c"], ["#e09a5c", "#8a4a18"]][place - 1];
+    return '<svg viewBox="0 0 24 22" aria-hidden="true"><g fill="' + c[0] + '" stroke="' + c[1] +
+      '" stroke-width="1.2" stroke-linejoin="round"><path d="M2 6L7.5 11L12 3L16.5 11L22 6L20 17H4Z"/>' +
+      '<rect x="4" y="18" width="16" height="3" rx="1"/><circle cx="2" cy="5" r="1.5"/>' +
+      '<circle cx="12" cy="2.5" r="1.8"/><circle cx="22" cy="5" r="1.5"/></g>' +
+      '<circle cx="12" cy="13.5" r="1.8" fill="#fff" opacity=".85"/></svg>';
+  }
+
   function renderRankings() {
-    body.innerHTML = '<div class="hub-tabs" id="hub-perf"></div>' +
-      '<button type="button" id="hub-refresh" class="off">↻ Refresh</button>' +
-      '<p class="hub-msg" id="hub-note"></p><div id="hub-list"></div>';
+    body.innerHTML = '<div class="rk-tabs" id="hub-perf"></div>' +
+      '<div class="rk-me" id="rk-me"></div><p class="hub-msg" id="hub-note"></p>' +
+      '<div id="hub-list"></div><div id="rk-foot"></div>';
     tabButtons(body.querySelector("#hub-perf"),
       [["rapid", "Rapid"], ["blitz", "Blitz"], ["bullet", "Bullet"]], perf,
-      v => { perf = v; remember("perf", v); renderRankings(); });
-    body.querySelector("#hub-refresh").onclick = load;
+      v => { perf = v; page = 0; openId = ""; remember("perf", v); renderRankings(); });
 
     const note = body.querySelector("#hub-note");
     if (loading) { note.textContent = "Loading team..."; return; }
@@ -5312,61 +5468,113 @@ main .home-shortcuts small{display:block}
     Object.entries(history_[perf] || {}).forEach(([id, m]) => {
       if (Date.now() - new Date(m.at).getTime() < 86400000) moves[id] = m;
     });
-    note.textContent = loadError || (Object.keys(moves).length
-      ? "Movements from the last 24 hours."
-      : "No new movements in the last 24 hours.");
+    note.textContent = loadError || (Object.keys(moves).length ? "" : "No new movements in the last 24 hours.");
+    note.style.display = note.textContent ? "block" : "none";
 
     const players = ranked(perf);
     // Members without games in this category stay listed at the bottom
-    const unrated = members.filter(m => !players.includes(m));
+    const all = players.concat(members.filter(m => !players.includes(m)));
+    const per = size === "all" ? Math.max(1, all.length) : Number(size);
+    const pages = Math.max(1, Math.ceil(all.length / per));
+    page = Math.min(Math.max(0, page), pages - 1);
+    const start = page * per;
 
-    body.querySelector("#hub-list").innerHTML = players.concat(unrated).map((m, i) => {
-      const isRanked = i < players.length;
-      let move = "", story = "", elo = "";
-      const change = isRanked && moves[m.id];
-      if (isRanked) move = '<div class="move same">—</div>';
-      if (change) {
-        if (change.diff) {
-          move = '<div class="move ' + (change.diff > 0 ? "up" : "down") + '"><i class="ti ti-arrow-' +
-            (change.diff > 0 ? "up" : "down") + '"></i>' + Math.abs(change.diff) + "</div>";
-        }
-        if (change.elo) {
-          elo = ' <span class="elo ' + (change.elo > 0 ? "up" : "down") + '">' +
-            (change.elo > 0 ? "+" : "") + Number(change.elo) + " Elo</span>";
-        }
-        const names = list => list.slice(0, 3).map(safe).join(", ") +
-          (list.length > 3 ? " +" + (list.length - 3) + " more" : "");
-        if (change.from !== change.to) {
-          story += '<span class="passed">Moved #' + Number(change.from) + " → #" + Number(change.to) + "</span>";
-        }
-        if (change.passed.length) {
-          story += '<span class="passed up">▲ Passed ' + names(change.passed) + "</span>";
-        }
-        if (change.passedBy.length) {
-          story += '<span class="passed down">▼ Passed by ' + names(change.passedBy) + "</span>";
-        }
-      }
+    // Your position: tap it to go to your page
+    const mineAt = all.findIndex(m => m.id === myLichess);
+    const meLine = body.querySelector("#rk-me");
+    if (mineAt >= 0) {
+      const today = gamesToday(myLichess);
+      meLine.textContent = (mineAt < players.length ? "Your position: #" + (mineAt + 1)
+        : "You have no " + perf + " games yet") + (today ? " · " + today : "") + "  ›";
+      meLine.onclick = () => { page = Math.floor(mineAt / per); openId = ""; renderRankings(); };
+    }
 
-      const s = statuses[m.id] || {};
-      const state = s.playing ? "♟ Playing" : s.online ? "● Online" : "● Offline";
-      const color = s.playing ? "#facc15" : s.online ? "#55dfa0" : "#9e89c1";
-      const profile = API + "/@/" + encodeURIComponent(m.username);
+    const names = list => list.slice(0, 2).map(safe).join(", ") +
+      (list.length > 2 ? " +" + (list.length - 2) + " more" : "");
 
-      let actions = '<a class="hub-btn" target="_blank" rel="noopener" href="' + profile + '">View</a>';
-      if (s.playing) {
-        const watch = s.playingId ? API + "/" + encodeURIComponent(s.playingId) : profile + "/tv";
-        actions = '<a class="hub-btn" target="_blank" rel="noopener" href="' + watch + '">Watch</a>' + actions;
-      } else if (s.online && !s.playing && m.id !== myLichess) {
-        actions = '<button type="button" data-challenge="' + safe(m.username) + '">Challenge</button>' + actions;
-      }
+    body.querySelector("#hub-list").innerHTML =
+      '<div class="rk-head"><span>RANK</span><span>PLAYER</span><span>MOVE</span><span>RATING</span></div>' +
+      all.slice(start, start + per).map((m, n) => {
+        const place = start + n + 1;
+        const isRanked = place <= players.length;
+        const change = isRanked ? moves[m.id] : null;
+        const s = statuses[m.id] || {};
 
-      return '<div class="hub-row"><div class="pos">' + (isRanked ? i + 1 : "–") + move + "</div>" +
-        '<div class="who"><strong>' + safe(m.username) + "</strong>" + elo + "<small>" +
-        (isRanked ? m.perfs[perf].rating + (m.perfs[perf].prov ? "?" : "") : "No " + perf + " games") +
-        ' · <span style="color:' + color + '">' + state + "</span></small>" + story + "</div>" +
-        '<div class="acts">' + actions + "</div></div>";
-    }).join("");
+        let move = '<span class="same">—</span>', elo = '<small class="same">0</small>', story = "";
+        if (change) {
+          if (change.diff) {
+            move = '<span class="' + (change.diff > 0 ? "up" : "down") + '">' +
+              (change.diff > 0 ? "▲" : "▼") + Math.abs(Number(change.diff)) + "</span>";
+          }
+          if (change.elo) {
+            elo = '<small class="' + (change.elo > 0 ? "up" : "down") + '">' +
+              (change.elo > 0 ? "+" : "") + Number(change.elo) + "</small>";
+          }
+          if (change.passed.length) story += '<span class="up">▲ Passed ' + names(change.passed) + "</span>";
+          if (change.passedBy.length) story += '<span class="down">▼ Passed by ' + names(change.passedBy) + "</span>";
+        }
 
+        const top = isRanked && place <= 3;
+        const position = !isRanked ? "–" : (top ? crown(place) : "") + "<span>" + place + "</span>";
+        const dot = s.playing ? '<i class="rk-dot play" title="Playing"></i>'
+          : s.online ? '<i class="rk-dot" title="Online"></i>' : "";
+        const today = gamesToday(m.id);
+
+        let row = '<div class="rk-row' + (top ? " t" + place : "") + (m.id === myLichess ? " mine" : "") +
+          '" role="button" tabindex="0" data-row="' + safe(m.id) + '">' +
+          '<div class="rk-pos">' + position + "</div>" +
+          '<div class="rk-name"><b>' + safe(m.username) + "</b>" + dot +
+          (today ? "<small>" + today + "</small>" : "") + "</div>" +
+          '<div class="rk-move">' + (isRanked ? move : "") + "</div>" +
+          '<div class="rk-rating">' + (isRanked
+            ? "<b>" + Number(m.perfs[perf].rating) + (m.perfs[perf].prov ? "?" : "") + "</b>" + elo
+            : '<small class="same">No games</small>') + "</div>" +
+          (story ? '<div class="rk-story">' + story + "</div>" : "") + "</div>";
+
+        if (openId !== m.id) return row;
+
+        // Tapped player: details and buttons. Offline players only get View.
+        const profile = API + "/@/" + encodeURIComponent(m.username);
+        let actions = '<a class="hub-btn" target="_blank" rel="noopener" href="' + profile + '">View</a>';
+        if (s.playing) {
+          const watch = s.playingId ? API + "/" + encodeURIComponent(s.playingId) : profile + "/tv";
+          actions = '<a class="hub-btn" target="_blank" rel="noopener" href="' + watch + '">Watch</a>' + actions;
+        } else if (s.online && m.id !== myLichess) {
+          actions = '<button type="button" data-challenge="' + safe(m.username) + '">Challenge</button>' + actions;
+        }
+        let info = s.playing ? "Playing now" : s.online ? "Online" : "Offline";
+        if (change && change.from !== change.to) {
+          info += " · Moved #" + Number(change.from) + " → #" + Number(change.to);
+        }
+        if (change && change.passed.length) info += "<br>▲ Passed " + change.passed.map(safe).join(", ");
+        if (change && change.passedBy.length) info += "<br>▼ Passed by " + change.passedBy.map(safe).join(", ");
+        return row + '<div class="rk-open">' + info + '<div class="rk-acts">' + actions + "</div></div>";
+      }).join("");
+
+    const foot = body.querySelector("#rk-foot");
+    foot.innerHTML = '<div class="rk-pager"><button type="button" id="rk-back">‹ Back</button>' +
+      "<b>" + (all.length ? start + 1 : 0) + "–" + Math.min(start + per, all.length) + " of " + all.length +
+      '</b><button type="button" id="rk-next">Next ›</button></div>' +
+      '<div class="rk-tabs" id="rk-size"></div>' +
+      '<button type="button" id="hub-refresh" class="off">↻ Refresh</button>';
+    const back = foot.querySelector("#rk-back"), next = foot.querySelector("#rk-next");
+    back.disabled = page === 0;
+    next.disabled = page >= pages - 1;
+    const turn = step => {
+      page += step; openId = ""; renderRankings();
+      body.querySelector("#hub-perf").scrollIntoView({ block: "start" });
+    };
+    back.onclick = () => turn(-1);
+    next.onclick = () => turn(1);
+    tabButtons(foot.querySelector("#rk-size"), [["10", "Top 10"], ["20", "Top 20"], ["all", "All"]], size,
+      v => { size = v; page = 0; openId = ""; remember("size", v); renderRankings(); });
+    foot.querySelector("#hub-refresh").onclick = load;
+
+    body.querySelectorAll("[data-row]").forEach(row => {
+      const toggle = () => { openId = openId === row.dataset.row ? "" : row.dataset.row; renderRankings(); };
+      row.onclick = toggle;
+      row.onkeydown = e => { if (e.key === "Enter") toggle(); };
+    });
     body.querySelectorAll("[data-challenge]").forEach(b => {
       b.onclick = () => challenge(b.dataset.challenge);
     });
