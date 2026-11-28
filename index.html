@@ -5079,6 +5079,14 @@ body.online-lock{overflow:hidden}
   (playMatch || controls).insertAdjacentElement("afterend", button);
 
   button.addEventListener("click", openOverlay);
+
+  // used by knockout tournaments to play a match on this board
+  window.chessnetOpenGame = function (id, color, rated) {
+    openOverlay();
+    token = getToken();
+    if (!token) return;
+    startGame({ gameId: id, color: color, rated: rated });
+  };
 })();
 </script>
   <!-- CHESSNET 2x2 HOME + MATCHING ICONS -->
@@ -5158,37 +5166,47 @@ main .home-shortcuts small{display:block}
 .main-nav a[href="#rankings"],.home-shortcut[href="#rankings"]{display:none!important}
 #chessnet-groups button.zed-toggle{width:100%;margin-top:12px;background:transparent;border:1px solid #f044ad;color:#fff}
 #zed-hub .passed{display:block;margin-top:3px;font-size:12px}
-/* COMPACT RANKINGS */
+/* ELITE LEAGUE RANKINGS */
 @media(max-width:700px){#chessnet-groups{padding:14px 6px}#chessnet-groups #zed-hub .hub-box{padding:12px 6px}}
-#zed-hub .rk-me{display:block;width:100%;text-align:left;font-size:12px;color:#cbb5ff;margin:4px 0 8px;cursor:pointer}
-#zed-hub .rk-tabs{display:flex;gap:6px;margin:8px 0}
-#chessnet-groups #zed-hub .rk-tabs button{flex:1;padding:7px 4px;font-size:12px}
-#zed-hub .rk-head,#zed-hub .rk-row{display:grid;grid-template-columns:44px minmax(0,1fr) 36px 50px;column-gap:4px;align-items:center;padding:0 8px 0 2px}
-#zed-hub .rk-head{font-size:10px;color:#9e89c1;margin:4px 0}
-#zed-hub .rk-head span:nth-child(1),#zed-hub .rk-head span:nth-child(3){text-align:center}
-#zed-hub .rk-head span:last-child{text-align:right}
-#zed-hub .rk-row{min-height:44px;padding-top:4px;padding-bottom:4px;margin-bottom:4px;background:#1b1232;border:1px solid #2e1d4d;border-radius:9px;cursor:pointer}
-#zed-hub .rk-row.t1{background:linear-gradient(90deg,#4a3708,#1b1232 70%);border-color:#a87400}
-#zed-hub .rk-row.t2{background:linear-gradient(90deg,#303849,#1b1232 70%);border-color:#69758a}
-#zed-hub .rk-row.t3{background:linear-gradient(90deg,#44250f,#1b1232 70%);border-color:#8a4a18}
-#zed-hub .rk-row.mine{border:2px solid #f044ad}
-#zed-hub .rk-pos{grid-column:1;grid-row:1;display:flex;justify-content:center;align-items:center;gap:2px;font-size:13px;color:#cbb5ff;font-weight:bold}
-#zed-hub .rk-pos svg{width:22px;height:20px;flex-shrink:0}
-#zed-hub .rk-name{grid-column:2;grid-row:1;min-width:0;line-height:1.3}
-#zed-hub .rk-name b{font-size:13px;overflow-wrap:anywhere}
-#zed-hub .rk-name small{display:block;font-size:10px;color:#a994cc}
+#zed-hub .rk-title{font-size:18px;font-weight:bold;color:#fff;margin-top:8px}
+#chessnet-groups #zed-hub .rk-lines{display:flex;gap:0;border-bottom:1px solid #2b1f45;margin:8px 0 10px}
+#chessnet-groups #zed-hub .rk-lines button,#chessnet-groups #zed-hub .rk-lines button.off{flex:1;background:transparent;border:0;border-bottom:3px solid #f044ad;border-radius:0;color:#fff;padding:10px 0;font-size:12px;text-transform:uppercase}
+#chessnet-groups #zed-hub .rk-lines button.off{border-bottom-color:transparent;color:#9e8db8}
+#zed-hub .rk-sum{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;background:#161027;border:1px solid #2b1f45;border-radius:8px;padding:10px 2px;cursor:pointer}
+#zed-hub .rk-sum b{display:block;font-size:17px;color:#fff}
+#zed-hub .rk-sum small{font-size:10px;color:#9e8db8}
+#zed-hub .rk-sum b.up{color:#55dfa0}#zed-hub .rk-sum b.down{color:#ff737d}
+#zed-hub .rk-head,#zed-hub .rk-row{display:grid;grid-template-columns:36px minmax(0,1fr) 54px;column-gap:8px;align-items:center}
+#zed-hub .rk-head{font-size:10px;letter-spacing:1px;color:#9e89c1;margin:12px 0 4px;padding:0 6px 0 3px}
+#zed-hub .rk-head span:first-child{text-align:center}#zed-hub .rk-head span:last-child{text-align:right}
+#zed-hub .rk-row{padding:9px 6px 9px 0;border-bottom:1px solid #2b1f45;border-left:3px solid transparent;cursor:pointer}
+#zed-hub .rk-row.t1{border-left-color:#e8c35a}#zed-hub .rk-row.t2{border-left-color:#c3cddd}#zed-hub .rk-row.t3{border-left-color:#c98d5c}
+#zed-hub .rk-row.mine{background:#2a1749}
+#zed-hub .rk-pos{text-align:center;line-height:1.2}
+#zed-hub .rk-pos b{display:block;font-size:15px;color:#fff}
+#zed-hub .rk-row.t1 .rk-pos b,#zed-hub .rk-row.t2 .rk-pos b,#zed-hub .rk-row.t3 .rk-pos b{font-size:20px}
+#zed-hub .rk-pos span{font-size:10px;font-weight:bold}
+#zed-hub .rk-name{min-width:0;line-height:1.35}
+#zed-hub .rk-name>b{font-size:13px;overflow-wrap:anywhere}
 #zed-hub .rk-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3ee089;margin-left:5px}
 #zed-hub .rk-dot.play{background:#facc15}
-#zed-hub .rk-move{grid-column:3;grid-row:1;text-align:center;font-size:12px;font-weight:bold;white-space:nowrap}
-#zed-hub .rk-rating{grid-column:4;grid-row:1;text-align:right;line-height:1.25}
-#zed-hub .rk-rating b{display:block;font-size:14px}
-#zed-hub .rk-rating small{font-size:10px}
-#zed-hub .rk-story{grid-column:2 / -1;grid-row:2;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
-#zed-hub .rk-story span{display:block}
-#zed-hub .rk-open{margin:-2px 0 6px;padding:8px 10px;background:#281641;border-radius:9px;font-size:11px;color:#cbb5ff;line-height:1.5}
+#zed-hub .rk-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:#9e8db8;margin-top:3px}
+#zed-hub .rk-form{display:inline-flex;gap:2px}
+#zed-hub .rk-form i{display:block;width:8px;height:12px;border-radius:2px;background:#2f2548}
+#zed-hub .rk-form i.W{background:#3fbf83}#zed-hub .rk-form i.L{background:#e0606c}#zed-hub .rk-form i.D{background:#8478a0}
+#zed-hub .rk-story span,#zed-hub .rk-streak{display:block;font-size:10.5px;line-height:1.45;overflow-wrap:anywhere}
+#zed-hub .rk-streak{color:#f044ad;font-weight:bold}
+#zed-hub .rk-streak:empty{display:none}
+#zed-hub .rk-rating{text-align:right;line-height:1.3}
+#zed-hub .rk-rating b{display:block;font-size:15px}
+#zed-hub .rk-rating small{font-size:11px}
+#zed-hub .rk-open{margin:0 0 4px;padding:9px 10px;background:#1f1536;border-radius:0 0 8px 8px;font-size:11px;color:#cbb5ff;line-height:1.5}
 #zed-hub .rk-open .rk-acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 #chessnet-groups #zed-hub .rk-open .rk-acts>*{padding:7px 12px;font-size:12px}
-#zed-hub .rk-pager{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:#cbb5ff}
+#zed-hub .rk-key{font-size:10px;color:#9e8db8;margin-top:6px}
+#zed-hub .rk-tabs{display:flex;gap:6px;margin:8px 0}
+#chessnet-groups #zed-hub .rk-tabs button{flex:1;padding:7px 4px;font-size:12px}
+#zed-hub .rk-pager{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:#cbb5ff}
 #chessnet-groups #zed-hub .rk-pager button{padding:7px 13px;font-size:12px}
 #chessnet-groups #zed-hub .rk-pager button:disabled{opacity:.35}
 </style>
@@ -5360,7 +5378,8 @@ main .home-shortcuts small{display:block}
     else if (tab === "tournaments") {
       // don't wipe a half-filled form
       const typing = body.querySelector("#t-name");
-      if (!typing || !typing.value) renderTournaments();
+      // don't reset an open knockout either
+      if ((!typing || !typing.value) && !body.querySelector("[data-ko-busy]")) renderTournaments();
     }
     else renderAdmins();
   }
@@ -5490,19 +5509,72 @@ main .home-shortcuts small{display:block}
     render();
   }
 
-  // ---------- RANKINGS ----------
-  function crown(place) {
-    const c = [["#ffd34d", "#a87400"], ["#dfe6f2", "#7d899c"], ["#e09a5c", "#8a4a18"]][place - 1];
-    return '<svg viewBox="0 0 24 22" aria-hidden="true"><g fill="' + c[0] + '" stroke="' + c[1] +
-      '" stroke-width="1.2" stroke-linejoin="round"><path d="M2 6L7.5 11L12 3L16.5 11L22 6L20 17H4Z"/>' +
-      '<rect x="4" y="18" width="16" height="3" rx="1"/><circle cx="2" cy="5" r="1.5"/>' +
-      '<circle cx="12" cy="2.5" r="1.8"/><circle cx="22" cy="5" r="1.5"/></g>' +
-      '<circle cx="12" cy="13.5" r="1.8" fill="#fff" opacity=".85"/></svg>';
+  // ---------- LAST 5 RESULTS AND WIN STREAKS (from Lichess) ----------
+  const formCache = {};
+  let formQueue = [], formBusy = false, formPause = 0;
+  const formKey = (m, type) => type + ":" + m.id;
+
+  function formBoxes(entry) {
+    const list = entry ? entry.list.slice(0, 5).reverse() : [];
+    let html = "";
+    for (let i = 0; i < 5; i++) {
+      const r = list[i - (5 - list.length)] || "";
+      html += '<i class="' + r + '"></i>';
+    }
+    return html;
+  }
+  function streakText(entry) {
+    if (!entry) return "";
+    let n = 0;
+    while (entry.list[n] === "W") n++;
+    if (n < 3) return "";
+    return n + (n >= 15 ? "+" : "") + " wins in a row";
+  }
+  function paintForm(m, type) {
+    if (type !== perf) return;
+    const row = body.querySelector('[data-row="' + CSS.escape(m.id) + '"]');
+    if (!row) return;
+    const entry = formCache[formKey(m, type)];
+    row.querySelector(".rk-form").innerHTML = formBoxes(entry);
+    row.querySelector(".rk-streak").textContent = streakText(entry);
+  }
+  function wantForm(list, type) {
+    formQueue = list.filter(m => {
+      const entry = formCache[formKey(m, type)];
+      return !entry || entry.games !== m.perfs[type].games;
+    }).map(m => ({ m: m, type: type }));
+    runForm();
+  }
+  // one request at a time, so Lichess is not overloaded
+  async function runForm() {
+    if (formBusy || Date.now() < formPause) return;
+    formBusy = true;
+    while (formQueue.length) {
+      const job = formQueue.shift();
+      try {
+        const res = await fetch(API + "/api/games/user/" + encodeURIComponent(job.m.username) +
+          "?max=15&rated=true&moves=false&perfType=" + job.type,
+          { headers: headers({ Accept: "application/x-ndjson" }) });
+        if (res.status === 429) { formPause = Date.now() + 65000; formQueue = []; break; }
+        if (!res.ok) continue;
+        const list = ndjson(await res.text())
+          .filter(g => !["created", "started", "aborted", "noStart"].includes(g.status))
+          .map(g => {
+            if (!g.winner) return "D";
+            const side = g.players?.white?.user?.id === job.m.id ? "white" : "black";
+            return g.winner === side ? "W" : "L";
+          });
+        formCache[formKey(job.m, job.type)] = { list: list, games: job.m.perfs[job.type].games };
+        paintForm(job.m, job.type);
+      } catch (e) {}
+    }
+    formBusy = false;
   }
 
+  // ---------- RANKINGS ----------
   function renderRankings() {
-    body.innerHTML = '<div class="rk-tabs" id="hub-perf"></div>' +
-      '<div class="rk-me" id="rk-me"></div><p class="hub-msg" id="hub-note"></p>' +
+    body.innerHTML = '<div class="rk-title">Elite League</div><div class="rk-lines" id="hub-perf"></div>' +
+      '<div id="rk-me"></div><p class="hub-msg" id="hub-note"></p>' +
       '<div id="hub-list"></div><div id="rk-foot"></div>';
     tabButtons(body.querySelector("#hub-perf"),
       [["rapid", "Rapid"], ["blitz", "Blitz"], ["bullet", "Bullet"]], perf,
@@ -5527,21 +5599,31 @@ main .home-shortcuts small{display:block}
     page = Math.min(Math.max(0, page), pages - 1);
     const start = page * per;
 
-    // Your position: tap it to go to your page
+    // Your summary: tap it to go to your page
     const mineAt = all.findIndex(m => m.id === myLichess);
-    const meLine = body.querySelector("#rk-me");
-    if (mineAt >= 0) {
-      const today = gamesToday(myLichess);
-      meLine.textContent = (mineAt < players.length ? "Your position: #" + (mineAt + 1)
-        : "You have no " + perf + " games yet") + (today ? " · " + today : "") + "  ›";
-      meLine.onclick = () => { page = Math.floor(mineAt / per); openId = ""; renderRankings(); };
+    const meBox = body.querySelector("#rk-me");
+    if (mineAt >= 0 && mineAt < players.length) {
+      const mine = players[mineAt].perfs[perf].rating;
+      const change = Number(moves[myLichess]?.elo || 0);
+      const gap = mineAt ? players[mineAt - 1].perfs[perf].rating - mine + 1 : 0;
+      meBox.className = "rk-sum";
+      meBox.innerHTML = "<div><b>#" + (mineAt + 1) + "</b><small>Your rank</small></div>" +
+        "<div><b>" + Number(mine) + "</b><small>Rating</small></div>" +
+        '<div><b class="' + (change > 0 ? "up" : change < 0 ? "down" : "") + '">' + (change > 0 ? "+" : "") + change +
+        "</b><small>24 hours</small></div>" +
+        "<div><b>" + (mineAt ? Math.max(1, gap) : "1st") + "</b><small>" +
+        (mineAt ? "points to pass #" + mineAt : "You lead") + "</small></div>";
+      meBox.onclick = () => { page = Math.floor(mineAt / per); openId = ""; renderRankings(); };
+    } else if (mineAt >= 0) {
+      meBox.className = "hub-msg";
+      meBox.textContent = "You have no " + perf + " games yet.";
     }
 
     const names = list => list.slice(0, 2).map(safe).join(", ") +
       (list.length > 2 ? " +" + (list.length - 2) + " more" : "");
 
     body.querySelector("#hub-list").innerHTML =
-      '<div class="rk-head"><span>RANK</span><span>PLAYER</span><span>MOVE</span><span>RATING</span></div>' +
+      '<div class="rk-head"><span>RANK</span><span>PLAYER · LAST 5</span><span>RATING</span></div>' +
       all.slice(start, start + per).map((m, n) => {
         const place = start + n + 1;
         const isRanked = place <= players.length;
@@ -5563,21 +5645,22 @@ main .home-shortcuts small{display:block}
         }
 
         const top = isRanked && place <= 3;
-        const position = !isRanked ? "–" : (top ? crown(place) : "") + "<span>" + place + "</span>";
         const dot = s.playing ? '<i class="rk-dot play" title="Playing"></i>'
           : s.online ? '<i class="rk-dot" title="Online"></i>' : "";
         const today = gamesToday(m.id);
+        const entry = formCache[formKey(m, perf)];
 
         let row = '<div class="rk-row' + (top ? " t" + place : "") + (m.id === myLichess ? " mine" : "") +
           '" role="button" tabindex="0" data-row="' + safe(m.id) + '">' +
-          '<div class="rk-pos">' + position + "</div>" +
+          '<div class="rk-pos"><b>' + (isRanked ? place : "–") + "</b>" + (isRanked ? move : "") + "</div>" +
           '<div class="rk-name"><b>' + safe(m.username) + "</b>" + dot +
-          (today ? "<small>" + today + "</small>" : "") + "</div>" +
-          '<div class="rk-move">' + (isRanked ? move : "") + "</div>" +
+          '<div class="rk-meta">' + (isRanked ? '<span class="rk-form" title="Last 5 rated games, newest on the right">' +
+            formBoxes(entry) + "</span>" : "") + (today ? "<span>" + today + "</span>" : "") + "</div>" +
+          (story ? '<div class="rk-story">' + story + "</div>" : "") +
+          '<span class="rk-streak">' + (isRanked ? streakText(entry) : "") + "</span></div>" +
           '<div class="rk-rating">' + (isRanked
             ? "<b>" + Number(m.perfs[perf].rating) + (m.perfs[perf].prov ? "?" : "") + "</b>" + elo
-            : '<small class="same">No games</small>') + "</div>" +
-          (story ? '<div class="rk-story">' + story + "</div>" : "") + "</div>";
+            : '<small class="same">No games</small>') + "</div></div>";
 
         if (openId !== m.id) return row;
 
@@ -5600,7 +5683,7 @@ main .home-shortcuts small{display:block}
       }).join("");
 
     const foot = body.querySelector("#rk-foot");
-    foot.innerHTML = '<div class="rk-pager"><button type="button" id="rk-back">‹ Back</button>' +
+    foot.innerHTML = '<p class="rk-key">Last 5 rated games: green win, red loss, grey draw. Newest is on the right.</p><div class="rk-pager"><button type="button" id="rk-back">‹ Back</button>' +
       "<b>" + (all.length ? start + 1 : 0) + "–" + Math.min(start + per, all.length) + " of " + all.length +
       '</b><button type="button" id="rk-next">Next ›</button></div>' +
       '<div class="rk-tabs" id="rk-size"></div>' +
@@ -5617,6 +5700,8 @@ main .home-shortcuts small{display:block}
     tabButtons(foot.querySelector("#rk-size"), [["10", "Top 10"], ["20", "Top 20"], ["all", "All"]], size,
       v => { size = v; page = 0; openId = ""; remember("size", v); renderRankings(); });
     foot.querySelector("#hub-refresh").onclick = load;
+
+    wantForm(all.slice(start, start + per).filter(m => players.includes(m)), perf);
 
     body.querySelectorAll("[data-row]").forEach(row => {
       const toggle = () => { openId = openId === row.dataset.row ? "" : row.dataset.row; renderRankings(); };
@@ -5741,7 +5826,9 @@ main .home-shortcuts small{display:block}
 
   // ---------- TOURNAMENTS ----------
   function renderTournaments() {
-    tournamentPanel(body, "group");
+    body.innerHTML = '<div id="hub-ko"></div><div id="hub-lichess-t"></div>';
+    if (window.chessnetKnockout) window.chessnetKnockout.mount(body.querySelector("#hub-ko"), "team");
+    tournamentPanel(body.querySelector("#hub-lichess-t"), "group");
   }
 
   function tournamentPanel(el, mode) {
@@ -7274,5 +7361,601 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
   refreshUser();
 })();
 </script>
+<!-- ===== CHESSNET KNOCKOUT START ===== -->
+<style>
+.ko{margin-top:6px;font-size:13px;color:#f4f0fb}
+.ko h3{margin:14px 0 6px}
+.ko .ko-note{font-size:12px;color:#cbb5ff;line-height:1.5;margin:8px 0}
+.ko button.ko-b,.ko a.ko-b{background:#f044ad!important;color:#fff!important;border:1px solid #f044ad!important;border-radius:7px;padding:9px 12px!important;font-size:12px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.ko button.ko-b.ko-o,.ko a.ko-b.ko-o{background:transparent!important;border-color:#5a3d85!important}
+.ko button.ko-b:disabled{opacity:.5}
+.ko .ko-wide{width:100%;margin-top:8px}
+.ko label{display:block;font-size:12px;color:#cbb5ff;margin-top:9px}
+.ko input,.ko select,.ko textarea{width:100%;box-sizing:border-box;padding:10px;margin:4px 0;border-radius:7px;border:1px solid #4a3470;background:#161027;color:#fff;font-size:13px}
+.ko .ko-pick{max-height:190px;overflow-y:auto;border:1px solid #2b1f45;border-radius:7px;margin-top:4px}
+.ko .ko-pick label.ko-row{display:flex!important;flex-direction:row!important;gap:9px;align-items:center;margin:0!important;padding:9px!important;border-bottom:1px solid #241a3b;color:#fff}
+.ko .ko-pick label.ko-row input{width:18px!important;height:18px!important;min-height:0!important;flex:0 0 18px;margin:0!important;padding:0!important;accent-color:#f044ad}
+.ko .ko-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#161027;border:1px solid #2b1f45;border-radius:8px;padding:10px;margin-bottom:6px}
+.ko .ko-item small,.ko .ko-sub{display:block;color:#9e8db8;font-size:11px;margin-top:3px}
+.ko .ko-scroll{overflow-x:auto;padding-bottom:8px;margin-top:8px}
+.ko .ko-cols{display:flex;gap:10px;align-items:stretch}
+.ko .ko-col{flex:1 0 138px;display:flex;flex-direction:column}
+.ko .ko-round{text-align:center;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#a994cc;margin-bottom:4px}
+.ko .ko-matches{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:8px}
+.ko .ko-match{background:#161027;border:1px solid #34264f;border-radius:7px;overflow:hidden;cursor:pointer;font-size:11px}
+.ko .ko-match.sel{border-color:#f044ad}
+.ko .ko-side{display:flex;justify-content:space-between;gap:5px;padding:7px 7px;border-left:3px solid transparent}
+.ko .ko-side+.ko-side{border-top:1px solid #241a3b}
+.ko .ko-side span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ko .ko-side.won{background:#2d1c4d;border-left-color:#f044ad;font-weight:bold}
+.ko .ko-side.lost{color:#8d7ca8}
+.ko .ko-live{font-size:10px;font-weight:bold;color:#ff737d;text-align:center;padding:2px}
+.ko .ko-champ{margin-top:10px;text-align:center;border:1px solid #e8c35a;border-radius:8px;padding:12px;background:#161027}
+.ko .ko-champ b{display:block;font-size:17px;margin-top:3px}
+.ko .ko-detail{background:#161027;border:1px solid #34264f;border-radius:8px;padding:11px;margin-top:10px;line-height:1.6}
+.ko .ko-acts{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.ko a.ko-link{color:#f044ad}
+</style>
+
+<script>
+// CHESSNET KNOCKOUT TOURNAMENTS
+(function () {
+  const API = "https://lichess.org";
+  const TEAM = "zedchess-of-the-elites";
+  const db = window.chessnetSupabase;
+  if (!db) return;
+
+  const safe = v => String(v ?? "").replace(/[&<>"']/g, c =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const token = () => {
+    try { return localStorage.getItem("chessnet_lichess_token"); } catch (e) { return null; }
+  };
+  const headers = extra => {
+    const h = Object.assign({}, extra);
+    if (token()) h.Authorization = "Bearer " + token();
+    return h;
+  };
+  const ndjson = text => text.split("\n").filter(l => l.trim()).map(l => JSON.parse(l));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  const TIMES = [["600,0", "Rapid 10+0"], ["600,5", "Rapid 10+5"], ["900,10", "Rapid 15+10"],
+                 ["300,0", "Blitz 5+0"], ["180,2", "Blitz 3+2"]];
+  const timeName = k => {
+    const found = TIMES.find(t => t[0] === k.clock_limit + "," + k.clock_inc);
+    return found ? found[1] : k.clock_limit / 60 + "+" + k.clock_inc;
+  };
+  const roundName = (round, rounds) => ["Final", "Semi-final", "Quarter-final", "Round of 16"][rounds - 1 - round];
+
+  // ---------- SCORING: everything is worked out from real Lichess games ----------
+  // Two games each. If level after two, the next game that breaks the tie decides.
+  function score(k, a, b, games, readyAt) {
+    const m = { points: [0, 0], games: [], winner: null, decidedAt: null };
+    games.filter(g =>
+      g.createdAt >= readyAt &&
+      g.variant === "standard" &&
+      g.clock && g.clock.initial === k.clock_limit && g.clock.increment === k.clock_inc &&
+      !!g.rated === !!k.rated &&
+      !["created", "started", "aborted", "noStart", "unknownFinish"].includes(g.status)
+    ).sort((x, y) => x.createdAt - y.createdAt).forEach(g => {
+      if (m.winner) return;
+      const white = g.players?.white?.user?.id, black = g.players?.black?.user?.id;
+      if (!((white === a && black === b) || (white === b && black === a))) return;
+      let result = "½–½";
+      if (g.winner) {
+        const id = g.winner === "white" ? white : black;
+        m.points[id === a ? 0 : 1] += 1;
+        result = g.winner === "white" ? "1–0" : "0–1";
+      } else {
+        m.points[0] += 0.5;
+        m.points[1] += 0.5;
+      }
+      m.games.push({ id: g.id, white: white, black: black, result: result });
+      if (m.games.length >= 2 && m.points[0] !== m.points[1]) {
+        m.winner = m.points[0] > m.points[1] ? a : b;
+        m.decidedAt = g.lastMoveAt || g.createdAt;
+      }
+    });
+    return m;
+  }
+
+  const gameCache = {};
+  async function pairGames(k, a, b, since, finished) {
+    const key = [k.id, a, b, since].join("|");
+    const saved = gameCache[key];
+    if (saved && (saved.done || Date.now() - saved.at < 15000)) return saved.games;
+    const res = await fetch(API + "/api/games/user/" + encodeURIComponent(a) + "?vs=" +
+      encodeURIComponent(b) + "&since=" + Math.floor(since) + "&max=50&moves=false&sort=dateAsc",
+      { headers: headers({ Accept: "application/x-ndjson" }) });
+    if (!res.ok) throw new Error(res.status === 429
+      ? "Lichess is limiting requests. Wait a minute, then refresh."
+      : "Lichess could not send the games (" + res.status + ").");
+    const games = ndjson(await res.text());
+    gameCache[key] = { at: Date.now(), games: games, done: finished(games) };
+    return games;
+  }
+
+  async function buildBracket(k) {
+    const rounds = Math.log2(k.size);
+    const bracket = [];
+    for (let r = 0; r < rounds; r++) {
+      bracket.push([]);
+      for (let s = 0; s < k.size / Math.pow(2, r + 1); s++) {
+        const feeders = r ? [bracket[r - 1][s * 2], bracket[r - 1][s * 2 + 1]] : null;
+        const a = r ? feeders[0].winner : k.players[s * 2].id;
+        const b = r ? feeders[1].winner : k.players[s * 2 + 1].id;
+        const match = { key: r + "-" + s, a: a, b: b, points: [0, 0], games: [], winner: null, decidedAt: null };
+        if (a && b) {
+          match.readyAt = r ? Math.max(feeders[0].decidedAt, feeders[1].decidedAt)
+            : new Date(k.created_at).getTime();
+          const games = await pairGames(k, a, b, match.readyAt,
+            list => !!score(k, a, b, list, match.readyAt).winner);
+          Object.assign(match, score(k, a, b, games, match.readyAt));
+          const decision = k.overrides && k.overrides[match.key];
+          if (decision && (decision.id === a || decision.id === b) && !match.winner) {
+            match.winner = decision.id;
+            match.decidedAt = new Date(decision.at).getTime();
+            match.byOrganiser = true;
+          }
+        }
+        bracket[r].push(match);
+      }
+    }
+    return bracket;
+  }
+
+  // ---------- WHO AM I ----------
+  let meCache = { token: null, id: "" };
+  async function myLichessId() {
+    const t = token();
+    if (!t) return "";
+    if (meCache.token !== t) {
+      try {
+        const res = await fetch(API + "/api/account", { headers: headers() });
+        meCache = { token: t, id: res.ok ? (await res.json()).id : "" };
+      } catch (e) { return ""; }
+    }
+    return meCache.id;
+  }
+
+  async function isStaff(userId) {
+    const result = await db.from("chessnet_team_admins").select("role").eq("user_id", userId).maybeSingle();
+    return !!result.data;
+  }
+
+  // ---------- PLAYING YOUR MATCH ----------
+  async function readLines(res, onLine) {
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      buffer += decoder.decode(part.value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      lines.filter(l => l.trim()).forEach(l => onLine(JSON.parse(l)));
+    }
+    if (buffer.trim()) onLine(JSON.parse(buffer));
+  }
+
+  function openOnBoard(id, color, rated) {
+    if (window.chessnetOpenGame) window.chessnetOpenGame(id, color, rated);
+    else window.open(API + "/" + id, "_blank");
+  }
+
+  function playPopup(k, match, me, nameOf) {
+    const oppId = match.a === me ? match.b : match.a;
+    const opp = nameOf(oppId);
+    // colours swap each game: first player is White in games 1, 3, 5...
+    const firstIsWhite = match.games.length % 2 === 0;
+    const myColor = (match.a === me) === firstIsWhite ? "white" : "black";
+    const canPlayHere = k.clock_limit + 40 * k.clock_inc >= 180;
+
+    const pop = document.createElement("div");
+    pop.className = "ko";
+    pop.style.cssText = "position:fixed;inset:0;z-index:2400;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,0,20,.9);overflow-y:auto;margin:0";
+    pop.innerHTML = '<div style="width:100%;max-width:340px;background:#1b1232;border:1px solid #922de2;border-radius:12px;padding:16px;text-align:center">' +
+      "<h3 style='margin-top:0'>Game " + (match.games.length + 1) + " vs " + safe(opp) + "</h3>" +
+      '<p class="ko-note">' + timeName(k) + " · " + (k.rated ? "Rated" : "Casual") + " · you play " + myColor +
+      ". Only <b>one</b> of you sends the challenge. The other keeps this window open and taps Accept.</p>" +
+      '<p class="ko-note" data-msg>Waiting...</p><div data-incoming></div>' +
+      (canPlayHere ? '<button type="button" class="ko-b ko-wide" data-send>Send challenge</button>' : "") +
+      '<button type="button" class="ko-b ko-o ko-wide" data-close>Close</button></div>';
+    document.body.appendChild(pop);
+
+    const msg = pop.querySelector("[data-msg]");
+    const incoming = pop.querySelector("[data-incoming]");
+    const send = pop.querySelector("[data-send]");
+    const listen = new AbortController();
+    const sending = new AbortController();
+    let sentId = null, accepted = false;
+
+    const close = cancel => {
+      listen.abort();
+      if (cancel && sentId && !accepted) {
+        fetch(API + "/api/challenge/" + sentId + "/cancel", { method: "POST", headers: headers() }).catch(() => {});
+      }
+      sending.abort();
+      pop.remove();
+    };
+    pop.querySelector("[data-close]").onclick = () => close(true);
+    msg.textContent = "Looking for a challenge from " + opp + "...";
+
+    // listen for the opponent's challenge
+    fetch(API + "/api/stream/event", { headers: headers({ Accept: "application/x-ndjson" }), signal: listen.signal })
+      .then(res => {
+        if (!res.ok) throw new Error("Reconnect Lichess in Chess Accounts (" + res.status + ").");
+        return readLines(res, event => {
+          const c = event.challenge;
+          if (!c) return;
+          if (event.type !== "challenge") {
+            if (incoming.dataset.id === c.id) incoming.innerHTML = "";
+            return;
+          }
+          if (c.challenger?.id !== oppId || c.destUser?.id !== me) return;
+          if (c.timeControl?.limit !== k.clock_limit || c.timeControl?.increment !== k.clock_inc ||
+              !!c.rated !== !!k.rated || c.variant?.key !== "standard") {
+            msg.textContent = opp + " sent a challenge with different settings. It will not count.";
+            return;
+          }
+          const theirs = c.finalColor || c.color;
+          if (theirs === myColor) {
+            msg.textContent = opp + " sent the wrong colour. Ask them to send it from Chessnet.";
+            return;
+          }
+          msg.textContent = opp + " has challenged you.";
+          incoming.dataset.id = c.id;
+          incoming.innerHTML = '<button type="button" class="ko-b ko-wide">Accept and play on Chessnet</button>';
+          incoming.firstChild.onclick = async () => {
+            incoming.firstChild.disabled = true;
+            try {
+              const answer = await fetch(API + "/api/challenge/" + c.id + "/accept", { method: "POST", headers: headers() });
+              if (!answer.ok) throw new Error("Lichess could not accept it (" + answer.status + ").");
+              close(false);
+              openOnBoard(c.id, myColor, k.rated);
+            } catch (e) { msg.textContent = e.message; }
+          };
+        });
+      })
+      .catch(e => { if (e.name !== "AbortError") msg.textContent = e.message; });
+
+    if (send) send.onclick = async () => {
+      send.disabled = true;
+      msg.textContent = "Sending...";
+      try {
+        const res = await fetch(API + "/api/challenge/" + encodeURIComponent(opp), {
+          method: "POST", signal: sending.signal,
+          headers: headers({ Accept: "application/x-ndjson" }),
+          body: new URLSearchParams({
+            "clock.limit": k.clock_limit, "clock.increment": k.clock_inc,
+            rated: String(!!k.rated), color: myColor, variant: "standard", keepAliveStream: "true"
+          })
+        });
+        if (!res.ok) throw new Error("Lichess says: " + (await res.text()).slice(0, 200));
+        await readLines(res, data => {
+          const info = data.challenge || data;
+          if (info.id) {
+            sentId = info.id;
+            msg.textContent = "Waiting for " + opp + " to accept. Keep this window open.";
+          }
+          if (data.done === "accepted") {
+            accepted = true;
+            close(false);
+            openOnBoard(sentId, myColor, k.rated);
+          } else if (data.done) {
+            msg.textContent = "Challenge " + data.done + ".";
+            send.disabled = false;
+          }
+        });
+      } catch (e) {
+        if (e.name !== "AbortError") { msg.textContent = e.message; send.disabled = false; }
+      }
+    };
+  }
+
+  async function resumeGame(oppId, note) {
+    try {
+      const res = await fetch(API + "/api/account/playing", { headers: headers() });
+      if (!res.ok) throw new Error();
+      const game = ((await res.json()).nowPlaying || []).find(g => g.opponent?.id === oppId);
+      if (!game) { note.textContent = "No unfinished game against this player was found."; return; }
+      openOnBoard(game.gameId, game.color, game.rated);
+    } catch (e) { note.textContent = "Could not find your game. Open Lichess to continue it."; }
+  }
+
+  // ---------- SCREEN ----------
+  function mount(root, mode) {
+    root.className = "ko";
+    const state = { open: null, selected: null, busy: false, token: 0 };
+    const alive = () => root.isConnected;
+    const visible = () => alive() && root.offsetParent !== null && !document.hidden;
+
+    async function home() {
+      state.open = null;
+      state.token++;
+      root.removeAttribute("data-ko-busy");
+      const session = (await db.auth.getSession()).data.session;
+      if (!session) { root.innerHTML = ""; return; }
+      const staff = await isStaff(session.user.id);
+      const canCreate = mode === "free" || staff;
+      root.innerHTML = "<h3>" + (mode === "free" ? "Free" : "Team") + " knockout championships</h3>" +
+        (canCreate ? '<button type="button" class="ko-b" data-new>+ Create knockout</button>'
+          : '<p class="ko-note">Only the owner and admins can create team knockouts.</p>') +
+        '<div data-list class="ko-note">Loading...</div>';
+      if (canCreate) root.querySelector("[data-new]").onclick = createForm;
+
+      const result = await db.from("chessnet_knockouts").select("*").eq("mode", mode)
+        .order("created_at", { ascending: false }).limit(20);
+      const list = root.querySelector("[data-list]");
+      if (!list) return;
+      if (result.error) { list.textContent = "Knockouts could not load: " + result.error.message; return; }
+      list.innerHTML = result.data.length ? "" : "No knockouts yet.";
+      result.data.forEach(k => {
+        const item = document.createElement("div");
+        item.className = "ko-item";
+        item.innerHTML = "<div><b>" + safe(k.name) + "</b><small>" + k.size + " players · " + timeName(k) +
+          " · " + (k.rated ? "Rated" : "Casual") + '</small></div><button type="button" class="ko-b ko-o">Open</button>';
+        item.querySelector("button").onclick = () => { state.open = k; state.selected = null; show(); };
+        list.appendChild(item);
+      });
+    }
+
+    async function createForm() {
+      state.token++;
+      root.setAttribute("data-ko-busy", "yes");
+      root.innerHTML = "<h3>Create a knockout</h3>" +
+        '<label>Name</label><input data-name maxlength="40" placeholder="Saturday Rapid Knockout">' +
+        '<label>Players</label><select data-size><option value="4" selected>4 players (best for a first test)</option><option value="8">8 players</option><option value="16">16 players</option></select>' +
+        '<label>Time control</label><select data-time>' + TIMES.map(t => '<option value="' + t[0] + '">' + t[1] + "</option>").join("") + "</select>" +
+        '<label>Games</label><select data-rated><option value="false">Casual (ratings do not change)</option><option value="true">Rated</option></select>' +
+        (mode === "team"
+          ? '<label>Choose team members <b data-count></b></label><input data-search placeholder="Search names"><div class="ko-pick" data-pick>Loading team...</div>'
+          : '<label>Lichess usernames, one on each line</label><textarea data-names rows="6" placeholder="username1&#10;username2&#10;username3&#10;username4"></textarea>') +
+        '<p class="ko-note">Chessnet draws the pairs randomly. Each match is 2 games with colours swapped. If level, play more games until one breaks the tie.</p>' +
+        '<button type="button" class="ko-b ko-wide" data-draw>Draw random pairs</button>' +
+        '<button type="button" class="ko-b ko-o ko-wide" data-cancel>Cancel</button><p class="ko-note" data-msg></p>';
+      const $ = q => root.querySelector(q);
+      const chosen = new Set();
+      $("[data-cancel]").onclick = home;
+
+      if (mode === "team") {
+        const pick = $("[data-pick]");
+        const count = () => $("[data-count]").textContent = "(" + chosen.size + " of " + $("[data-size]").value + ")";
+        $("[data-size]").onchange = count;
+        count();
+        try {
+          const res = await fetch(API + "/api/team/" + TEAM + "/users?full=true",
+            { headers: headers({ Accept: "application/x-ndjson" }) });
+          if (!res.ok) throw new Error("Reconnect Lichess to load the team (" + res.status + ").");
+          const team = ndjson(await res.text()).sort((a, b) => a.id.localeCompare(b.id));
+          pick.innerHTML = team.map(m => '<label class="ko-row"><input type="checkbox" value="' + safe(m.username) + '"> ' +
+            safe(m.username) + " <span style='margin-left:auto;color:#9e8db8'>" + safe(m.perfs?.rapid?.rating ?? "") + "</span></label>").join("");
+          pick.querySelectorAll("input").forEach(box => box.onchange = () => {
+            box.checked ? chosen.add(box.value) : chosen.delete(box.value);
+            count();
+          });
+          $("[data-search]").oninput = e => pick.querySelectorAll("label").forEach(l => {
+            l.style.display = l.querySelector("input").value.toLowerCase().includes(e.target.value.toLowerCase()) ? "" : "none";
+          });
+        } catch (e) { pick.textContent = e.message; }
+      }
+
+      $("[data-draw]").onclick = async () => {
+        const msg = $("[data-msg]"), button = $("[data-draw]");
+        const name = $("[data-name]").value.trim();
+        const size = Number($("[data-size]").value);
+        const names = mode === "team" ? [...chosen]
+          : $("[data-names]").value.split(/[\s,]+/).map(n => n.replace(/^@/, "")).filter(Boolean);
+        const ids = [...new Set(names.map(n => n.toLowerCase()))];
+        if (name.length < 2) { msg.textContent = "Enter a name for the knockout."; return; }
+        if (ids.length !== size || names.length !== size) {
+          msg.textContent = "Enter exactly " + size + " different players. You have " + ids.length + ".";
+          return;
+        }
+        if (!ids.every(id => /^[a-z0-9_-]{2,30}$/.test(id))) { msg.textContent = "Check the usernames."; return; }
+        if (!confirm("Make the random draw now? Players cannot be changed afterwards.")) return;
+        button.disabled = true;
+        msg.textContent = "Checking players...";
+        try {
+          const res = await fetch(API + "/api/users", { method: "POST", headers: { "Content-Type": "text/plain" }, body: ids.join(",") });
+          if (!res.ok) throw new Error("Lichess could not check the names (" + res.status + ").");
+          const found = (await res.json()).filter(u => !u.disabled);
+          const missing = ids.filter(id => !found.some(u => u.id === id));
+          if (missing.length) throw new Error("Not found on Lichess: " + missing.join(", "));
+          const time = $("[data-time]").value.split(",").map(Number);
+          const saved = await db.from("chessnet_knockouts").insert({
+            name: name, mode: mode, size: size, clock_limit: time[0], clock_inc: time[1],
+            rated: $("[data-rated]").value === "true",
+            players: found.map(u => ({ id: u.id, name: u.username }))
+          }).select().single();
+          if (saved.error) throw new Error(saved.error.message);
+          root.removeAttribute("data-ko-busy");
+          state.open = saved.data;
+          state.selected = null;
+          show();
+        } catch (e) {
+          msg.textContent = e.message;
+          button.disabled = false;
+        }
+      };
+    }
+
+    async function show() {
+      const k = state.open;
+      if (!k || state.busy) return;
+      state.busy = true;
+      root.setAttribute("data-ko-busy", "yes");
+      const mine = ++state.token;
+      if (root.dataset.shown !== k.id || !root.querySelector(".ko-cols")) {
+        root.innerHTML = '<p class="ko-note">Loading the bracket from Lichess...</p>';
+      }
+      try {
+        const fresh = await db.from("chessnet_knockouts").select("*").eq("id", k.id).maybeSingle();
+        if (fresh.data) state.open = fresh.data;
+        const bracket = await buildBracket(state.open);
+        const me = await myLichessId();
+        const session = (await db.auth.getSession()).data.session;
+        const organiser = !!session && (state.open.created_by === session.user.id || await isStaff(session.user.id));
+
+        // who is playing right now
+        const waiting = [].concat(...bracket).filter(m => m.a && m.b && !m.winner);
+        const live = {};
+        if (waiting.length) {
+          const ids = [].concat(...waiting.map(m => [m.a, m.b]));
+          const res = await fetch(API + "/api/users/status?withGameIds=true&ids=" + ids.join(","));
+          if (res.ok) {
+            const status = {};
+            (await res.json()).forEach(u => status[u.id] = u);
+            waiting.forEach(m => {
+              const g = status[m.a]?.playingId;
+              if (g && g === status[m.b]?.playingId) live[m.key] = g;
+            });
+          }
+        }
+        if (mine === state.token) draw(state.open, bracket, me, organiser, live);
+      } catch (e) {
+        if (mine === state.token) {
+          root.innerHTML = '<p class="ko-note">' + safe(e.message) + '</p><button type="button" class="ko-b" data-retry>Try again</button> <button type="button" class="ko-b ko-o" data-back>Back</button>';
+          root.querySelector("[data-retry]").onclick = show;
+          root.querySelector("[data-back]").onclick = home;
+        }
+      }
+      state.busy = false;
+    }
+
+    function draw(k, bracket, me, organiser, live) {
+      const nameOf = id => (k.players.find(p => p.id === id) || {}).name || "To be decided";
+      const all = [].concat(...bracket);
+      const myMatch = all.find(m => !m.winner && m.a && m.b && (m.a === me || m.b === me));
+      if (!state.selected) state.selected = (myMatch || all.find(m => !m.winner && m.a && m.b) || all[all.length - 1]).key;
+      const champion = bracket[bracket.length - 1][0].winner;
+      const oldScroll = root.querySelector(".ko-scroll")?.scrollLeft || 0;
+
+      const side = (m, i) => {
+        const id = i ? m.b : m.a;
+        const cls = m.winner ? (m.winner === id ? " won" : " lost") : "";
+        return '<div class="ko-side' + cls + '"><span>' + safe(id ? nameOf(id) : "To be decided") + "</span><b>" +
+          (m.games.length ? m.points[i] : "–") + "</b></div>";
+      };
+
+      root.dataset.shown = k.id;
+      root.innerHTML = '<button type="button" class="ko-b ko-o" data-back>‹ All knockouts</button>' +
+        "<h3>" + safe(k.name) + '</h3><span class="ko-sub">' + k.size + " players · " + timeName(k) + " · " +
+        (k.rated ? "Rated" : "Casual") + " · Tap a match for details</span>" +
+        '<div class="ko-scroll"><div class="ko-cols">' + bracket.map((list, r) =>
+          '<div class="ko-col"><div class="ko-round">' + roundName(r, bracket.length) + '</div><div class="ko-matches">' +
+          list.map(m => '<div class="ko-match' + (m.key === state.selected ? " sel" : "") + '" data-match="' + m.key + '">' +
+            side(m, 0) + side(m, 1) + (live[m.key] ? '<div class="ko-live">● LIVE</div>' : "") + "</div>").join("") +
+          "</div></div>").join("") + "</div></div>" +
+        '<div class="ko-champ">CHAMPION<b>' + (champion ? safe(nameOf(champion)) : "Not decided yet") + "</b></div>" +
+        '<div class="ko-detail" data-detail></div>' +
+        '<div class="ko-acts"><button type="button" class="ko-b ko-o" data-refresh>↻ Refresh scores</button>' +
+        '<button type="button" class="ko-b ko-o" data-share>Copy invitation</button>' +
+        (organiser ? '<button type="button" class="ko-b ko-o" data-delete>Delete</button>' : "") +
+        '</div><p class="ko-note">Scores come from finished Lichess games between the two players with the same time control and rated setting, played after their match became ready.</p>';
+
+      root.querySelector(".ko-scroll").scrollLeft = oldScroll;
+      const $ = q => root.querySelector(q);
+
+      const m = all.find(x => x.key === state.selected);
+      const detail = $("[data-detail]");
+      if (!m.a || !m.b) {
+        detail.textContent = "This match starts when both earlier matches have winners.";
+      } else {
+        let text = "<b>" + safe(nameOf(m.a)) + " " + m.points[0] + " – " + m.points[1] + " " + safe(nameOf(m.b)) + "</b><br>";
+        text += m.games.map((g, i) => '<a class="ko-link" target="_blank" rel="noopener" href="' + API + "/" +
+          encodeURIComponent(g.id) + '">Game ' + (i + 1) + "</a>: " + safe(nameOf(g.white)) + " " + g.result + " " + safe(nameOf(g.black))).join("<br>");
+        if (m.winner) text += "<br><b>" + safe(nameOf(m.winner)) + " goes through" +
+          (m.byOrganiser ? " (organiser's decision)" : "") + ".</b>";
+        else if (m.games.length >= 2) text += "<br>Level. The next game that breaks the tie decides.";
+        else if (!m.games.length) text += "No games counted yet.";
+        detail.innerHTML = text + '<div class="ko-acts" data-acts></div><div class="ko-sub" data-note></div>';
+        const acts = detail.querySelector("[data-acts]");
+        const add = (label, fn, outline) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "ko-b" + (outline ? " ko-o" : "");
+          b.textContent = label;
+          b.onclick = fn;
+          acts.appendChild(b);
+        };
+        if (live[m.key]) {
+          const a = document.createElement("a");
+          a.className = "ko-b";
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.href = API + "/" + encodeURIComponent(live[m.key]);
+          a.textContent = "Watch live";
+          if (m.a !== me && m.b !== me) acts.appendChild(a);
+        }
+        if (!m.winner && (m.a === me || m.b === me)) {
+          const opp = m.a === me ? m.b : m.a;
+          if (live[m.key]) add("Return to my game", () => resumeGame(opp, detail.querySelector("[data-note]")));
+          else {
+            add("Play on Chessnet", () => playPopup(k, m, me, nameOf));
+            add("Return to unfinished game", () => resumeGame(opp, detail.querySelector("[data-note]")), true);
+          }
+        }
+        if (!m.winner && organiser) {
+          [m.a, m.b].forEach(id => add("No-show: advance " + nameOf(id), async () => {
+            if (!confirm("Move " + nameOf(id) + " to the next round? This cannot be undone.")) return;
+            const result = await db.rpc("chessnet_ko_advance", { p_id: k.id, p_match: m.key, p_player: id });
+            if (result.error) alert(result.error.message);
+            else show();
+          }, true));
+        }
+      }
+
+      root.querySelectorAll("[data-match]").forEach(el => el.onclick = () => {
+        state.selected = el.dataset.match;
+        draw(k, bracket, me, organiser, live);
+      });
+      $("[data-back]").onclick = () => { state.busy = false; home(); };
+      $("[data-refresh]").onclick = () => { Object.values(gameCache).forEach(c => c.at = 0); show(); };
+      $("[data-share]").onclick = async () => {
+        const text = k.name + " on Chessnet: " + location.origin + "/ (open " +
+          (k.mode === "free" ? "Tournaments" : "Groups > ZED Chess of the Elites > Tournaments") + ")\n" +
+          bracket[0].map(x => nameOf(x.a) + " vs " + nameOf(x.b)).join("\n");
+        try { await navigator.clipboard.writeText(text); $("[data-share]").textContent = "Copied!"; }
+        catch (e) { prompt("Copy this:", text); }
+      };
+      if ($("[data-delete]")) $("[data-delete]").onclick = async () => {
+        if (!confirm("Delete this knockout? Games stay on Lichess.")) return;
+        const result = await db.from("chessnet_knockouts").delete().eq("id", k.id);
+        if (result.error) alert(result.error.message);
+        else home();
+      };
+    }
+
+    const timer = setInterval(() => {
+      if (!alive()) { clearInterval(timer); return; }
+      if (state.open && visible()) show();
+    }, 25000);
+
+    home();
+    return { refresh: () => { if (!state.open && !root.hasAttribute("data-ko-busy")) home(); } };
+  }
+
+  window.chessnetKnockout = { mount: mount, score: score };
+
+  // Free knockouts on the Tournaments page
+  const page = document.getElementById("tournaments");
+  if (page) {
+    const box = document.createElement("div");
+    box.className = "panel";
+    box.style.marginTop = "12px";
+    const inside = document.createElement("div");
+    box.appendChild(inside);
+    (document.getElementById("zed-free") || page.querySelector(".panel")).insertAdjacentElement("afterend", box);
+    let view = null;
+    const open = () => { if (!view) view = mount(inside, "free"); else view.refresh(); };
+    new MutationObserver(() => { if (page.classList.contains("page-active")) open(); })
+      .observe(page, { attributes: true, attributeFilter: ["class"] });
+    if (page.classList.contains("page-active")) open();
+    db.auth.onAuthStateChange(() => setTimeout(() => { view = null; if (page.classList.contains("page-active")) open(); }, 0));
+  }
+})();
+</script>
+<!-- ===== CHESSNET KNOCKOUT END ===== -->
 </body>
 </html>
