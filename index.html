@@ -6914,5 +6914,365 @@ if ("serviceWorker" in navigator) {
   });
 })();
 </script>
+  <style>
+/* ===== CHESSNET APP LAYOUT START (delete this whole block to undo) ===== */
+.home-account-actions{display:none!important}
+#home-extra{display:none}
+body.on-home #home-extra{display:block}
+#home-ratings,#home-top5{display:none;margin-top:12px}
+#home-ratings .hr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:10px}
+#home-ratings .hr-grid b{display:block;font-size:26px;color:#f044ad}
+#home-ratings .hr-grid span{font-size:12px;color:#cbb5ff}
+#home-top5 .t5-row{display:grid;grid-template-columns:56px minmax(0,1fr) 150px 80px 80px;gap:8px;align-items:center;padding:12px 8px;border-top:1px solid #2e1d4d;font-size:14px}
+#home-top5 .t5-head{font-size:11px;color:#9e89c1;border-top:0;padding:10px 8px 4px}
+#home-top5 .t5-row small{display:block;font-size:11px;margin-top:2px}
+#home-top5 .r1 b:first-child{color:#ffd34d}
+#home-top5 .r2 b:first-child{color:#dfe6f2}
+#home-top5 .r3 b:first-child{color:#e09a5c}
+#home-top5 .up{color:#55dfa0}
+#home-top5 .down{color:#ff737d}
+#home-top5 .same{color:#9e89c1}
+#home-top5 .t5-more{display:inline-block;margin-top:10px;color:#f044ad;font-size:13px;text-decoration:none}
+
+/* Home cards: icon on top, text on the left */
+main .home-shortcuts .home-shortcut{flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;gap:10px;min-height:0;padding:14px}
+main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-size:22px}
+
+/* Play screen (phone first): clocks above and below the board */
+.chess-game-panel:not(.game-mode){display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+.chess-game-panel:not(.game-mode) > *{grid-column:1 / -1;margin:0}
+.chess-game-panel:not(.game-mode) > h3,
+.chess-game-panel:not(.game-mode) > p.muted:not(#chess-status){display:none}
+.chess-game-panel:not(.game-mode) > #resume-card{order:1;margin-bottom:4px}
+.chess-game-panel:not(.game-mode) > .chess-controls{order:2}
+.chess-game-panel:not(.game-mode) .chess-controls label{font-size:12px;margin-bottom:4px}
+.chess-game-panel:not(.game-mode) > .play-match-btn,
+.chess-game-panel:not(.game-mode) > .online-btn{grid-column:auto;width:100%;margin-bottom:0!important;padding:12px 6px;font-size:13px}
+.chess-game-panel:not(.game-mode) > .play-match-btn{order:3}
+.chess-game-panel:not(.game-mode) > .online-btn{order:4}
+.chess-game-panel:not(.game-mode) > .chess-clocks{display:contents}
+.chess-game-panel:not(.game-mode) .chess-clocks > div{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;text-align:left}
+.chess-game-panel:not(.game-mode) .chess-clocks small,
+.chess-game-panel:not(.game-mode) .chess-clocks strong{display:inline;margin:0}
+.chess-game-panel:not(.game-mode) .chess-clocks strong{font-size:28px}
+.chess-game-panel:not(.game-mode) .chess-clocks > div:nth-child(1){order:5}
+.chess-game-panel:not(.game-mode) .chess-clocks > div:nth-child(2){order:8}
+.chess-game-panel.is-flipped:not(.game-mode) .chess-clocks > div:nth-child(1){order:8}
+.chess-game-panel.is-flipped:not(.game-mode) .chess-clocks > div:nth-child(2){order:5}
+.chess-game-panel:not(.game-mode) > #chess-board{order:6;width:100%;max-width:100%;max-width:max(260px,min(100%,calc(100vh - 360px)));max-width:max(260px,min(100%,calc(100dvh - 360px)));margin:0 auto}
+.chess-game-panel:not(.game-mode) > #chess-captured{order:7}
+.chess-game-panel:not(.game-mode) > #chess-status{order:9;margin:0;text-align:center}
+.chess-game-panel:not(.game-mode) > .chess-actions{order:10;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chess-game-panel:not(.game-mode) > h4{order:11;margin:6px 0 0!important}
+.chess-game-panel:not(.game-mode) > #chess-move-history{order:12;margin-top:0;max-height:130px}
+
+/* ---------- PHONE ---------- */
+@media (max-width:899px){
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  header{position:sticky;top:0;z-index:1100;flex-wrap:nowrap;gap:10px;padding:10px 14px}
+  header .logo{font-size:21px}
+  header .profile{padding:8px 12px;font-size:18px;line-height:1}
+  header .gear-label{display:none}
+  header .profile-dropdown{top:46px}
+  header .main-nav{position:fixed;left:0;right:0;bottom:0;z-index:1200;order:0;width:100%;overflow:visible;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:#130b27;border-top:1px solid #43205f;display:flex;justify-content:space-around;align-items:stretch}
+  header .main-nav a{flex:1;min-width:0;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:4px 2px;font-size:11px;color:#a994cc}
+  header .main-nav a span{font-size:22px;color:inherit;line-height:1}
+  header .main-nav a span i{font-size:22px}
+  header .main-nav a.active{color:#f044ad}
+  main{padding:14px 4%}
+  #home-ratings.ready{display:block}
+}
+
+/* ---------- PC ---------- */
+@media (min-width:900px){
+  header{position:fixed;left:0;top:0;bottom:0;width:240px;z-index:1100;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:18px;padding:22px 14px;border-bottom:0;border-right:1px solid #43205f}
+  header .logo{padding:0 8px;font-size:26px}
+  header .main-nav{flex-direction:column;align-items:stretch;gap:6px;width:100%;overflow:visible;padding:0}
+  header .main-nav a{padding:13px 14px;border-radius:12px;font-size:15px;gap:12px;color:#cbb5ff}
+  header .main-nav a span{font-size:20px}
+  header .main-nav a span i{font-size:20px}
+  header .main-nav a:hover{background:#211136}
+  header .main-nav a.active{background:linear-gradient(120deg,#f044ad,#922de2);color:#fff}
+  header .main-nav a.active span{color:#fff}
+  header .profile-menu{margin-top:auto}
+  header .profile{width:100%;text-align:left;padding:12px 14px;border-radius:12px;background:#211136;border:1px solid #492467;font-size:15px}
+  header .profile-dropdown{top:auto;bottom:54px;left:0;right:auto;width:100%}
+  main{margin:0 0 0 240px;max-width:1280px;padding:28px 40px}
+  footer{margin-left:240px}
+  main .home-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  main .home-shortcuts .home-shortcut{padding:18px}
+  #home-top5.ready{display:block}
+
+  .chess-game-panel:not(.game-mode){grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:repeat(6,auto) minmax(140px,1fr) repeat(4,auto);column-gap:26px;row-gap:10px;align-items:start;padding:22px}
+  .chess-game-panel:not(.game-mode) > #resume-card{grid-column:1 / -1;grid-row:1}
+  .chess-game-panel:not(.game-mode) > .chess-controls{grid-column:2;grid-row:2}
+  .chess-game-panel:not(.game-mode) > .play-match-btn{grid-column:2;grid-row:3}
+  .chess-game-panel:not(.game-mode) > .online-btn{grid-column:2;grid-row:4}
+  .chess-game-panel:not(.game-mode) .chess-clocks > div:nth-child(1){grid-column:2;grid-row:5}
+  .chess-game-panel:not(.game-mode) > h4{grid-column:2;grid-row:6}
+  .chess-game-panel:not(.game-mode) > #chess-move-history{grid-column:2;grid-row:7;align-self:stretch;max-height:none}
+  .chess-game-panel:not(.game-mode) .chess-clocks > div:nth-child(2){grid-column:2;grid-row:8}
+  .chess-game-panel.is-flipped:not(.game-mode) .chess-clocks > div:nth-child(1){grid-column:2;grid-row:8}
+  .chess-game-panel.is-flipped:not(.game-mode) .chess-clocks > div:nth-child(2){grid-column:2;grid-row:5}
+  .chess-game-panel:not(.game-mode) > .chess-actions{grid-column:2;grid-row:9}
+  .chess-game-panel:not(.game-mode) > #chess-board{grid-column:1;grid-row:2 / span 8;justify-self:start;margin:0;max-width:min(100%,calc(100vh - 150px))}
+  .chess-game-panel:not(.game-mode) > #chess-captured{grid-column:1;grid-row:10}
+  .chess-game-panel:not(.game-mode) > #chess-status{grid-column:1;grid-row:11;text-align:left}
+}
+/* ===== CHESSNET APP LAYOUT END ===== */
+</style>
+
+<script>
+// CHESSNET APP LAYOUT (menus, home cards, top 5)
+(function () {
+  const main = document.getElementById("home");
+  const nav = document.querySelector(".main-nav");
+  const cards = main && main.querySelector(".home-shortcuts");
+  if (!main || !nav || !cards) return;
+
+  const db = window.chessnetSupabase;
+  const wide = window.matchMedia("(min-width: 900px)");
+  const TEAM = "zedchess-of-the-elites";
+  const API = "https://lichess.org";
+  let loggedIn = false;
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  // ----- Menu: add Play, turn the profile button into a gear -----
+  if (!nav.querySelector('a[href="#quick-match"]')) {
+    const play = document.createElement("a");
+    play.href = "#quick-match";
+    play.innerHTML = '<span><i class="ti ti-player-play" aria-hidden="true"></i></span> Play';
+    nav.insertBefore(play, nav.querySelector('a[href="#tournaments"]'));
+  }
+
+  const gear = document.getElementById("profile-menu-button");
+  if (gear) {
+    gear.innerHTML = '<i class="ti ti-settings" aria-hidden="true"></i><span class="gear-label"> Settings</span>';
+  }
+
+  const groupsText = cards.querySelector('a[href="#chessnet-groups"] small');
+  if (groupsText) groupsText.textContent = "Rankings and members";
+
+  const heroTitle = main.querySelector(".home-hero h1");
+
+  // ----- Home extras: ratings (phone) and top 5 (PC) -----
+  const extra = document.createElement("div");
+  extra.id = "home-extra";
+  extra.innerHTML =
+    '<div id="home-ratings" class="panel"><h3>My Lichess ratings</h3><div class="hr-grid"></div></div>' +
+    '<div id="home-top5" class="panel"></div>';
+  cards.insertAdjacentElement("afterend", extra);
+
+  const ratingsBox = extra.querySelector("#home-ratings");
+  const topBox = extra.querySelector("#home-top5");
+
+  function syncRatings() {
+    const values = Array.from(document.querySelectorAll("#lichess-ratings-card strong")).slice(0, 3);
+
+    if (!loggedIn || values.length < 3) {
+      ratingsBox.classList.remove("ready");
+      return;
+    }
+
+    const grid = ratingsBox.querySelector(".hr-grid");
+    grid.textContent = "";
+
+    ["Rapid", "Blitz", "Bullet"].forEach((name, i) => {
+      const cell = el("div");
+      cell.append(el("b", "", values[i].textContent.trim()), el("span", "", name));
+      grid.appendChild(cell);
+    });
+
+    ratingsBox.classList.add("ready");
+  }
+
+  const profilePage = document.getElementById("player-profile");
+  if (profilePage) {
+    new MutationObserver(syncRatings).observe(profilePage, { childList: true, subtree: true });
+  }
+
+  // Today's date in Zambia
+  const zambiaDay = () => new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 10);
+
+  let topAt = 0;
+  let topBusy = false;
+
+  async function loadTop(force) {
+    if (!wide.matches || !db || topBusy) return;
+    if (!force && Date.now() - topAt < 60000) return;
+
+    topBusy = true;
+
+    try {
+      const sess = (await db.auth.getSession()).data.session;
+      let token = null;
+      try { token = localStorage.getItem("chessnet_lichess_token"); } catch (e) {}
+      if (!sess || !token) throw new Error("hide");
+
+      const auth = { Authorization: "Bearer " + token };
+
+      const me = await fetch(API + "/api/account", { headers: auth });
+      if (!me.ok) throw new Error("hide");
+      const myId = (await me.json()).id;
+
+      const res = await fetch(API + "/api/team/" + TEAM + "/users?full=true", {
+        headers: Object.assign({ Accept: "application/x-ndjson" }, auth)
+      });
+      if (!res.ok) throw new Error("hide");
+
+      const members = (await res.text()).split("\n")
+        .filter(line => line.trim())
+        .map(line => JSON.parse(line));
+
+      // Only team members see the ranking
+      if (!members.some(m => m.id === myId)) throw new Error("hide");
+
+      const top = members
+        .filter(m => Number.isFinite(m.perfs?.rapid?.rating) && m.perfs.rapid.games > 0)
+        .sort((a, b) => b.perfs.rapid.rating - a.perfs.rapid.rating || a.id.localeCompare(b.id))
+        .slice(0, 5);
+
+      // Movements and games today (the ranking still works without them)
+      const moves = {};
+      let today = null;
+
+      try {
+        const state = await db.from("chessnet_rank_state").select("perf, moves");
+        if (!state.error) {
+          const row = state.data.find(r => r.perf === "rapid");
+          Object.entries((row && row.moves) || {}).forEach(([id, m]) => {
+            if (m && Date.now() - new Date(m.at).getTime() < 86400000) moves[id] = m;
+          });
+        }
+
+        const daily = await db.from("chessnet_daily_games").select("perf, day, base, latest");
+        if (!daily.error) today = daily.data.find(r => r.perf === "rapid") || null;
+      } catch (e) {}
+
+      const gamesToday = id => {
+        if (!today) return "";
+        const base = today.base || {};
+        const latest = today.latest || {};
+        if (today.day !== zambiaDay() || !(id in base) || !(id in latest)) return "—";
+        const n = Math.max(0, Number(latest[id]) - Number(base[id]));
+        return n + (n === 1 ? " game today" : " games today");
+      };
+
+      const names = list => Array.isArray(list)
+        ? list.slice(0, 2).join(", ") + (list.length > 2 ? " +" + (list.length - 2) : "")
+        : "";
+
+      topBox.textContent = "";
+      topBox.appendChild(el("h3", "", "ZED Chess of the Elites · Rapid"));
+
+      const head = el("div", "t5-row t5-head");
+      ["RANK", "PLAYER", "TODAY", "MOVE", "RATING"].forEach(t => head.appendChild(el("span", "", t)));
+      topBox.appendChild(head);
+
+      top.forEach((m, i) => {
+        const change = moves[m.id];
+        const row = el("div", "t5-row" + (i < 3 ? " r" + (i + 1) : ""));
+
+        row.appendChild(el("b", "", String(i + 1)));
+
+        const who = el("span");
+        who.appendChild(el("strong", "", m.username));
+        if (change && Array.isArray(change.passed) && change.passed.length) {
+          who.appendChild(el("small", "up", "▲ Passed " + names(change.passed)));
+        }
+        if (change && Array.isArray(change.passedBy) && change.passedBy.length) {
+          who.appendChild(el("small", "down", "▼ Passed by " + names(change.passedBy)));
+        }
+        row.appendChild(who);
+
+        row.appendChild(el("span", "", gamesToday(m.id)));
+
+        const diff = change ? Number(change.diff) : 0;
+        row.appendChild(diff
+          ? el("span", diff > 0 ? "up" : "down", (diff > 0 ? "▲ " : "▼ ") + Math.abs(diff))
+          : el("span", "same", "—"));
+
+        row.appendChild(el("b", "", String(m.perfs.rapid.rating)));
+        topBox.appendChild(row);
+      });
+
+      const more = el("a", "t5-more", "See the full ranking ›");
+      more.href = "#chessnet-groups";
+      topBox.appendChild(more);
+
+      topBox.classList.add("ready");
+    } catch (error) {
+      topBox.classList.remove("ready");
+    }
+
+    topAt = Date.now();
+    topBusy = false;
+  }
+
+  if (wide.addEventListener) wide.addEventListener("change", () => loadTop(false));
+
+  // ----- Who is logged in -----
+  async function refreshUser() {
+    let session = null;
+
+    if (db) {
+      try { session = (await db.auth.getSession()).data.session; } catch (e) {}
+    }
+
+    loggedIn = !!session;
+
+    const name = session && session.user.user_metadata && session.user.user_metadata.display_name;
+    if (heroTitle) heroTitle.textContent = name ? "Welcome, " + name : "Welcome to Chessnet! ♟";
+
+    syncRatings();
+
+    if (loggedIn) loadTop(false);
+    else topBox.classList.remove("ready");
+  }
+
+  if (db) db.auth.onAuthStateChange(() => setTimeout(refreshUser, 0));
+
+  // ----- Highlight the current page in the menu -----
+  function sync() {
+    const active = main.querySelector(":scope > section.page-active");
+    const id = active ? active.id : "home";
+
+    document.body.classList.toggle("on-home", id === "home");
+
+    nav.querySelectorAll("a").forEach(a => {
+      a.classList.toggle("active", a.getAttribute("href") === "#" + id);
+    });
+
+    if (id === "home") loadTop(false);
+  }
+
+  const watch = new MutationObserver(sync);
+  main.querySelectorAll(":scope > section").forEach(section => {
+    watch.observe(section, { attributes: true, attributeFilter: ["class"] });
+  });
+
+  // ----- Flipped board: swap the clocks -----
+  const panel = document.querySelector(".chess-game-panel");
+  const board = document.getElementById("chess-board");
+
+  if (panel && board) {
+    const flip = () => {
+      const first = board.firstElementChild;
+      panel.classList.toggle("is-flipped", !!first && first.dataset.square === "h1");
+    };
+    new MutationObserver(flip).observe(board, { childList: true });
+    flip();
+  }
+
+  sync();
+  refreshUser();
+})();
+</script>
 </body>
 </html>
