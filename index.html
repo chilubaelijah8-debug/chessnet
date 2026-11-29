@@ -4787,6 +4787,7 @@ body.online-lock{overflow:hidden}
       over: false,
       ready: false,
       knockout: info.knockout || null,
+      direct: !!info.direct,
       premove: null,
       preSel: null,
       rated: !!info.rated,
@@ -5060,10 +5061,10 @@ body.online-lock{overflow:hidden}
 
     if (G.over) {
       if (lobby) add("↩ Back to tournament (next game opens by itself)", "btn", showLobby);
-      else if (!G.knockout) add("↻ New game", "btn", startSearch);
+      else if (!G.knockout && !G.direct) add("↻ New game", "btn", startSearch);
       const finishedId = G.id;
       // tournament games only (knockout); arena/swiss games are analysed from the tournament page once it has finished
-      if (!lobby && G.knockout && G.moves.length >= 6) add("Analyze game", "btn", () => window.chessnetCommentator?.game(finishedId));
+      if (!lobby && (G.knockout || G.direct) && G.moves.length >= 6) add("Analyze game", "btn", () => window.chessnetCommentator?.game(finishedId));
       add("✕ Exit", "btn btn-outline", closeOverlay);
       return;
     }
@@ -5461,14 +5462,25 @@ body.online-lock{overflow:hidden}
   button.addEventListener("click", openOverlay);
 
   // used by knockout tournaments to play a match on this board
-  window.chessnetOpenGame = function (id, color, rated, knockout) {
+  window.chessnetOpenGame = function (id, color, rated, knockout, direct) {
     if (G && G.id === id && !G.over && overlay.classList.contains("open")) return;
     closePopup();
     lobby = null;
     openOverlay();
     token = getToken();
     if (!token) return;
-    startGame({ gameId: id, color: color, rated: rated, knockout: knockout });
+    startGame({ gameId: id, color: color, rated: rated, knockout: knockout, direct: direct });
+  };
+
+  // used by the Play screen's Start game button
+  window.chessnetSeek = function (minutes, inc, rated) {
+    openOverlay();
+    if (!getToken()) return;
+    let index = timeOptions.findIndex(o => o.time === minutes && o.inc === inc);
+    if (index < 0) index = timeOptions.push({ time: minutes, inc: inc, label: minutes + " + " + inc }) - 1;
+    settings.index = index;
+    settings.rated = !!rated;
+    startSearch();
   };
 
   // true while you are playing, searching or waiting in a tournament
@@ -10151,5 +10163,694 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
   new MutationObserver(syncTheme).observe(box, { childList: true });
 })();
 </script>
+<!-- ===== CHESSNET NEW PROFILE AND PLAY START ===== -->
+<style>
+.v2{color:#fff;font-size:14px;line-height:1.4}
+.v2 *{box-sizing:border-box}
+.v2 .v2-card{background:var(--c-1b1232,#1b1232);border:1px solid var(--c-492467,#492467);border-radius:16px;padding:14px;margin-top:12px}
+.v2 button,.v2 a.v2-btn{font-family:inherit;cursor:pointer;margin:0;width:auto;box-shadow:none;text-decoration:none}
+.v2 .v2-main,.v2 .v2-line,.v2 .v2-pill,.v2 .v2-opt{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;color:#fff!important;font-weight:bold;border-radius:12px;min-height:0}
+.v2 .v2-main{background:linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2))!important;border:0!important;padding:14px!important;font-size:15px}
+.v2 .v2-line{background:transparent!important;border:1px solid var(--c-f044ad,#f044ad)!important;padding:13px!important;font-size:14px}
+.v2 .v2-wide{display:flex!important;width:100%!important;margin-top:12px}
+.v2 .v2-pill{background:var(--c-281641,#281641)!important;border:1px solid var(--c-492467,#492467)!important;border-radius:999px;padding:8px 15px!important;font-size:12px;color:var(--c-cbb5ff,#cbb5ff)!important}
+.v2 .v2-pill.on{background:linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2))!important;border-color:transparent!important;color:#fff!important}
+.v2 .v2-opt{background:var(--c-1b1232,#1b1232)!important;border:1px solid var(--c-492467,#492467)!important;padding:12px 6px!important;font-size:13px;color:var(--c-cbb5ff,#cbb5ff)!important}
+.v2 .v2-opt.on{border-color:var(--c-f044ad,#f044ad)!important;box-shadow:0 0 0 2px rgba(var(--pink-rgb,240,68,173),.35);color:#fff!important}
+.v2 .v2-grid{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:8px}
+.v2 .v2-dim{color:var(--c-cbb5ff,#cbb5ff);font-size:12px}
+.v2 .v2-up{color:#55dfa0}.v2 .v2-down{color:#ff737d}
+.v2 h3{margin:0 0 10px;font-size:17px;color:#fff;display:flex;gap:8px;align-items:center}
+.v2 h3 i{color:var(--c-f044ad,#f044ad)}
+.pf-head{display:flex;gap:14px;align-items:center}
+.pf-av{position:relative;flex:0 0 84px;height:84px;border-radius:22px;background:linear-gradient(135deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2));display:flex;align-items:center;justify-content:center;font-size:31px;font-weight:bold}
+.pf-av i{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;border:3px solid var(--c-0f0a1d,#0f0a1d);background:#6f6486}
+.pf-av i.on{background:#3ddc84}
+.pf-name{font-size:20px;font-weight:bold;overflow-wrap:anywhere}
+.pf-badge{font-size:10px;background:var(--c-f044ad,#f044ad);border-radius:5px;padding:2px 7px;margin-left:6px;vertical-align:3px}
+.pf-who{min-width:0}
+.pf-bio{margin-top:4px;overflow-wrap:anywhere}
+.v2 .pf-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:14px;text-align:center}
+.v2 .pf-stats div{background:var(--c-1b1232,#1b1232);border:1px solid var(--c-492467,#492467);border-radius:12px;padding:9px 3px}
+.v2 .pf-stats b{display:block;font-size:14px}
+.v2 .pf-stats span{font-size:10px;color:var(--c-cbb5ff,#cbb5ff)}
+.v2 .pf-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.v2 .pf-tiles button{display:block!important;background:var(--c-281641,#281641)!important;border:1px solid var(--c-492467,#492467)!important;border-radius:14px;color:#fff!important;padding:10px 2px!important;text-align:center}
+.v2 .pf-tiles button.on{border-color:var(--c-f044ad,#f044ad)!important;box-shadow:0 0 0 2px rgba(var(--pink-rgb,240,68,173),.35)}
+.v2 .pf-tiles i{display:block;font-size:21px;color:var(--c-f044ad,#f044ad)}
+.v2 .pf-tiles b{display:block;font-size:18px}
+.v2 .pf-tiles span{font-size:11px;color:var(--c-cbb5ff,#cbb5ff)}
+.pf-pills{display:flex;gap:7px;flex-wrap:wrap}
+.pf-graph{display:block;width:100%;height:auto;margin-top:10px;background:var(--c-130b27,#130b27);border-radius:10px}
+.pf-three{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:10px}
+.pf-three b{display:block;font-size:17px}
+.pf-tip{display:flex;gap:10px;margin:9px 0}
+.pf-tip i{font-size:19px;color:var(--c-f044ad,#f044ad);flex:0 0 20px}
+.pf-tip i.warn{color:#ffd34d}.pf-tip i.good{color:#55dfa0}
+.v2 button.pf-game{display:flex!important;align-items:center;gap:11px;width:100%!important;background:transparent!important;border:0!important;border-top:1px solid var(--c-34224f,#34224f)!important;border-radius:0;padding:10px 0!important;color:#fff!important;text-align:left}
+.pf-res{flex:0 0 38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:bold;background:#4b3d69}
+.pf-res.W{background:#1f6b4a}.pf-res.L{background:#7c2334}
+.pf-game .pf-mid{flex:1;min-width:0}
+.pf-game .pf-mid b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-game .pf-end{text-align:right;white-space:nowrap}
+.pf-game .pf-end b{display:block}
+#player-profile.pf-on > h2.section-title{display:none}
+#player-profile.pf-on #lichess-ratings-card,#player-profile.pf-on #rating-analytics-card,#player-profile.pf-on #lichess-game-history,
+#player-profile.pf-on #profile-name,#player-profile.pf-on #profile-email,#player-profile.pf-on #profile-lichess,
+#player-profile.pf-on .panel > p:not([id]){display:none!important}
+#player-profile.pf-on > .panel{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
+#quick-match > h2.section-title{display:none}
+#quick-match:not(.ply-practice) .chess-game-panel:not(.game-mode){display:none!important}
+.ply-title{display:flex;align-items:center;gap:9px;font-size:22px;font-weight:bold;margin:4px 0}
+.ply-title i{color:var(--c-f044ad,#f044ad)}
+.v2 button.ply-back{background:transparent!important;border:0!important;color:var(--c-f044ad,#f044ad)!important;font-size:24px;padding:0 6px 0 0!important;line-height:1}
+.v2 select{width:100%;padding:15px;margin:10px 0 0;border-radius:13px;border:1px solid var(--c-492467,#492467);background:var(--c-281641,#281641);color:#fff;font-size:15px;font-weight:bold}
+.v2 button.ply-way{display:flex!important;align-items:center;gap:14px;width:100%!important;text-align:left;background:var(--c-1b1232,#1b1232)!important;border:1px solid var(--c-492467,#492467)!important;border-radius:15px;color:#fff!important;padding:14px!important;margin-top:11px}
+.v2 button.ply-way.on{border-color:var(--c-f044ad,#f044ad)!important;box-shadow:0 0 0 2px rgba(var(--pink-rgb,240,68,173),.35)}
+.ply-way > i{flex:0 0 44px;height:44px;border-radius:12px;background:var(--c-34224f,#34224f);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--c-f044ad,#f044ad)}
+.ply-way span{flex:1;min-width:0}
+.ply-way small{display:block;color:var(--c-cbb5ff,#cbb5ff);font-size:12px}
+.ply-person{display:flex;align-items:center;gap:11px;padding:10px 2px;border-top:1px solid var(--c-34224f,#34224f);cursor:pointer}
+.ply-person:first-child{border-top:0}
+.ply-person.on{background:rgba(var(--pink-rgb,240,68,173),.12);border-radius:10px}
+.ply-person .pf-av{flex:0 0 42px;height:42px;border-radius:50%;font-size:14px}
+.ply-person .pf-av i{width:13px;height:13px;border-width:2px}
+.ply-person .pf-av i.busy{background:#ffc928}
+.ply-person div.n{flex:1;min-width:0;overflow-wrap:anywhere}
+.ply-wait{position:fixed;inset:0;z-index:2420;background:rgba(5,0,20,.9);display:flex;align-items:center;justify-content:center;padding:18px}
+.ply-wait > div{width:100%;max-width:340px;text-align:center}
+</style>
+
+<script>
+// CHESSNET NEW PROFILE AND PLAY SCREENS
+(function () {
+  const API = "https://lichess.org";
+  const TEAM = "zedchess-of-the-elites";
+  const db = window.chessnetSupabase;
+  const safe = v => String(v ?? "").replace(/[&<>"']/g, c =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const read = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+  const keep = (key, v) => { try { localStorage.setItem(key, v); } catch (e) {} };
+  const token = () => read("chessnet_lichess_token");
+  const headers = accept => {
+    const h = { Accept: accept || "application/json" };
+    if (token()) h.Authorization = "Bearer " + token();
+    return h;
+  };
+  async function get(path, accept) {
+    const res = await fetch(API + path, { headers: headers(accept) });
+    if (!res.ok) {
+      const error = new Error(res.status === 429 ? "Lichess is limiting requests. Wait a minute and try again."
+        : res.status === 401 ? "Please reconnect Lichess in Chess Accounts." : "Lichess error " + res.status + ".");
+      error.status = res.status;
+      throw error;
+    }
+    return accept === "application/x-ndjson"
+      ? (await res.text()).split("\n").filter(l => l.trim()).map(l => JSON.parse(l)) : res.json();
+  }
+  const icon = name => '<i class="ti ti-' + name + '" aria-hidden="true"></i>';
+  const initials = name => {
+    const parts = String(name).split(/[\s_.-]+/).filter(Boolean);
+    return (parts.length > 1 ? parts[0][0] + parts[1][0] : String(name).slice(0, 2)).toUpperCase();
+  };
+  const signed = n => (n > 0 ? "+" : "") + n;
+  const goPage = id => {
+    const link = document.createElement("a");
+    link.href = "#" + id;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+  const puzzleStreak = () => {
+    try {
+      const st = JSON.parse(read("chessnet_puzzle_progress")) || {};
+      const day = off => { const d = new Date(Date.now() - off * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+      return st.last === day(0) || st.last === day(1) ? st.streak || 0 : 0;
+    } catch (e) { return 0; }
+  };
+  const days = n => n + (n === 1 ? " day" : " days");
+
+  // =====================================================================
+  // PROFILE
+  // =====================================================================
+  const TYPES = [["rapid", "Rapid", "stopwatch"], ["blitz", "Blitz", "bolt"], ["bullet", "Bullet", "feather"], ["classical", "Classical", "clock"]];
+  const typeName = key => (TYPES.find(t => t[0] === key) || [0, "All"])[1];
+  const RANGES = [["1M", 30, "in the last month"], ["3M", 91, "in the last 3 months"], ["1Y", 365, "in the last year"], ["All", 0, "since your first game"]];
+
+  // rating points inside a period, starting from the rating you had when it began
+  function periodData(points, days_, now) {
+    if (!days_) return points.slice();
+    const from = now - days_ * 864e5;
+    const inside = points.filter(p => p.t >= from);
+    const before = points.filter(p => p.t < from).pop();
+    return before && inside.length ? [{ t: from, r: before.r }].concat(inside) : inside;
+  }
+
+  // every tip is counted from real games; nothing is said without enough of them
+  function coachTips(label, list, games, myId, phase) {
+    const tips = [];
+    const range = RANGES.find(r => r[0] === list.range) || RANGES[0];
+    if (list.points.length >= 2) {
+      const change = list.points[list.points.length - 1].r - list.points[0].r;
+      tips.push(change > 0 ? ["trending-up", "good", label + " is up " + change + " points " + range[2] + "."]
+        : change < 0 ? ["trending-down", "warn", label + " is down " + -change + " points " + range[2] + "."]
+        : ["minus", "", label + " has not changed " + range[2] + "."]);
+    }
+    const side = g => g.players?.white?.user?.id === myId ? "white" : "black";
+    const losses = games.filter(g => g.winner && g.winner !== side(g));
+    if (losses.length >= 3) {
+      const count = test => losses.filter(test).length;
+      const moves = g => Math.ceil((g.moves || "").split(" ").filter(Boolean).length / 2);
+      const onTime = count(g => g.status === "outoftime");
+      const short = count(g => moves(g) <= 25), long = count(g => moves(g) >= 45);
+      if (onTime / losses.length >= 0.4) tips.push(["alert-triangle", "warn", onTime + " of your last " + losses.length + " losses were on time. Practise moving faster early, or add increment."]);
+      else if (short / losses.length >= 0.5) tips.push(["alert-triangle", "warn", short + " of your last " + losses.length + " losses ended by move 25. Check your openings."]);
+      else if (long / losses.length >= 0.5) tips.push(["alert-triangle", "warn", long + " of your last " + losses.length + " losses went to move 45 or later. Practise endgames."]);
+      else {
+        const mated = count(g => g.status === "mate");
+        tips.push(["info-circle", "", "In your last " + losses.length + " losses: " + onTime + " on time, " + mated + " by checkmate, " + (losses.length - onTime - mated) + " in other ways."]);
+      }
+    }
+    const rates = ["white", "black"].map(colour => {
+      const own = games.filter(g => side(g) === colour);
+      return { colour: colour, n: own.length, rate: own.length ? own.reduce((a, g) => a + (!g.winner ? 0.5 : g.winner === colour ? 1 : 0), 0) / own.length : 0 };
+    });
+    if (rates[0].n >= 5 && rates[1].n >= 5 && Math.abs(rates[0].rate - rates[1].rate) >= 0.2) {
+      const [weak, strong] = rates.slice().sort((a, b) => a.rate - b.rate);
+      tips.push(["target", "", "You score less with " + weak.colour + " (" + Math.round(weak.rate * 100) + "%) than with " + strong.colour + " (" + Math.round(strong.rate * 100) + "%)."]);
+    }
+    if (phase) tips.push(["target", "", "Practise your " + phase.name + ": your weakest phase in " + phase.games + " analysed games (all time controls)."]);
+    return tips;
+  }
+
+  const profilePage = document.getElementById("player-profile");
+  let pf = null, pfBusy = false, pfAt = 0, pfRun = 0;
+
+  if (profilePage) {
+    const root = document.createElement("div");
+    root.className = "v2";
+    profilePage.insertBefore(root, profilePage.firstChild);
+
+    const hide = text => {
+      if (profilePage.classList.contains("pf-on")) profilePage.classList.remove("pf-on");
+      root.innerHTML = text ? '<div class="v2-card">' + text + "</div>" : "";
+      pf = null;
+    };
+
+    async function whoAmI() {
+      if (token()) {
+        try { return (await get("/api/account")); } catch (e) { if (e.status !== 401) throw e; }
+      }
+      const shown = (document.getElementById("profile-lichess")?.textContent || "").trim();
+      return /^[A-Za-z0-9_-]{2,30}$/.test(shown) ? get("/api/user/" + shown) : null;
+    }
+
+    async function load() {
+      if (pfBusy) return;
+      pfBusy = true;
+      pfAt = Date.now();
+      const mine = ++pfRun;
+      try {
+        const session = db ? (await db.auth.getSession()).data.session : null;
+        if (!session) { hide(""); return; }
+        if (!pf) root.innerHTML = '<div class="v2-card v2-dim">Loading your profile...</div>';
+        const account = await whoAmI();
+        if (!account) { hide(""); return; }
+        const user = await get("/api/user/" + account.id);
+        const [history, teams, status] = await Promise.all([
+          get("/api/user/" + account.id + "/rating-history").catch(() => null),
+          get("/api/team/of/" + account.id).catch(() => []),
+          get("/api/users/status?ids=" + account.id).catch(() => [])
+        ]);
+        if (mine !== pfRun) return;
+        const points = {};
+        TYPES.forEach(t => {
+          const row = (history || []).find(h => h.name === t[1]);
+          points[t[0]] = row ? row.points.map(p => ({ t: new Date(p[0], p[1], p[2]).getTime(), r: p[3] })) : [];
+        });
+        const latest = TYPES.map(t => t[0]).sort((a, b) =>
+          (points[b].slice(-1)[0]?.t || 0) - (points[a].slice(-1)[0]?.t || 0))[0];
+        const same = pf && pf.user.id === user.id;
+        pf = { user: user, points: points, historyFailed: !history,
+          team: (teams || []).some(t => t.id === TEAM), online: !!status[0]?.online || !!status[0]?.playing,
+          followers: user.nbFollowers ?? account.nbFollowers,
+          type: same ? pf.type : latest, range: same ? pf.range : "1M", listType: same ? pf.listType : latest,
+          shown: same ? pf.shown : 4, games: {}, reports: {} };
+        pfAt = Date.now();
+        drawProfile();
+      } catch (e) {
+        if (!pf) hide(safe(e.message));
+      } finally { pfBusy = false; }
+    }
+
+    function drawProfile() {
+      const u = pf.user, p = u.profile || {};
+      const real = p.realName || [p.firstName, p.lastName].filter(Boolean).join(" ");
+      let country = "";
+      try { if (/^[A-Z]{2}$/.test(p.flag || "")) country = new Intl.DisplayNames(["en"], { type: "region" }).of(p.flag); } catch (e) {}
+      const place = [p.location, country && !(p.location || "").includes(country) ? country : ""].filter(Boolean).join(", ");
+      const stat = (value, label) => "<div><b>" + safe(value) + "</b><span>" + label + "</span></div>";
+      const number = n => Number(n || 0).toLocaleString("en-GB");
+
+      profilePage.classList.add("pf-on");
+      root.innerHTML =
+        '<div class="pf-head"><div class="pf-av">' + safe(initials(real || u.username)) + '<i class="' + (pf.online ? "on" : "") + '"></i></div>' +
+          '<div class="pf-who"><div class="pf-name">' + safe(u.username) + (pf.team ? '<span class="pf-badge">ZED</span>' : "") + "</div>" +
+          '<div class="v2-dim">' + safe([real, place].filter(Boolean).join(" · ")) + "</div>" +
+          (p.bio ? '<div class="pf-bio">' + safe(p.bio.slice(0, 160)) + "</div>" : "") + "</div></div>" +
+        '<div class="pf-stats">' +
+          stat(u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "–", "Joined") +
+          (typeof pf.followers === "number" ? stat(number(pf.followers), "Followers") : stat(number(u.count?.win), "Wins")) +
+          stat(number(u.count?.all), "Games") + stat(days(puzzleStreak()), "Puzzle streak") + "</div>" +
+        '<div class="v2-grid"><button type="button" class="v2-main" data-friend>Play a friend</button>' +
+          '<a class="v2-btn v2-line" target="_blank" rel="noopener" href="' + API + "/@/" + encodeURIComponent(u.username) + '">View on Lichess</a></div>' +
+        '<p class="v2-dim" style="margin:14px 0 8px">RATINGS · tap one to change everything below</p>' +
+        '<div class="pf-tiles">' + TYPES.map(t => {
+          const perf = u.perfs?.[t[0]];
+          return '<button type="button" data-type="' + t[0] + '" class="' + (pf.type === t[0] ? "on" : "") + '">' + icon(t[2]) +
+            "<b>" + (perf && perf.games ? safe(perf.rating) + (perf.prov ? "?" : "") : "–") + "</b><span>" + t[1] + "</span></button>";
+        }).join("") + "</div>" +
+        '<div class="v2-card" data-graph></div><div class="v2-card" data-coach></div><div class="v2-card" data-history></div>';
+
+      root.querySelector("[data-friend]").onclick = () => { goPage("quick-match"); window.chessnetPlay?.show("friend"); };
+      root.querySelectorAll("[data-type]").forEach(b => b.onclick = () => {
+        pf.type = pf.listType = b.dataset.type;
+        pf.shown = 4;
+        drawProfile();
+      });
+      drawGraph();
+      drawCoach();
+      drawHistory();
+      loadGames(pf.type);
+      if (pf.listType !== pf.type) loadGames(pf.listType);
+    }
+
+    function currentPoints() {
+      const range = RANGES.find(r => r[0] === pf.range);
+      return periodData(pf.points[pf.type], range[1], Date.now());
+    }
+
+    function drawGraph() {
+      const box = root.querySelector("[data-graph]");
+      const list = currentPoints();
+      let inner = "<p class='v2-dim'>" + (pf.historyFailed ? "The rating graph could not load. Open your profile again in a minute."
+        : pf.points[pf.type].length ? "Not enough " + typeName(pf.type).toLowerCase() + " games in this period. Try a longer one."
+        : "No " + typeName(pf.type).toLowerCase() + " rating history yet.") + "</p>";
+      if (list.length >= 2) {
+        const values = list.map(x => x.r), min = Math.min(...values), max = Math.max(...values);
+        const t0 = list[0].t, span = list[list.length - 1].t - t0 || 1;
+        const x = v => 6 + (v - t0) / span * 308, y = v => 128 - (max === min ? 0.5 : (v - min) / (max - min)) * 100;
+        const line = list.map(v => x(v.t).toFixed(1) + "," + y(v.r).toFixed(1)).join(" ");
+        const top = list[values.lastIndexOf(max)], last = values[values.length - 1], change = last - values[0];
+        inner = '<svg class="pf-graph" viewBox="0 0 320 140" role="img" aria-label="' + typeName(pf.type) + ' rating graph">' +
+          '<polygon points="6,140 ' + line + ' 314,140" style="fill:var(--c-f044ad,#f044ad)" opacity=".16"/>' +
+          '<polyline points="' + line + '" fill="none" style="stroke:var(--c-f044ad,#f044ad)" stroke-width="2.5" stroke-linejoin="round"/>' +
+          '<circle cx="' + x(top.t).toFixed(1) + '" cy="' + y(top.r).toFixed(1) + '" r="4" fill="#ffd34d"/>' +
+          '<text x="' + Math.max(36, Math.min(284, x(top.t))).toFixed(1) + '" y="16" text-anchor="middle" font-size="11" fill="#ffd34d">peak ' + max + "</text></svg>" +
+          '<div class="pf-three"><div><b class="' + (change < 0 ? "v2-down" : "v2-up") + '">' + signed(change) + '</b><span class="v2-dim">net change</span></div>' +
+          "<div><b>" + max + '</b><span class="v2-dim">peak</span></div>' +
+          '<div><b class="' + (last < max ? "v2-down" : "") + '">' + (last - max) + '</b><span class="v2-dim">from peak</span></div></div>';
+      }
+      box.innerHTML = "<h3>" + icon("trending-up") + typeName(pf.type) + " rating analytics</h3>" +
+        '<div class="pf-pills">' + RANGES.map(r => '<button type="button" class="v2-pill' + (pf.range === r[0] ? " on" : "") + '" data-range="' + r[0] + '">' + r[0] + "</button>").join("") + "</div>" + inner;
+      box.querySelectorAll("[data-range]").forEach(b => b.onclick = () => { pf.range = b.dataset.range; drawGraph(); drawCoach(); });
+    }
+
+    function drawCoach() {
+      const box = root.querySelector("[data-coach]");
+      const games = pf.games[pf.type];
+      let phase = null;
+      const reports = pf.reports[pf.type];
+      if (reports?.length && window.chessnetCommentator) {
+        const who = window.chessnetCommentator.profile(pf.user.id, reports);
+        const rated = who ? who.phases.filter(p => p.n >= 20).sort((a, b) => a.acc - b.acc) : [];
+        if (rated.length >= 2 && rated[rated.length - 1].acc - rated[0].acc >= 5) phase = { name: rated[0].name, games: who.n };
+      }
+      const tips = coachTips(typeName(pf.type), { points: currentPoints(), range: pf.range }, Array.isArray(games) ? games : [], pf.user.id, phase);
+      box.innerHTML = "<h3>" + icon("sparkles") + "Coach summary</h3>" +
+        (tips.length ? tips.map(t => '<div class="pf-tip"><i class="ti ti-' + t[0] + " " + t[1] + '" aria-hidden="true"></i><span>' + safe(t[2]) + "</span></div>").join("")
+          : "<p class='v2-dim'>" + (games ? "Play a few more games to get advice." : "Reading your games...") + "</p>") +
+        '<p class="v2-dim">Worked out from your rating history and up to 30 recent games. Tap games below to analyse them; with enough analysed, you also get advice on opening, middlegame or endgame.</p>';
+    }
+
+    async function loadGames(type) {
+      if (!pf || pf.games[type] !== undefined) return;
+      const mine = pf;
+      mine.games[type] = null;
+      try {
+        const perfs = type === "all" ? "bullet,blitz,rapid,classical" : type;
+        const games = (await get("/api/games/user/" + mine.user.id + "?max=30&moves=true&accuracy=true&perfType=" + perfs, "application/x-ndjson"))
+          .filter(g => !["created", "started"].includes(g.status));
+        mine.games[type] = games;
+        if (db && games.length) {
+          const saved = await db.from("chessnet_reports").select("game_id, data").in("game_id", games.map(g => g.id));
+          mine.reports[type] = (saved.data || []).filter(r => r.data && r.data.v === 1 && Array.isArray(r.data.e))
+            .map(r => Object.assign(r.data, { id: r.game_id }));
+        }
+      } catch (e) {
+        if (!Array.isArray(mine.games[type])) mine.games[type] = { error: e.message };
+      }
+      if (pf === mine) { drawCoach(); drawHistory(); }
+    }
+
+    function drawHistory() {
+      const box = root.querySelector("[data-history]");
+      const type = pf.listType;
+      const games = pf.games[type];
+      const pills = [["rapid", "Rapid"], ["blitz", "Blitz"], ["bullet", "Bullet"], ["all", "All"]];
+      let inner;
+      if (!games) inner = "<p class='v2-dim'>Loading games...</p>";
+      else if (games.error) inner = "<p class='v2-dim'>" + safe(games.error) + "</p><button type='button' class='v2-pill' data-retry>Try again</button>";
+      else if (!games.length) inner = "<p class='v2-dim'>No games here yet.</p>";
+      else {
+        const today = new Date().toDateString(), yesterday = new Date(Date.now() - 864e5).toDateString();
+        inner = games.slice(0, pf.shown).map(g => {
+          const mineSide = g.players?.white?.user?.id === pf.user.id ? "white" : "black";
+          const me = g.players?.[mineSide] || {}, other = g.players?.[mineSide === "white" ? "black" : "white"] || {};
+          const result = g.winner ? (g.winner === mineSide ? "W" : "L") : ["aborted", "noStart"].includes(g.status) ? "–" : "D";
+          const when = new Date(g.createdAt).toDateString();
+          const clock = g.clock ? (g.clock.initial < 60 ? g.clock.initial + "s" : g.clock.initial / 60) + "+" + g.clock.increment : g.speed;
+          const moves = Math.ceil((g.moves || "").split(" ").filter(Boolean).length / 2);
+          let accuracy = me.analysis?.accuracy;
+          const report = (pf.reports[type] || []).find(r => r.id === g.id);
+          if (accuracy === undefined && report && window.chessnetCommentator) {
+            const who = window.chessnetCommentator.facts(report).players[mineSide === "white" ? 0 : 1];
+            if (who.accuracy !== null) accuracy = Math.round(who.accuracy);
+          }
+          const change = typeof me.ratingDiff === "number" ? me.ratingDiff : null;
+          return '<button type="button" class="pf-game" data-game="' + safe(g.id) + '"><span class="pf-res ' + result + '">' + result + "</span>" +
+            '<span class="pf-mid"><b>' + safe(other.user?.name || (other.aiLevel ? "Computer level " + other.aiLevel : "Anonymous")) + (other.rating ? " (" + safe(other.rating) + ")" : "") + "</b>" +
+            '<span class="v2-dim">' + safe(clock) + " · " + moves + " moves · " + (when === today ? "Today" : when === yesterday ? "Yesterday" : new Date(g.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })) + "</span></span>" +
+            '<span class="pf-end"><b class="' + (change > 0 ? "v2-up" : change < 0 ? "v2-down" : "") + '">' + (change === null ? (g.rated ? "" : "Casual") : change >= 0 ? "+" + change : change) + "</b>" +
+            '<span class="v2-dim">' + (accuracy !== undefined ? "Accuracy " + safe(accuracy) + "%" : "Analyze game") + "</span></span></button>";
+        }).join("") + (games.length > pf.shown ? '<button type="button" class="v2-pill v2-wide" data-more>Show more</button>'
+          : '<a class="v2-dim" style="display:block;text-align:center;padding-top:8px" target="_blank" rel="noopener" href="' + API + "/@/" + encodeURIComponent(pf.user.username) + '/all">All games on Lichess ›</a>');
+      }
+      box.innerHTML = "<h3>" + icon("history") + typeName(type) + " game history</h3>" +
+        '<div class="pf-pills" style="margin-bottom:8px">' + pills.map(t => '<button type="button" class="v2-pill' + (type === t[0] ? " on" : "") + '" data-list="' + t[0] + '">' + t[1] + "</button>").join("") + "</div>" + inner;
+      box.querySelectorAll("[data-list]").forEach(b => b.onclick = () => {
+        pf.shown = 4;
+        // Rapid, Blitz and Bullet also move the tiles, graph and coach
+        if (b.dataset.list === "all") { pf.listType = "all"; drawHistory(); loadGames("all"); }
+        else { pf.type = pf.listType = b.dataset.list; drawProfile(); }
+      });
+      box.querySelectorAll("[data-game]").forEach(b => b.onclick = () => window.chessnetCommentator?.game(b.dataset.game));
+      const more = box.querySelector("[data-more]");
+      if (more) more.onclick = () => { pf.shown += 8; drawHistory(); };
+      const retry = box.querySelector("[data-retry]");
+      if (retry) retry.onclick = () => { delete pf.games[type]; drawHistory(); loadGames(type); };
+    }
+
+    const maybeLoad = () => {
+      if (profilePage.classList.contains("page-active") && Date.now() - pfAt > 60000) load();
+    };
+    // only react when the page is opened, not to other class changes
+    let wasOpen = profilePage.classList.contains("page-active");
+    new MutationObserver(() => {
+      const open = profilePage.classList.contains("page-active");
+      if (open && !wasOpen) { if (!pf) pfAt = 0; maybeLoad(); }
+      wasOpen = open;
+    }).observe(profilePage, { attributes: true, attributeFilter: ["class"] });
+    // the account may finish loading after the page opens
+    const shownName = document.getElementById("profile-lichess");
+    let lastShown = shownName ? shownName.textContent : "";
+    if (shownName) new MutationObserver(() => {
+      if (shownName.textContent === lastShown) return;
+      lastShown = shownName.textContent;
+      pfAt = 0;
+      maybeLoad();
+    }).observe(shownName, { childList: true, characterData: true, subtree: true });
+    let lastUser;
+    if (db) db.auth.onAuthStateChange((event, session) => {
+      const id = session ? session.user.id : null;
+      if (id === lastUser) return;
+      lastUser = id;
+      pfRun++;
+      pfBusy = false;
+      pfAt = 0;
+      hide("");
+      setTimeout(maybeLoad, 0);
+    });
+    maybeLoad();
+  }
+
+  // =====================================================================
+  // PLAY
+  // =====================================================================
+  const playPage = document.getElementById("quick-match");
+  if (!playPage) return;
+  const root = document.createElement("div");
+  root.className = "v2";
+  playPage.insertBefore(root, playPage.firstChild);
+
+  const SEEKS = [["10,0", "Rapid · 10 min"], ["15,10", "Rapid · 15 + 10"], ["30,0", "Classical · 30 min"]];
+  const CLOCKS = [["600,0", "Rapid 10+0"], ["300,0", "Blitz 5+0"]];
+  const BOTS = [["Beginner", "Makes many mistakes", 800], ["Novice", "Still misses a lot", 1100], ["Casual", "Plays simple tactics", 1400],
+    ["Improver", "Punishes loose pieces", 1700], ["Club player", "Solid and punishing", 2000], ["Strong club", "Gives few chances", 2300],
+    ["Expert", "Rarely slips", 2700], ["Master", "The strongest level", 3000]];
+  const choice = { seek: read("v2_seek") || "10,0", rated: read("v2_rated") !== "no", clock: "600,0", friendRated: false,
+    friend: null, level: Number(read("v2_level")) || 5, colour: "white", botClock: "600,0" };
+  let screen = "home", people = null, peopleAt = 0, peopleError = "", run = 0;
+
+  const options = (list, current, key) => '<div class="v2-grid">' + list.map(o =>
+    '<button type="button" class="v2-opt' + (String(current) === String(o[0]) ? " on" : "") + '" data-key="' + key + '" data-value="' + o[0] + '">' + o[1] + "</button>").join("") + "</div>";
+  const way = (id, ico, name, text, extra) => '<button type="button" class="ply-way ' + (extra || "") + '" data-way="' + id + '">' + icon(ico) +
+    "<span><b>" + name + "</b><small>" + text + "</small></span></button>";
+  const header = (name, text) => '<div class="ply-title"><button type="button" class="ply-back" data-way="home" aria-label="Back">‹</button>' + name + "</div><div class='v2-dim'>" + text + "</div>";
+
+  async function loadPeople() {
+    if (Date.now() - peopleAt < 30000) return;
+    peopleAt = Date.now();
+    try {
+      if (!token()) throw new Error("Connect Lichess in Chess Accounts to see your team.");
+      const me = await get("/api/account");
+      const members = await get("/api/team/" + TEAM + "/users?full=true", "application/x-ndjson");
+      if (!members.some(m => m.id === me.id)) throw new Error("Join ZED Chess of the Elites on Lichess to see players here. You can still share an invite link.");
+      const others = members.filter(m => m.id !== me.id && !m.disabled);
+      const states = {};
+      for (let i = 0; i < others.length; i += 100) {
+        (await get("/api/users/status?withGameIds=true&ids=" + others.slice(i, i + 100).map(m => m.id).join(",")))
+          .forEach(s => states[s.id] = s);
+      }
+      people = others.map(m => {
+        const s = states[m.id] || {};
+        return { id: m.id, name: m.username, perfs: m.perfs || {}, seen: m.seenAt, game: s.playingId,
+          state: s.playing || s.playingId ? "busy" : s.online ? "on" : "off" };
+      });
+      const order = { on: 0, busy: 1, off: 2 };
+      people.sort((a, b) => order[a.state] - order[b.state] || (b.seen || 0) - (a.seen || 0));
+      peopleError = "";
+    } catch (e) {
+      peopleError = e.message;
+      people = null;
+    }
+    if (screen === "friend" || screen === "home") draw();
+  }
+
+  const ago = t => {
+    if (!t) return "Offline";
+    const m = Math.max(1, Math.floor((Date.now() - t) / 60000));
+    return "Last seen " + (m < 60 ? m + " min" : m < 1440 ? Math.floor(m / 60) + " h" : days(Math.floor(m / 1440))) + " ago";
+  };
+
+  function draw() {
+    playPage.classList.toggle("ply-practice", screen === "practice");
+    if (screen === "home") {
+      const online = people ? people.filter(p => p.state === "on").length : null;
+      const streak = puzzleStreak();
+      root.innerHTML = '<div class="ply-title">' + icon("player-play") + "Play</div>" +
+        '<select aria-label="Time control">' + SEEKS.map(s => '<option value="' + s[0] + '"' + (choice.seek === s[0] ? " selected" : "") + ">⏱ " + s[1] + "</option>").join("") + "</select>" +
+        options([["yes", "Rated"], ["no", "Casual"]], choice.rated ? "yes" : "no", "rated") +
+        '<button type="button" class="v2-main v2-wide" data-start>Start game</button><p class="v2-dim" style="text-align:center">Finds a real opponent on Lichess</p>' +
+        way("tournaments", "trophy", "Tournaments", "Arena, Swiss and knockout") +
+        way("friend", "users", "Play a friend", online === null ? "ZED Chess players" : online + (online === 1 ? " player" : " players") + " online now") +
+        way("bots", "robot", "Play bots", "8 levels, from Beginner to Master") +
+        way("puzzle", "puzzle", "Daily puzzle", "Streak: " + days(streak)) +
+        way("practice", "chess", "Practice board", document.getElementById("resume-card") ? "You have an unfinished game saved" : "Your original board on this phone");
+      root.querySelector("select").onchange = e => { choice.seek = e.target.value; keep("v2_seek", choice.seek); };
+      root.querySelector("[data-start]").onclick = () => {
+        const [minutes, inc] = choice.seek.split(",").map(Number);
+        if (choice.rated && !confirm("Start a RATED game? It changes your Lichess rating.")) return;
+        window.chessnetSeek?.(minutes, inc, choice.rated);
+      };
+    } else if (screen === "friend") {
+      const first = choice.clock === "600,0" ? "rapid" : "blitz";
+      const chosen = people?.find(p => p.id === choice.friend && p.state === "on");
+      root.innerHTML = header("Play a friend", "ZED Chess players. Online players come first.") +
+        '<div class="v2-card">' + (peopleError ? "<p>" + safe(peopleError) + "</p>" : !people ? "<p class='v2-dim'>Loading players...</p>"
+          : !people.length ? "<p>No other team members yet.</p>" : people.slice(0, 40).map(p =>
+          '<div class="ply-person' + (chosen?.id === p.id ? " on" : "") + '" data-person="' + safe(p.id) + '"><div class="pf-av">' + safe(initials(p.name)) + '<i class="' + p.state + '"></i></div>' +
+          '<div class="n"><b>' + safe(p.name) + '</b><div class="v2-dim">' + (p.state === "on" ? "Online · " + (first === "rapid" ? "Rapid " : "Blitz ") + safe(p.perfs[first]?.rating ?? "–") : p.state === "busy" ? "Playing now" : ago(p.seen)) + "</div></div>" +
+          (p.state === "on" ? '<button type="button" class="v2-pill on" data-challenge="' + safe(p.id) + '">Challenge</button>'
+            : p.state === "busy" ? '<a class="v2-btn v2-pill" target="_blank" rel="noopener" href="' + API + (p.game ? "/" + encodeURIComponent(p.game) : "/@/" + encodeURIComponent(p.name) + "/tv") + '">Watch</a>'
+            : '<span class="v2-pill" style="opacity:.5">Offline</span>') + "</div>").join("")) +
+        "</div>" +
+        '<div class="v2-card"><span class="v2-dim">Challenge settings</span>' + options(CLOCKS, choice.clock, "clock") +
+        options([["no", "Casual"], ["yes", "Rated"]], choice.friendRated ? "yes" : "no", "friendRated") + "</div>" +
+        '<button type="button" class="v2-main v2-wide" data-send' + (chosen ? "" : " disabled style='opacity:.55'") + ">" + (chosen ? "Send challenge to " + safe(chosen.name) : "Send challenge (choose a player)") + "</button>" +
+        '<button type="button" class="v2-pill v2-wide" data-invite>Or share an invite link with anyone</button><p class="v2-dim" data-note style="text-align:center"></p>';
+      const send = id => challenge(people.find(p => p.id === id));
+      root.querySelectorAll("[data-challenge]").forEach(b => b.onclick = e => { e.stopPropagation(); send(b.dataset.challenge); });
+      root.querySelectorAll("[data-person]").forEach(row => row.onclick = e => {
+        if (e.target.closest("a,button")) return;
+        choice.friend = row.dataset.person;
+        draw();
+      });
+      root.querySelector("[data-send]").onclick = () => { if (chosen) send(chosen.id); };
+      root.querySelector("[data-invite]").onclick = invite;
+    } else if (screen === "bots") {
+      root.innerHTML = header("Play bots", "Lichess Stockfish levels. Ratings are rough guesses. Bot games are casual.") +
+        BOTS.map((b, i) => '<button type="button" class="ply-way' + (choice.level === i + 1 ? " on" : "") + '" data-level="' + (i + 1) + '">' + icon("robot") +
+          "<span><b>Level " + (i + 1) + " · " + b[0] + "</b><small>" + b[1] + "</small></span><b>~" + b[2] + "</b></button>").join("") +
+        '<div class="v2-card"><span class="v2-dim">Your colour and time</span>' + options([["white", "White"], ["black", "Black"], ["random", "Random"]], choice.colour, "colour") +
+        options(CLOCKS, choice.botClock, "botClock") + "</div>" +
+        '<button type="button" class="v2-main v2-wide" data-bot>Start game vs Level ' + choice.level + '</button><p class="v2-dim" data-note style="text-align:center"></p>';
+      root.querySelectorAll("[data-level]").forEach(b => b.onclick = () => { choice.level = Number(b.dataset.level); keep("v2_level", choice.level); draw(); });
+      root.querySelector("[data-bot]").onclick = playBot;
+    } else {
+      root.innerHTML = header("Practice board", "Your original board.");
+    }
+    root.querySelectorAll("[data-way]").forEach(b => b.onclick = () => {
+      const to = b.dataset.way;
+      if (to === "tournaments") goPage("tournaments");
+      else if (to === "puzzle") { goPage("home"); setTimeout(() => document.getElementById("daily-puzzle")?.scrollIntoView({ behavior: "smooth" }), 400); }
+      else show(to);
+    });
+    root.querySelectorAll("[data-key]").forEach(b => b.onclick = () => {
+      const key = b.dataset.key, v = b.dataset.value;
+      if (key === "rated") { choice.rated = v === "yes"; keep("v2_rated", v); }
+      else if (key === "friendRated") choice.friendRated = v === "yes";
+      else choice[key] = v;
+      draw();
+    });
+  }
+
+  function show(name) {
+    screen = name;
+    run++;
+    wasActive = playPage.classList.contains("page-active");
+    draw();
+    if (name === "friend" || name === "home") loadPeople();
+    window.scrollTo(0, 0);
+  }
+
+  const reconnect = status => status === 401 || status === 403 ? 'Reconnect Lichess in Chess Accounts, then try again.' : null;
+
+  async function playBot() {
+    const note = root.querySelector("[data-note]"), button = root.querySelector("[data-bot]");
+    if (!token()) { note.textContent = "Connect Lichess in Chess Accounts first."; return; }
+    button.disabled = true;
+    note.textContent = "Starting...";
+    const colour = choice.colour === "random" ? (Math.random() < 0.5 ? "white" : "black") : choice.colour;
+    const [limit, inc] = choice.botClock.split(",");
+    const mine = run;
+    try {
+      const res = await fetch(API + "/api/challenge/ai", { method: "POST", headers: headers(),
+        body: new URLSearchParams({ level: choice.level, "clock.limit": limit, "clock.increment": inc, color: colour, variant: "standard" }) });
+      if (!res.ok) throw new Error(reconnect(res.status) || "Lichess says: " + (await res.text()).slice(0, 180));
+      const game = await res.json();
+      if (!game.id) throw new Error("Lichess did not start the game.");
+      note.textContent = "";
+      if (mine === run) window.chessnetOpenGame?.(game.id, colour, false, null, true);
+    } catch (e) { note.textContent = e.message; }
+    button.disabled = false;
+  }
+
+  function challenge(person) {
+    if (!person) return;
+    const [limit, inc] = choice.clock.split(",");
+    const rated = choice.friendRated;
+    if (rated && !confirm("Send a RATED challenge? It can change your rating.")) return;
+    const colour = Math.random() < 0.5 ? "white" : "black";
+    const box = document.createElement("div");
+    box.className = "v2 ply-wait";
+    box.innerHTML = '<div class="v2-card"><h3 style="justify-content:center">Challenge ' + safe(person.name) + "</h3><p data-msg>Sending...</p>" +
+      '<p class="v2-dim">Keep this window open. Your friend accepts on Lichess (a notification appears there).</p>' +
+      '<button type="button" class="v2-line v2-wide">Cancel</button></div>';
+    document.body.appendChild(box);
+    const msg = box.querySelector("[data-msg]");
+    const stop = new AbortController();
+    let id = null, finished = false;
+    const close = () => {
+      if (!finished && id) fetch(API + "/api/challenge/" + id + "/cancel", { method: "POST", headers: headers() }).catch(() => {});
+      finished = true;
+      stop.abort();
+      box.remove();
+      window.removeEventListener("hashchange", close);
+    };
+    box.querySelector("button").onclick = close;
+
+    (async () => {
+      const res = await fetch(API + "/api/challenge/" + encodeURIComponent(person.id), { method: "POST", signal: stop.signal,
+        headers: headers("application/x-ndjson"),
+        body: new URLSearchParams({ "clock.limit": limit, "clock.increment": inc, rated: String(rated), color: colour, variant: "standard", keepAliveStream: "true" }) });
+      if (!res.ok) throw new Error(reconnect(res.status) || "Lichess says: " + (await res.text()).slice(0, 180));
+      const reader = res.body.getReader(), decoder = new TextDecoder();
+      let buffer = "";
+      const line = text => {
+        if (!text.trim() || finished) return;
+        const data = JSON.parse(text);
+        const found = (data.challenge || data).id;
+        if (found) { id = found; msg.textContent = "Waiting for " + person.name + " to accept..."; }
+        if (data.done === "accepted") {
+          finished = true;
+          close();
+          window.chessnetOpenGame?.(id, colour, rated, null, true);
+        } else if (data.done) {
+          finished = true;
+          msg.textContent = "The challenge was " + data.done + ".";
+        }
+      };
+      while (!finished) {
+        const part = await reader.read();
+        if (part.done) break;
+        buffer += decoder.decode(part.value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop();
+        lines.forEach(line);
+      }
+      line(buffer);
+    })().catch(e => { if (e.name !== "AbortError") msg.textContent = e.message; });
+  }
+
+  async function invite() {
+    const note = root.querySelector("[data-note]");
+    const [limit, inc] = choice.clock.split(",");
+    note.textContent = "Making a link...";
+    try {
+      const res = await fetch(API + "/api/challenge/open", { method: "POST", headers: { Accept: "application/json" },
+        body: new URLSearchParams({ "clock.limit": limit, "clock.increment": inc, rated: String(choice.friendRated) }) });
+      if (!res.ok) throw new Error("Lichess could not make a link (" + res.status + ").");
+      const data = await res.json();
+      const url = data.url || data.challenge?.url;
+      if (!url) throw new Error("Lichess did not send a link.");
+      note.innerHTML = 'Share this link. <b>You and your friend both open it</b>; the game is played on Lichess.<br><a style="color:#f58ccb;overflow-wrap:anywhere" target="_blank" rel="noopener" href="' + safe(url) + '">' + safe(url) + "</a>";
+      try {
+        if (navigator.share) await navigator.share({ title: "Play me at chess", url: url });
+        else await navigator.clipboard.writeText(url);
+      } catch (e) {}
+    } catch (e) { note.textContent = e.message; }
+  }
+
+  window.chessnetPlay = { show: show };
+  window.chessnetProfileTools = { periodData: periodData, coachTips: coachTips };
+
+  // every new visit to Play starts at its home screen
+  let wasActive = false;
+  new MutationObserver(() => {
+    const active = playPage.classList.contains("page-active");
+    if (active && !wasActive) { screen = "home"; run++; draw(); loadPeople(); }
+    wasActive = active;
+  }).observe(playPage, { attributes: true, attributeFilter: ["class"] });
+  wasActive = playPage.classList.contains("page-active");
+  draw();
+  if (wasActive) loadPeople();
+
+  setInterval(() => {
+    if (screen === "friend" && playPage.classList.contains("page-active") && !document.hidden && !window.chessnetBoardBusy?.()) loadPeople();
+  }, 30000);
+})();
+</script>
+<!-- ===== CHESSNET NEW PROFILE AND PLAY END ===== -->
 </body>
 </html>
