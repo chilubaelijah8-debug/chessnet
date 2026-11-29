@@ -864,9 +864,27 @@ body.on-home #daily-puzzle{display:block}
 .pz-board.shake{animation:pzshake .35s}
 @keyframes pzshake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 </style>
+<!-- CHESSNET APP OPENING: loaded before everything else so old screens never flash -->
+<style>
+#player-profile > .panel > p:not([id]),#player-profile > h2.section-title,
+#player-profile #profile-name,#player-profile #profile-email,#player-profile #profile-lichess,
+#lichess-ratings-card,#rating-analytics-card,#lichess-game-history{display:none!important}
+#player-profile > .panel{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;margin:0!important}
+#quick-match > h2.section-title{display:none!important}
+#quick-match:not(.ply-practice) .chess-game-panel:not(.game-mode){display:none!important}
+#cn-splash{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--c-0c081b,#0c081b);color:#fff;font-family:Arial,sans-serif;transition:opacity .25s;animation:cnSplashGiveUp 0s linear 12s forwards}
+#cn-splash img{width:112px;height:112px;border-radius:26px}
+#cn-splash b{font-size:30px;letter-spacing:1px}
+#cn-splash b span{color:var(--c-f044ad,#f044ad)}
+#cn-splash i{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:var(--c-f044ad,#f044ad);animation:cnSpin .8s linear infinite}
+#cn-splash.done{opacity:0;pointer-events:none}
+@keyframes cnSpin{to{transform:rotate(360deg)}}
+@keyframes cnSplashGiveUp{to{visibility:hidden;pointer-events:none}}
+</style>
 </head>
 
 <body>
+<div id="cn-splash" aria-label="Chessnet is opening"><img src="/icon-192.png" alt=""><b><span>CHESS</span>NET</b><i></i></div>
 
 
 <header>
@@ -3199,6 +3217,7 @@ loadChessnetSettings();
     const color = game.turn();
 
     const overlay = document.createElement("div");
+    overlay.className = "cn-promo";
     overlay.style.cssText =
       "position:fixed;inset:0;z-index:2000;display:flex;" +
       "align-items:center;justify-content:center;" +
@@ -3671,7 +3690,7 @@ loadChessnetSettings();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    history.replaceState(null, "", "#" + id);
+    history.replaceState(history.state, "", "#" + id);
   }
 
   document.addEventListener("click", function (event) {
@@ -4524,6 +4543,13 @@ body.online-lock{overflow:hidden}
     document.body.classList.remove("online-lock");
   }
 
+  // Back button: close the online screen only when nothing is running
+  window.chessnetOnlineBack = function () {
+    if ((G && !G.over) || lobby) return false;
+    closeOverlay();
+    return true;
+  };
+
   function renderSetup(message, isError) {
     abortAll();
     G = null;
@@ -5298,6 +5324,7 @@ body.online-lock{overflow:hidden}
     const color = G.myColor;
 
     const picker = document.createElement("div");
+    picker.className = "cn-promo";
     picker.style.cssText =
       "position:fixed;inset:0;z-index:3500;display:flex;" +
       "align-items:center;justify-content:center;background:rgba(5,0,20,.75);";
@@ -10214,13 +10241,9 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
 .pf-game .pf-mid b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pf-game .pf-end{text-align:right;white-space:nowrap}
 .pf-game .pf-end b{display:block}
-#player-profile.pf-on > h2.section-title{display:none}
-#player-profile.pf-on #lichess-ratings-card,#player-profile.pf-on #rating-analytics-card,#player-profile.pf-on #lichess-game-history,
-#player-profile.pf-on #profile-name,#player-profile.pf-on #profile-email,#player-profile.pf-on #profile-lichess,
-#player-profile.pf-on .panel > p:not([id]){display:none!important}
-#player-profile.pf-on > .panel{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
-#quick-match > h2.section-title{display:none}
-#quick-match:not(.ply-practice) .chess-game-panel:not(.game-mode){display:none!important}
+.pf-skel{border-radius:16px;margin-top:12px;background:var(--c-1b1232,#1b1232);animation:pfPulse 1.1s ease-in-out infinite alternate}
+@keyframes pfPulse{from{opacity:.45}to{opacity:1}}
+.pf-note{margin:0 0 10px;font-size:12px;color:#ffd34d}
 .ply-title{display:flex;align-items:center;gap:9px;font-size:22px;font-weight:bold;margin:4px 0}
 .ply-title i{color:var(--c-f044ad,#f044ad)}
 .v2 button.ply-back{background:transparent!important;border:0!important;color:var(--c-f044ad,#f044ad)!important;font-size:24px;padding:0 6px 0 0!important;line-height:1}
@@ -10351,11 +10374,44 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     root.className = "v2";
     profilePage.insertBefore(root, profilePage.firstChild);
 
-    const hide = text => {
-      if (profilePage.classList.contains("pf-on")) profilePage.classList.remove("pf-on");
-      root.innerHTML = text ? '<div class="v2-card">' + text + "</div>" : "";
+    const CACHE = "chessnet_profile_cache_v1";
+    const message = (text, href, label) => {
       pf = null;
+      root.innerHTML = '<div class="v2-card" style="text-align:center"><p>' + safe(text) + "</p>" +
+        (href ? '<a class="v2-btn v2-main v2-wide" href="' + href + '">' + label + "</a>" : '<button type="button" class="v2-main v2-wide" data-again>Try again</button>') + "</div>";
+      const again = root.querySelector("[data-again]");
+      if (again) again.onclick = () => { pfAt = 0; load(); };
     };
+    const skeleton = () => {
+      pf = null;
+      root.innerHTML = '<div aria-label="Loading your profile">' + [86, 62, 48, 74, 250, 130, 220]
+        .map(h => '<div class="pf-skel" style="height:' + h + 'px"></div>').join("") + "</div>";
+    };
+    const forget = () => { try { localStorage.removeItem(CACHE); } catch (e) {} };
+    const stored = () => {
+      try {
+        const c = JSON.parse(read(CACHE));
+        return c && c.uid && c.user && c.user.id && c.points ? c : null;
+      } catch (e) { return null; }
+    };
+    function remember() {
+      if (!pf || !pf.uid) return;
+      const games = {};
+      [pf.type, pf.listType].forEach(k => { if (Array.isArray(pf.games[k])) games[k] = pf.games[k]; });
+      const copy = { uid: pf.uid, user: pf.user, points: pf.points, followers: pf.followers, team: pf.team,
+        type: pf.type, range: pf.range, listType: pf.listType, games: games };
+      try { localStorage.setItem(CACHE, JSON.stringify(copy)); } catch (e) { forget(); }
+    }
+    // the saved copy appears at once; fresh numbers replace it when they arrive
+    function showStored() {
+      const c = stored();
+      if (!c) return false;
+      pf = Object.assign({ historyFailed: false, online: false, shown: 4, reports: {}, asked: {} }, c);
+      pf.games = c.games || {};
+      pf.saved = true;
+      drawProfile();
+      return true;
+    }
 
     async function whoAmI() {
       if (token()) {
@@ -10372,10 +10428,15 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       const mine = ++pfRun;
       try {
         const session = db ? (await db.auth.getSession()).data.session : null;
-        if (!session) { hide(""); return; }
-        if (!pf) root.innerHTML = '<div class="v2-card v2-dim">Loading your profile...</div>';
+        if (!session) { forget(); message("Log in to see your player profile.", "#account-section", "Log in or create account"); return; }
+        if (pf && pf.uid !== session.user.id) { forget(); pf = null; }
+        if (!pf) skeleton();
         const account = await whoAmI();
-        if (!account) { hide(""); return; }
+        if (!account) {
+          // the saved Lichess name can arrive a few seconds after the app opens
+          if (!pf) message("Connect your Lichess account to see your profile.", "#chess-accounts", "Connect Lichess");
+          return;
+        }
         const user = await get("/api/user/" + account.id);
         const [history, teams, status] = await Promise.all([
           get("/api/user/" + account.id + "/rating-history").catch(() => null),
@@ -10391,15 +10452,17 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         const latest = TYPES.map(t => t[0]).sort((a, b) =>
           (points[b].slice(-1)[0]?.t || 0) - (points[a].slice(-1)[0]?.t || 0))[0];
         const same = pf && pf.user.id === user.id;
-        pf = { user: user, points: points, historyFailed: !history,
+        pf = { uid: session.user.id, asked: {}, user: user, points: points, historyFailed: !history,
           team: (teams || []).some(t => t.id === TEAM), online: !!status[0]?.online || !!status[0]?.playing,
           followers: user.nbFollowers ?? account.nbFollowers,
           type: same ? pf.type : latest, range: same ? pf.range : "1M", listType: same ? pf.listType : latest,
-          shown: same ? pf.shown : 4, games: {}, reports: {} };
+          shown: same ? pf.shown : 4, games: same ? pf.games : {}, reports: same ? pf.reports : {} };
         pfAt = Date.now();
         drawProfile();
+        remember();
       } catch (e) {
-        if (!pf) hide(safe(e.message));
+        if (!pf) message(navigator.onLine === false ? "You are offline. Your profile needs internet the first time." : e.message);
+        else { pf.note = "Showing your saved profile. It could not update just now."; drawProfile(); }
       } finally { pfBusy = false; }
     }
 
@@ -10412,8 +10475,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       const stat = (value, label) => "<div><b>" + safe(value) + "</b><span>" + label + "</span></div>";
       const number = n => Number(n || 0).toLocaleString("en-GB");
 
-      profilePage.classList.add("pf-on");
-      root.innerHTML =
+      root.innerHTML = (pf.note ? '<p class="pf-note">' + safe(pf.note) + "</p>" : "") +
         '<div class="pf-head"><div class="pf-av">' + safe(initials(real || u.username)) + '<i class="' + (pf.online ? "on" : "") + '"></i></div>' +
           '<div class="pf-who"><div class="pf-name">' + safe(u.username) + (pf.team ? '<span class="pf-badge">ZED</span>' : "") + "</div>" +
           '<div class="v2-dim">' + safe([real, place].filter(Boolean).join(" · ")) + "</div>" +
@@ -10437,6 +10499,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         pf.type = pf.listType = b.dataset.type;
         pf.shown = 4;
         drawProfile();
+        remember();
       });
       drawGraph();
       drawCoach();
@@ -10494,9 +10557,9 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     }
 
     async function loadGames(type) {
-      if (!pf || pf.games[type] !== undefined) return;
+      if (!pf || !pf.uid || pf.saved || pf.asked[type]) return;
       const mine = pf;
-      mine.games[type] = null;
+      mine.asked[type] = true;
       try {
         const perfs = type === "all" ? "bullet,blitz,rapid,classical" : type;
         const games = (await get("/api/games/user/" + mine.user.id + "?max=30&moves=true&accuracy=true&perfType=" + perfs, "application/x-ndjson"))
@@ -10510,7 +10573,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       } catch (e) {
         if (!Array.isArray(mine.games[type])) mine.games[type] = { error: e.message };
       }
-      if (pf === mine) { drawCoach(); drawHistory(); }
+      if (pf === mine) { drawCoach(); drawHistory(); remember(); }
     }
 
     function drawHistory() {
@@ -10558,7 +10621,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       const more = box.querySelector("[data-more]");
       if (more) more.onclick = () => { pf.shown += 8; drawHistory(); };
       const retry = box.querySelector("[data-retry]");
-      if (retry) retry.onclick = () => { delete pf.games[type]; drawHistory(); loadGames(type); };
+      if (retry) retry.onclick = () => { delete pf.games[type]; delete pf.asked[type]; drawHistory(); loadGames(type); };
     }
 
     const maybeLoad = () => {
@@ -10580,17 +10643,24 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       pfAt = 0;
       maybeLoad();
     }).observe(shownName, { childList: true, characterData: true, subtree: true });
+    if (!showStored()) skeleton();
     let lastUser;
     if (db) db.auth.onAuthStateChange((event, session) => {
       const id = session ? session.user.id : null;
       if (id === lastUser) return;
+      const first = lastUser === undefined;
       lastUser = id;
-      pfRun++;
-      pfBusy = false;
+      if (event === "SIGNED_OUT") forget();
+      // someone else (or nobody) is signed in: never show the previous person's profile
+      if (!first || (pf && pf.uid !== id)) {
+        pfRun++;
+        pfBusy = false;
+        skeleton();
+      }
       pfAt = 0;
-      hide("");
-      setTimeout(maybeLoad, 0);
+      setTimeout(() => { if (!pf || profilePage.classList.contains("page-active")) load(); }, 0);
     });
+    else load();
     maybeLoad();
   }
 
@@ -10832,7 +10902,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     } catch (e) { note.textContent = e.message; }
   }
 
-  window.chessnetPlay = { show: show };
+  window.chessnetPlay = { show: show, current: () => screen };
   window.chessnetProfileTools = { periodData: periodData, coachTips: coachTips };
 
   // every new visit to Play starts at its home screen
@@ -10852,5 +10922,223 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
 })();
 </script>
 <!-- ===== CHESSNET NEW PROFILE AND PLAY END ===== -->
+<!-- ===== CHESSNET APP FEEL START ===== -->
+<style>
+/* no website footer */
+footer{display:none!important}
+
+/* feels like an app when touched */
+html{-webkit-tap-highlight-color:transparent}
+header,button,.btn,.home-shortcut,.section-title,.home-hero,.chess-square,#chess-board,.ply-title,.pf-tiles,.pf-stats,.pf-av{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.btn,.v2 .v2-main,.v2 .v2-line,.v2 .v2-pill,.v2 .v2-opt,.v2 .ply-way,.v2 .pf-tiles button,.home-shortcut,header .main-nav a span{transition:transform .08s ease,filter .08s ease}
+.btn:active,.v2 .v2-main:active,.v2 .v2-line:active,.v2 .v2-pill:active,.v2 .v2-opt:active,.v2 .ply-way:active,.v2 .pf-tiles button:active,.home-shortcut:active{transform:scale(.97);filter:brightness(1.15)}
+header .main-nav a:active span{transform:scale(.86)}
+@media (display-mode:standalone){html,body{overscroll-behavior-y:contain}}
+
+/* gentle change between sections */
+main > section.page-active,body.on-home main > .home-shortcuts{animation:cnFade .2s ease}
+@keyframes cnFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){main > section.page-active,body.on-home main > .home-shortcuts{animation:none}}
+
+/* one style for Home, Groups, Tournaments and Settings */
+main h2.section-title{display:flex!important;align-items:center;justify-content:flex-start;gap:9px;text-align:left!important;font-size:22px!important;line-height:1.3;color:#fff!important;margin:4px 0 10px!important;padding:0!important}
+main h2.section-title i{color:var(--c-f044ad,#f044ad)}
+main section ~ section h2.section-title + .panel{margin-top:0}
+#tournaments h2.section-title ~ h2.section-title{font-size:18px!important;margin-top:20px!important}
+#chessnet-groups{background:transparent!important;border:0!important;box-shadow:none!important;padding-left:0!important;padding-right:0!important;padding-top:0!important;margin-top:0!important}
+main .panel:not(.chess-game-panel){border-radius:16px;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-492467,#492467)}
+main .panel:not(.chess-game-panel) > .btn{margin-top:8px;margin-bottom:8px;border-radius:12px;min-height:44px}
+main .panel:not(.chess-game-panel) > input,main .panel:not(.chess-game-panel) > textarea{border-radius:12px}
+#player-profile > .panel{border:0!important;background:transparent!important}
+
+/* Home: a short greeting instead of a website banner */
+main .home-hero{background:transparent!important;border:0!important;box-shadow:none!important;padding:2px 0 0!important;margin:0 0 12px!important;text-align:left!important;min-height:0!important}
+main .home-hero h1{font-size:22px!important;line-height:1.3;margin:0!important;color:#fff!important;overflow-wrap:anywhere}
+main .home-hero p{display:none!important}
+main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-size:13px;color:var(--c-cbb5ff,#cbb5ff)!important}
+
+/* offline strip and short messages */
+#cn-net,#cn-toast{position:fixed;left:50%;transform:translateX(-50%);z-index:5200;width:max-content;max-width:calc(100% - 24px);padding:9px 15px;border-radius:999px;font-size:13px;text-align:center;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.45);display:none}
+#cn-net{top:calc(8px + env(safe-area-inset-top,0px));background:#7c2334}
+#cn-net.back{background:#1f6b4a}
+#cn-toast{bottom:calc(92px + env(safe-area-inset-bottom,0px));border-radius:14px;background:var(--c-2d1c4d,#2d1c4d);border:1px solid var(--c-f044ad,#f044ad)}
+#cn-net.show,#cn-toast.show{display:block}
+</style>
+
+<script>
+// CHESSNET APP FEEL: opening screen, Back button, offline notice
+(function () {
+  const main = document.getElementById("home");
+  const splash = document.getElementById("cn-splash");
+  const openSplash = () => {
+    if (!splash) return;
+    splash.classList.add("done");
+    setTimeout(() => splash.remove(), 300);
+  };
+  // two frames: let the first screen paint before showing it
+  requestAnimationFrame(() => requestAnimationFrame(openSplash));
+  setTimeout(openSplash, 1500);
+  if (!main) return;
+
+  // Home heading and the shortcut name
+  const hero = main.querySelector(".home-hero h1");
+  if (hero) {
+    const sub = document.createElement("p");
+    sub.className = "cn-sub";
+    sub.textContent = "Play, compete and climb your community rankings.";
+    hero.insertAdjacentElement("afterend", sub);
+  }
+  const quick = main.querySelector('.home-shortcut[href="#quick-match"] strong');
+  if (quick) quick.textContent = "Play";
+
+  // phone status bar follows your colour theme
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const paintBar = () => {
+    const colour = getComputedStyle(document.documentElement).getPropertyValue("--c-130b27").trim() || "#130b27";
+    if (meta && meta.content !== colour) meta.content = colour;
+  };
+  paintBar();
+  new MutationObserver(paintBar).observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
+
+  // ----- small messages -----
+  const make = id => {
+    const e = document.createElement("div");
+    e.id = id;
+    e.setAttribute("role", "status");
+    document.body.appendChild(e);
+    return e;
+  };
+  const toastBox = make("cn-toast"), net = make("cn-net");
+  let toastTimer, netTimer;
+  const toast = text => {
+    toastBox.textContent = text;
+    toastBox.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastBox.classList.remove("show"), 3500);
+  };
+  function offline() {
+    clearTimeout(netTimer);
+    net.textContent = "You are offline. Online games and new information need internet.";
+    net.className = "show";
+  }
+  window.addEventListener("offline", offline);
+  window.addEventListener("online", () => {
+    net.textContent = "You are back online.";
+    net.className = "show back";
+    netTimer = setTimeout(() => net.className = "", 2500);
+  });
+  if (navigator.onLine === false) offline();
+
+  // ----- BACK BUTTON -----
+  // Each open window or inner screen is one "step". Back closes the top step;
+  // from another section it goes Home; on Home it leaves the app.
+  const one = s => document.querySelector(s);
+  const click = (root, s) => { const b = root.querySelector(s); if (b) b.click(); return !!b; };
+  const shown = e => !!(e && e.getClientRects().length);
+
+  function steps() {
+    const list = [];
+    const active = main.querySelector(":scope > section.page-active");
+    if (active) {
+      list.push(() => {
+        const link = document.createElement("a");
+        link.href = "#home";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      });
+      if (active.id === "quick-match" && window.chessnetPlay && window.chessnetPlay.current() !== "home") {
+        list.push(() => window.chessnetPlay.show("home"));
+      }
+      const inner = Array.from(active.querySelectorAll(".ko [data-back]")).find(shown);
+      if (inner) list.push(() => inner.click());
+    }
+
+    const full = one(".chess-game-panel.game-mode");
+    if (full) list.push(() => click(full, ".gm-exit"));
+
+    const online = one(".online-overlay.open");
+    if (online) list.push(() => {
+      if (window.chessnetOnlineBack && !window.chessnetOnlineBack()) {
+        toast("Your game or tournament is still on. Use the buttons on this screen to leave.");
+      }
+    });
+
+    const chat = one(".cc-over.open");
+    if (chat) list.push(() => click(chat, ".cc-top button"));
+
+    const talk = one(".cm-over.open");
+    if (talk) {
+      const earlier = talk.querySelector("[data-back]");
+      list.push(() => click(talk, "[data-close]"));
+      if (earlier && earlier.style.display !== "none") list.push(() => earlier.click());
+    }
+
+    // pop-up windows, in the order they were opened
+    document.querySelectorAll("body > .pc-over, body > .hub-pop, body > .share-pop, body > .install-pop, body > .gameover-overlay, body > .ply-wait, body > div.ko, body > .cn-promo, body > #cn-captcha").forEach(pop => {
+      list.push(() => {
+        if (pop.classList.contains("pc-over")) pop.remove();
+        else if (pop.classList.contains("hub-pop")) { if (!click(pop, "#ch-close")) pop.remove(); }
+        else if (pop.classList.contains("ply-wait")) click(pop, "button");
+        else if (pop.classList.contains("ko")) { if (!click(pop, "[data-close]")) pop.remove(); }
+        else if (pop.id === "cn-captcha") click(pop, "#cn-captcha-cancel");
+        else if (pop.classList.contains("gameover-overlay")) { pop.click(); if (pop.isConnected) pop.remove(); }
+        else pop.remove();
+      });
+    });
+
+    const menu = one("#profile-dropdown.show");
+    if (menu) list.push(() => menu.classList.remove("show"));
+    return list;
+  }
+
+  let at = (history.state && history.state.cnDepth) || 0; // steps stored in the phone's history
+  let moving = false, queued = null;
+  const pageHash = () => {
+    const active = main.querySelector(":scope > section.page-active");
+    return "#" + (active ? active.id : "home");
+  };
+
+  function sync() {
+    queued = null;
+    if (moving) return;
+    const want = steps().length;
+    if (want > at) {
+      while (at < want) history.pushState({ cnDepth: ++at }, "", location.href);
+    } else if (want < at) {
+      // something was closed with a button on screen, so drop its history step
+      moving = true;
+      const by = want - at;
+      at = want;
+      history.go(by);
+      setTimeout(() => { if (moving) { moving = false; later(); } }, 600);
+    }
+  }
+  const later = () => { if (!queued) queued = setTimeout(sync, 40); };
+
+  window.addEventListener("popstate", event => {
+    const target = (event.state && event.state.cnDepth) || 0;
+    if (moving) {
+      moving = false;
+      at = target;
+      history.replaceState(history.state, "", pageHash());
+      later();
+      return;
+    }
+    const pressedBack = target < at;
+    at = target;
+    if (pressedBack) {
+      const list = steps();
+      if (list.length > target) list[list.length - 1]();
+    }
+    history.replaceState(history.state, "", pageHash());
+    later();
+  });
+
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  later();
+})();
+</script>
+<!-- ===== CHESSNET APP FEEL END ===== -->
 </body>
 </html>
