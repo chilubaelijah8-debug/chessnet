@@ -4876,7 +4876,8 @@ body.online-lock{overflow:hidden}
       if (lobby) add("↩ Back to tournament (next game opens by itself)", "btn", showLobby);
       else if (!G.knockout) add("↻ New game", "btn", startSearch);
       const finishedId = G.id;
-      if (!lobby && G.moves.length >= 6) add("🎙 Commentary", "btn btn-outline", () => window.chessnetCommentator?.game(finishedId));
+      // tournament games only (knockout); arena/swiss games are analysed from the tournament page once it has finished
+      if (!lobby && G.knockout && G.moves.length >= 6) add("Analyze game", "btn", () => window.chessnetCommentator?.game(finishedId));
       add("✕ Exit", "btn btn-outline", closeOverlay);
       return;
     }
@@ -7667,7 +7668,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         }
         const who = side => side?.user?.name || side?.user?.id || side?.name || side?.userId || "Player";
         const ended = rows.filter(g => g.status !== "started" && g.status !== "created" && !["aborted", "noStart"].includes(g.status));
-        out.innerHTML = (finished && ended.length ? '<button type="button" data-cmall>🎙 Commentate this tournament</button>' : "") +
+        out.innerHTML = (finished && ended.length ? '<button type="button" data-cmall>Commentate this tournament</button>' : "") +
           '<input placeholder="Search a player\'s games"><div></div>';
         const all = out.querySelector("[data-cmall]");
         if (all) all.onclick = () => window.chessnetCommentator?.event(name, ended.map(g => g.id).reverse());
@@ -7679,7 +7680,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
               safe(who(g.players?.white)) + " vs " + safe(who(g.players?.black)) + "</span><b>" +
               (g.status === "started" ? "Playing" : g.winner === "white" ? "1–0" : g.winner === "black" ? "0–1"
                 : ["aborted", "noStart"].includes(g.status) ? "–" : "½–½") + "</b></a>" +
-              (["started", "created", "aborted", "noStart"].includes(g.status) ? "" : '<button type="button" class="off" data-cm="' + safe(g.id) + '">🎙</button>') +
+              (["started", "created", "aborted", "noStart"].includes(g.status) ? "" : '<button type="button" class="off" data-cm="' + safe(g.id) + '">Analyze</button>') +
               "</div>").join("");
           list.querySelectorAll("[data-cm]").forEach(b => b.onclick = () => window.chessnetCommentator?.game(b.dataset.cm));
         };
@@ -8451,7 +8452,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         '<div class="ko-detail" data-detail></div>' +
         '<div class="ko-acts"><button type="button" class="ko-b ko-o" data-refresh>↻ Refresh scores</button>' +
         '<button type="button" class="ko-b ko-o" data-share>Copy invitation</button>' +
-        (all.some(x => x.games.some(g => g.id)) ? '<button type="button" class="ko-b" data-cmall>🎙 Commentate whole knockout</button>' : "") +
+        (all.some(x => x.games.some(g => g.id)) ? '<button type="button" class="ko-b" data-cmall>Commentate whole knockout</button>' : "") +
         (organiser ? '<button type="button" class="ko-b ko-o" data-delete>Delete</button>' : "") +
         '</div><p class="ko-note">Scores come from finished Lichess games between the two players with the same time control and rated setting, played after their match became ready.' + (k.starts_at ? " Players: keep Chessnet open and your phone awake. Your games start by themselves." : "") + "</p>";
 
@@ -8467,7 +8468,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         text += m.games.map((g, i) => (g.id ? '<a class="ko-link" target="_blank" rel="noopener" href="' + API + "/" +
           encodeURIComponent(g.id) + '">Game ' + (i + 1) + "</a>" : "Game " + (i + 1)) + ": " + safe(nameOf(g.white)) + " " + g.result + " " + safe(nameOf(g.black)) +
           (g.note ? " <small>(" + g.note + ")</small>" : "") +
-          (g.id ? ' <a class="ko-link" href="javascript:void 0" data-cm="' + safe(g.id) + '">🎙 Commentary</a>' : "")).join("<br>");
+          (g.id ? ' <a class="ko-link" href="javascript:void 0" data-cm="' + safe(g.id) + '">Analyze</a>' : "")).join("<br>");
         if (m.winner) text += "<br><b>" + safe(nameOf(m.winner)) + " goes through" +
           (m.byOrganiser ? " (organiser's decision)" : "") + ".</b>";
         else {
@@ -8602,28 +8603,48 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
 <!-- ===== CHESSNET KNOCKOUT END ===== -->
 <!-- ===== CHESSNET CHAT ===== -->
 <style>
-.cc-over{position:fixed;inset:0;z-index:2450;background:#0f0a1d;display:none;flex-direction:column;color:#f4f0fb}
+.cc-over{position:fixed;inset:0;z-index:2450;background:radial-gradient(900px 420px at 85% -10%,rgba(240,68,173,.16),transparent 60%),radial-gradient(700px 400px at -10% 110%,rgba(139,63,217,.18),transparent 60%),#0f0a1d;display:none;flex-direction:column;color:#f4f0fb}
 .cc-over.open{display:flex}
 .cc-in{display:flex;flex-direction:column;width:100%;max-width:720px;margin:0 auto;height:100%;min-height:0}
-.cc-top{display:flex;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid #34264f;font-weight:bold}
-.cc-top span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cc-over button.cc-b{background:#f044ad!important;border:1px solid #f044ad!important;color:#fff!important;border-radius:8px;padding:8px 12px!important;font-size:12px;font-weight:bold;cursor:pointer;width:auto;margin:0}
-.cc-over button.cc-b.o{background:transparent!important;border-color:#5a3d85!important}
-.cc-live{background:#1d1433;border-bottom:1px solid #34264f;padding:7px 12px;font-size:12px;line-height:1.6;max-height:84px;overflow-y:auto}
+.cc-top{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,rgba(240,68,173,.20),rgba(139,63,217,.20));border-bottom:1px solid #3d2a63;backdrop-filter:blur(6px)}
+.cc-title{flex:1;min-width:0;display:flex;align-items:center;gap:11px}
+.cc-title .cc-av{width:42px;height:42px;font-size:16px}
+.cc-title div{min-width:0}
+.cc-title strong{display:block;font-size:16px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc-title small{display:block;font-size:11px;color:#c9b3f0;margin-top:2px}
+.cc-av{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.12)}
+.cc-over button.cc-b{background:linear-gradient(135deg,#f044ad,#a43fd9)!important;border:0!important;color:#fff!important;border-radius:999px;padding:9px 15px!important;font-size:12px;font-weight:bold;cursor:pointer;width:auto;margin:0;box-shadow:0 4px 14px rgba(240,68,173,.28)}
+.cc-over button.cc-b.o{background:rgba(255,255,255,.06)!important;border:1px solid #5a3d85!important;box-shadow:none}
+.cc-live{background:rgba(255,211,77,.08);border-bottom:1px solid rgba(255,211,77,.25);padding:7px 14px;font-size:12px;line-height:1.6;max-height:84px;overflow-y:auto;color:#ffe9a8}
 .cc-live:empty{display:none}
-.cc-body{flex:1;overflow-y:auto;padding:10px 12px;min-height:0}
-.cc-msg{max-width:82%;margin:0 0 8px;background:#1d1433;border:1px solid #34264f;border-radius:12px 12px 12px 3px;padding:7px 10px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;cursor:pointer;width:fit-content}
-.cc-msg.mine{margin-left:auto;background:#3b2165;border-color:#6b3fa8;border-radius:12px 12px 3px 12px}
-.cc-msg b{display:block;font-size:11px;color:#f58ccb}
-.cc-msg small{display:block;font-size:10px;color:#9e8db8;text-align:right}
-.cc-acts{display:flex;gap:6px;margin:-3px 0 10px;flex-wrap:wrap}
+.cc-body{flex:1;overflow-y:auto;padding:12px 12px 6px;min-height:0}
+.cc-day{text-align:center;margin:14px 0 10px}
+.cc-day span{display:inline-block;font-size:11px;color:#cdb9f2;background:rgba(255,255,255,.07);border:1px solid #3d2a63;border-radius:999px;padding:3px 12px}
+.cc-row{display:flex;align-items:flex-end;gap:8px;margin:0 0 3px}
+.cc-row.first{margin-top:10px}
+.cc-row.mine{flex-direction:row-reverse}
+.cc-sp{flex:none;width:30px}
+.cc-col{max-width:80%;display:flex;flex-direction:column;min-width:0}
+.cc-row.mine .cc-col{align-items:flex-end}
+.cc-msg{background:#241a3d;border:1px solid #3d2a63;border-radius:18px 18px 18px 5px;padding:8px 13px 6px;font-size:14.5px;line-height:1.42;overflow-wrap:anywhere;white-space:pre-wrap;cursor:pointer;width:fit-content;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.cc-msg.mine{background:linear-gradient(135deg,#f044ad,#8b3fd9);border-color:transparent;border-radius:18px 18px 5px 18px;color:#fff}
+.cc-msg b{display:block;font-size:11.5px;color:#f58ccb;margin-bottom:1px}
+.cc-msg small{display:block;font-size:10px;color:rgba(255,255,255,.55);text-align:right;margin-top:2px}
+.cc-acts{display:flex;gap:6px;margin:4px 0 6px;flex-wrap:wrap}
 .cc-acts.mine{justify-content:flex-end}
-.cc-foot{border-top:1px solid #34264f;padding:8px 10px}
-.cc-foot form{display:flex;gap:8px;margin:0}
-.cc-over .cc-foot textarea,.cc-over .cc-body input{flex:1;width:100%;box-sizing:border-box;margin:0;padding:10px;border-radius:9px;border:1px solid #4a3470;background:#161027;color:#fff;font-size:15px;resize:none}
+.cc-foot{padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(15,10,29,.85);border-top:1px solid #3d2a63}
+.cc-foot form{display:flex;gap:8px;margin:0;align-items:flex-end}
+.cc-over .cc-foot textarea{flex:1;width:100%;box-sizing:border-box;margin:0;padding:11px 16px;border-radius:22px;border:1px solid #4a3470;background:#1a1230;color:#fff;font-size:15px;resize:none;max-height:120px;line-height:1.35;outline:none}
+.cc-over .cc-foot textarea:focus{border-color:#f044ad;box-shadow:0 0 0 3px rgba(240,68,173,.18)}
+.cc-over .cc-body input{width:100%;box-sizing:border-box;margin:8px 0;padding:11px 14px;border-radius:12px;border:1px solid #4a3470;background:#161027;color:#fff;font-size:15px}
+.cc-over .cc-foot button.cc-send{flex:none;width:44px;height:44px;padding:0!important;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.cc-send svg{width:20px;height:20px;fill:#fff}
+.cc-send:disabled{opacity:.5}
 .cc-note{font-size:12px;color:#cbb5ff;line-height:1.5;margin:6px 0}
-.cc-err{font-size:12px;color:#ff8a94;min-height:15px;margin-top:3px}
-.cc-card{background:#1d1433;border:1px solid #34264f;border-radius:11px;padding:13px;margin-bottom:10px}
+.cc-rules{font-size:11.5px;color:#cbb5ff;line-height:1.5;text-align:center;background:rgba(255,255,255,.05);border:1px dashed #4a3470;border-radius:12px;padding:8px 12px;margin:2px 0 6px}
+.cc-err{font-size:12px;color:#ff8a94;min-height:15px;margin-top:3px;padding:0 6px}
+.cc-card{background:#241a3d;border:1px solid #3d2a63;border-radius:16px;padding:14px;margin-bottom:10px}
+.cc-empty{text-align:center;color:#cbb5ff;padding:40px 10px;font-size:14px}
 </style>
 <script>
 // CHESSNET GROUP CHAT: approved members only, with live knockout scores
@@ -8635,11 +8656,11 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
 
   const over = document.createElement("div");
   over.className = "cc-over";
-  over.innerHTML = '<div class="cc-in"><div class="cc-top"><span></span><button type="button" class="cc-b o">✕ Close</button></div>' +
+  over.innerHTML = '<div class="cc-in"><div class="cc-top"><div class="cc-title"></div><button type="button" class="cc-b o">Close</button></div>' +
     '<div class="cc-live"></div><div class="cc-body"></div><div class="cc-foot"></div></div>';
   document.body.appendChild(over);
   const q = s => over.querySelector(s);
-  const title = q(".cc-top span"), live = q(".cc-live"), body = q(".cc-body"), foot = q(".cc-foot");
+  const title = q(".cc-title"), live = q(".cc-live"), body = q(".cc-body"), foot = q(".cc-foot");
 
   let room = null, info = null, stamp = "", pollTimer = null, liveTimer = null, session = 0, messages = [], openId = null;
 
@@ -8651,6 +8672,16 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     over.classList.remove("open");
   }
   q(".cc-top button").onclick = close;
+
+  const initials = n => String(n || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
+  const tint = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) % 360; return "linear-gradient(135deg,hsl(" + h + ",70%,55%),hsl(" + ((h + 50) % 360) + ",65%,42%))"; };
+  const dayLabel = value => {
+    const d = new Date(value), t = new Date();
+    const k = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((k(t) - k(d)) / 864e5);
+    return diff === 0 ? "Today" : diff === 1 ? "Yesterday" : d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "short" });
+  };
+  const SEND = '<svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z"/></svg>';
 
   const explain = error => /could not find|does not exist|schema cache/i.test(error.message)
     ? "Chat is not set up yet. The owner needs to run the Stage 3 database update." : error.message;
@@ -8666,7 +8697,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     room = String(id);
     const mine = session;
     over.classList.add("open");
-    title.textContent = "💬 " + name;
+    title.innerHTML = '<span class="cc-av" style="background:' + tint(name) + '">' + safe(initials(name)) + '</span><div><strong>' + safe(name) + "</strong><small>Group chat</small></div>";
     live.innerHTML = "";
     body.innerHTML = '<p class="cc-note">Loading...</p>';
     foot.innerHTML = "";
@@ -8706,10 +8737,12 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       return;
     }
 
-    body.innerHTML = '<p class="cc-note">Be kind and respectful. No insults, spam or chess help during games. Tap a message to delete or report it.</p><div data-wait></div><div data-list></div>';
+    body.innerHTML = '<div class="cc-rules">Be kind and respectful. No insults, spam or chess help during games. Tap a message to delete or report it.</div><div data-wait></div><div data-list></div>';
     drawWaiting(mine);
-    foot.innerHTML = '<form><textarea rows="1" maxlength="500" placeholder="Message"></textarea><button type="submit" class="cc-b">Send</button></form><div class="cc-err"></div>';
+    foot.innerHTML = '<form><textarea rows="1" maxlength="500" placeholder="Write a message..."></textarea><button type="submit" class="cc-b cc-send" aria-label="Send">' + SEND + '</button></form><div class="cc-err"></div>';
     const form = foot.querySelector("form"), input = foot.querySelector("textarea"), err = foot.querySelector(".cc-err");
+    input.oninput = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 120) + "px"; };
+    input.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
     form.onsubmit = async event => {
       event.preventDefault();
       const text = input.value.trim();
@@ -8719,6 +8752,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       try {
         await call("chessnet_chat_send", { p_room: room, p_body: text });
         input.value = "";
+        input.style.height = "auto";
         err.textContent = "";
         await refresh(mine, true);
       } catch (e) { err.textContent = e.message; }
@@ -8761,14 +8795,26 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
   function draw(toBottom) {
     const list = body.querySelector("[data-list]");
     if (!list) return;
-    list.innerHTML = messages.length ? messages.map(m =>
-      '<div class="cc-msg' + (m.mine ? " mine" : "") + '" data-id="' + m.id + '">' + (m.mine ? "" : "<b>" + safe(m.name) + "</b>") +
-      safe(m.body) + "<small>" + safe(new Date(m.at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + "</small></div>" +
-      (openId === m.id ? '<div class="cc-acts' + (m.mine ? " mine" : "") + '">' +
-        (m.mine || info.role === "mod" ? '<button type="button" class="cc-b o" data-do="delete">Delete</button>' : "") +
-        (m.mine ? "" : '<button type="button" class="cc-b o" data-do="report">Report</button>') +
-        (!m.mine && info.role === "mod" ? '<button type="button" class="cc-b o" data-do="mute">Mute 24 hours</button>' : "") +
-        "</div>" : "")).join("") : '<p class="cc-note">No messages yet. Say hello!</p>';
+    let lastDay = "", lastSender = null;
+    list.innerHTML = messages.length ? messages.map(m => {
+      const at = new Date(m.at), label = dayLabel(at);
+      const sender = m.mine ? "\u0000me" : m.name;
+      let html = "";
+      if (label !== lastDay) { html += '<div class="cc-day"><span>' + safe(label) + "</span></div>"; lastDay = label; lastSender = null; }
+      const first = sender !== lastSender;
+      lastSender = sender;
+      html += '<div class="cc-row' + (m.mine ? " mine" : "") + (first ? " first" : "") + '">' +
+        (m.mine ? "" : first ? '<span class="cc-av" style="background:' + tint(m.name) + '">' + safe(initials(m.name)) + "</span>" : '<span class="cc-sp"></span>') +
+        '<div class="cc-col"><div class="cc-msg' + (m.mine ? " mine" : "") + '" data-id="' + m.id + '">' +
+        (m.mine || !first ? "" : "<b>" + safe(m.name) + "</b>") + safe(m.body) +
+        "<small>" + safe(at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) + "</small></div>" +
+        (openId === m.id ? '<div class="cc-acts' + (m.mine ? " mine" : "") + '">' +
+          (m.mine || info.role === "mod" ? '<button type="button" class="cc-b o" data-do="delete">Delete</button>' : "") +
+          (m.mine ? "" : '<button type="button" class="cc-b o" data-do="report">Report</button>') +
+          (!m.mine && info.role === "mod" ? '<button type="button" class="cc-b o" data-do="mute">Mute 24 hours</button>' : "") +
+          "</div>" : "") + "</div></div>";
+      return html;
+    }).join("") : '<div class="cc-empty">No messages yet.<br>Say hello!</div>';
     list.querySelectorAll("[data-id]").forEach(el => el.onclick = () => {
       const id = Number(el.dataset.id);
       openId = openId === id ? null : id;
@@ -9271,7 +9317,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
   const over = document.createElement("div");
   over.className = "cm-over";
   over.innerHTML = '<div class="cm-in"><div class="cm-top"><button type="button" class="cm-b o" data-back style="display:none">‹ Back</button>' +
-    '<b>🎙 Commentator</b><button type="button" class="cm-b o" data-close>✕ Close</button></div><div data-page></div></div>';
+    '<b>Game Commentator</b><button type="button" class="cm-b o" data-close>✕ Close</button></div><div data-page></div></div>';
   document.body.appendChild(over);
   const page = over.querySelector("[data-page]");
   const backButton = over.querySelector("[data-back]");
@@ -9369,7 +9415,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     page.querySelectorAll("[data-p]").forEach(el => el.onclick = () => go(playerScreen(f.players[Number(el.dataset.p)].id, [report])));
     page.querySelector("[data-again]").onclick = () => { trail.pop(); go(gameScreen(report.id, true)); };
     page.querySelector("[data-share]").onclick = async e => {
-      const text = "🎙 " + f.headline + ". " + (f.question || f.story.slice(0, 3).join(" ")) + " " + API + "/" + report.id;
+      const text = f.headline + ". " + (f.question || f.story.slice(0, 3).join(" ")) + " " + API + "/" + report.id;
       try { await navigator.clipboard.writeText(text.slice(0, 500)); e.target.textContent = "Copied! Paste it in the chat"; }
       catch (err) { prompt("Copy this:", text.slice(0, 500)); }
     };
@@ -9513,7 +9559,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       const name = side => side?.user?.name || "Computer";
       box.className = "";
       box.innerHTML = list.length ? list.map(g => '<div class="cm-row"><span>' + safe(name(g.players.white)) + " vs " + safe(name(g.players.black)) +
-        ' <span class="cm-dim">' + safe(g.speed) + " · " + safe(new Date(g.createdAt).toLocaleDateString()) + '</span></span><button type="button" class="cm-b o" data-g="' + safe(g.id) + '">🎙</button></div>').join("") : "No games yet.";
+        ' <span class="cm-dim">' + safe(g.speed) + " · " + safe(new Date(g.createdAt).toLocaleDateString()) + '</span></span><button type="button" class="cm-b o" data-g="' + safe(g.id) + '">Analyze</button></div>').join("") : "No games yet.";
       box.querySelectorAll("[data-g]").forEach(b => b.onclick = () => go(gameScreen(b.dataset.g)));
     } catch (e) { if (alive(mine)) box.textContent = e.message; }
   };
@@ -9527,15 +9573,15 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     facts: facts, profile: profile, insights: insights
   };
 
-  // entry button on the Tournaments page and Home
-  [["tournaments", ".section-title"], ["home", null]].forEach(([pageId, after]) => {
+  // entry button on the Tournaments page only
+  [["tournaments", ".section-title"]].forEach(([pageId, after]) => {
     const section = document.getElementById(pageId);
     if (!section) return;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btn cm-entry";
     button.style.cssText = "display:block;width:100%;margin:12px 0";
-    button.textContent = "🎙 Game Commentator";
+    button.textContent = "Game Commentator";
     button.onclick = () => window.chessnetCommentator.home();
     const spot = after && section.querySelector(after);
     if (spot) spot.insertAdjacentElement("afterend", button);
