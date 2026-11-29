@@ -108,7 +108,7 @@ main > .home-shortcuts {
   display: grid;
   place-items: center;
   border-radius: 11px;
-  background: #492467;
+  background: var(--c-492467,#492467);
   font-size: 25px;
 }
 
@@ -129,11 +129,11 @@ main > .home-shortcuts {
 }
 
 .home-account-actions a {
-  color: #f044ad;
+  color: var(--c-f044ad,#f044ad);
   text-decoration: none;
   font-size: 13px;
   padding: 10px 13px;
-  border: 1px solid #492467;
+  border: 1px solid var(--c-492467,#492467);
   border-radius: 8px;
 }
 
@@ -215,11 +215,11 @@ main > section.page-active {
 /* CHESSNET NEW PINK & PURPLE THEME */
 
 :root {
-  --pink: #f044ad;
-  --purple: #922de2;
-  --lavender: #cbb5ff;
-  --dark: #0c081b;
-  --card: #1b1232;
+  --pink: var(--c-f044ad,#f044ad);
+  --purple: var(--c-922de2,#922de2);
+  --lavender: var(--c-cbb5ff,#cbb5ff);
+  --dark: var(--c-0c081b,#0c081b);
+  --card: var(--c-1b1232,#1b1232);
 }
 
 body {
@@ -228,8 +228,8 @@ body {
 }
 
 header {
-  background: #130b27;
-  border-bottom: 1px solid #43205f;
+  background: var(--c-130b27,#130b27);
+  border-bottom: 1px solid var(--c-43205f,#43205f);
 }
 
 .logo {
@@ -255,11 +255,11 @@ nav a:hover {
 
 .panel, .stat, .group-card {
   background: var(--card);
-  border-color: #492467;
+  border-color: var(--c-492467,#492467);
 }
 
 .btn {
-  background: linear-gradient(120deg, #f044ad, #922de2);
+  background: linear-gradient(120deg, var(--c-f044ad,#f044ad), var(--c-922de2,#922de2));
   color: white;
 }
 
@@ -279,7 +279,7 @@ nav a:hover {
 }
 
 footer {
-  border-color: #492467;
+  border-color: var(--c-492467,#492467);
 }
 
 /* MOBILE NAVIGATION */
@@ -312,8 +312,8 @@ footer {
 
 /* GROUPS THEME */
 #chessnet-groups {
-  background: #130b27;
-  border: 1px solid #492467;
+  background: var(--c-130b27,#130b27);
+  border: 1px solid var(--c-492467,#492467);
 }
 
 #chessnet-groups h2,
@@ -323,11 +323,11 @@ footer {
 
 #chessnet-groups .group-panel {
   background: var(--card);
-  border-color: #492467;
+  border-color: var(--c-492467,#492467);
 }
 
 #chessnet-groups button {
-  background: linear-gradient(120deg, #f044ad, #922de2);
+  background: linear-gradient(120deg, var(--c-f044ad,#f044ad), var(--c-922de2,#922de2));
   color: white;
 }
 
@@ -351,7 +351,7 @@ footer {
 
 .main-nav a span {
   font-size: 16px;
-  color: #f044ad;
+  color: var(--c-f044ad,#f044ad);
 }
 
 @media(max-width:700px) {
@@ -370,7 +370,7 @@ footer {
 /* CHESSNET HOME DASHBOARD */
 
 .home-hero {
-  background: linear-gradient(120deg,#281044,#65158e,#a51c91);
+  background: linear-gradient(120deg,var(--c-281044,#281044),var(--c-65158e,#65158e),var(--c-a51c91,#a51c91));
   border: 1px solid #a832c7;
   border-radius: 18px;
   padding: 25px 20px;
@@ -401,15 +401,15 @@ footer {
   min-height: 105px;
   padding: 15px;
   border-radius: 14px;
-  background: linear-gradient(145deg,#25133d,#35134f);
-  border: 1px solid #69318a;
+  background: linear-gradient(145deg,var(--c-25133d,#25133d),var(--c-35134f,#35134f));
+  border: 1px solid var(--c-69318a,#69318a);
   color: white;
   text-decoration: none;
 }
 
 .home-shortcut .shortcut-icon {
   font-size: 29px;
-  color: #f044ad;
+  color: var(--c-f044ad,#f044ad);
 }
 
 .home-shortcut strong {
@@ -418,7 +418,7 @@ footer {
 }
 
 .home-shortcut small {
-  color: #cbb5ff;
+  color: var(--c-cbb5ff,#cbb5ff);
   line-height: 1.4;
 }
 
@@ -455,7 +455,7 @@ footer {
   z-index: 1000;
   width: 180px;
   padding: 8px;
-  background: #211136;
+  background: var(--c-211136,#211136);
   border: 1px solid #9136b9;
   border-radius: 12px;
   box-shadow: 0 8px 25px #0008;
@@ -481,7 +481,7 @@ footer {
 
 .profile-dropdown a:hover,
 .profile-dropdown button:hover {
-  background: #492467;
+  background: var(--c-492467,#492467);
   border-radius: 7px;
 }
 
@@ -493,7 +493,7 @@ footer {
   align-items: center;
   gap: 15px;
   padding: 16px 0;
-  border-bottom: 1px solid #492467;
+  border-bottom: 1px solid var(--c-492467,#492467);
 }
 
 .setting-row p {
@@ -502,7 +502,7 @@ footer {
 }
 
 .setting-row input {
-  accent-color: #f044ad;
+  accent-color: var(--c-f044ad,#f044ad);
   width: 20px;
   height: 20px;
   flex-shrink: 0;
@@ -538,9 +538,9 @@ footer {
   width: 100%;
   padding: 12px;
   border-radius: 8px;
-  background: #211136;
+  background: var(--c-211136,#211136);
   color: white;
-  border: 1px solid #69318a;
+  border: 1px solid var(--c-69318a,#69318a);
 }
 
 .chess-clocks {
@@ -554,8 +554,8 @@ footer {
   flex: 1;
   padding: 13px;
   text-align: center;
-  background: #211136;
-  border: 1px solid #69318a;
+  background: var(--c-211136,#211136);
+  border: 1px solid var(--c-69318a,#69318a);
   border-radius: 10px;
 }
 
@@ -581,7 +581,7 @@ footer {
   max-width: 520px;
   aspect-ratio: 1;
   margin: 18px auto;
-  border: 3px solid #69318a;
+  border: 3px solid var(--c-69318a,#69318a);
   border-radius: 5px;
   overflow: hidden;
 }
@@ -605,7 +605,7 @@ footer {
 }
 
 .chess-square.selected {
-  background: #f044ad;
+  background: var(--c-f044ad,#f044ad);
 }
 
 .chess-square.legal-move {
@@ -629,7 +629,7 @@ footer {
   overflow-y: auto;
   margin-top: 10px;
   padding: 12px;
-  background: #211136;
+  background: var(--c-211136,#211136);
   border-radius: 8px;
   color: var(--lavender);
   font-size: 14px;
@@ -641,19 +641,19 @@ footer {
 #chess-board{
   background:
     radial-gradient(1px 1px at 20% 30%,#fff,transparent),
-    radial-gradient(1px 1px at 70% 60%,#cbb5ff,transparent),
+    radial-gradient(1px 1px at 70% 60%,var(--c-cbb5ff,#cbb5ff),transparent),
     radial-gradient(1.5px 1.5px at 40% 80%,#fff,transparent),
     radial-gradient(1px 1px at 85% 15%,#ff9ad8,transparent),
-    linear-gradient(145deg,#12082e,#2a0f4d);
-  border:3px solid #922de2;
+    linear-gradient(145deg,var(--c-12082e,#12082e),var(--c-2a0f4d,#2a0f4d));
+  border:3px solid var(--c-922de2,#922de2);
   border-radius:12px;
-  box-shadow:0 0 22px rgba(146,45,226,.55),0 0 6px rgba(240,68,173,.5);
+  box-shadow:0 0 22px rgba(var(--purple-rgb,146,45,226),.55),0 0 6px rgba(var(--pink-rgb,240,68,173),.5);
 }
 .chess-square{position:relative;border:0;padding:0}
 .chess-square.chess-light{background:rgba(160,130,255,.30)}
 .chess-square.chess-dark{background:rgba(25,8,60,.60)}
 .chess-square.last-move{background:rgba(126,232,255,.32)}
-.chess-square.selected{background:rgba(240,68,173,.55)}
+.chess-square.selected{background:rgba(var(--pink-rgb,240,68,173),.55)}
 .chess-square.in-check{background:radial-gradient(circle,rgba(255,60,90,.9),rgba(255,60,90,.15) 70%)}
 .chess-square.legal-move{box-shadow:none}
 .chess-square.legal-move::after{
@@ -668,16 +668,16 @@ footer {
   line-height:1;pointer-events:none;
   font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",Arial,sans-serif;
 }
-.piece.w{color:#fff;text-shadow:0 0 6px #7ee8ff,0 0 14px #922de2}
-.piece.b{color:#0a0318;-webkit-text-stroke:1px #ff7ad0;text-shadow:0 0 8px #f044ad}
+.piece.w{color:#fff;text-shadow:0 0 6px #7ee8ff,0 0 14px var(--c-922de2,#922de2)}
+.piece.b{color:var(--c-0a0318,#0a0318);-webkit-text-stroke:1px #ff7ad0;text-shadow:0 0 8px var(--c-f044ad,#f044ad)}
 .coord{
-  position:absolute;font-size:10px;font-weight:bold;color:#cbb5ff;
+  position:absolute;font-size:10px;font-weight:bold;color:var(--c-cbb5ff,#cbb5ff);
   opacity:.75;pointer-events:none;font-family:Arial,sans-serif;
 }
 .coord.rank{top:3px;left:4px}
 .coord.file{bottom:2px;right:4px}
 #chess-captured{margin:8px auto;max-width:520px;font-size:13px}
-.cap-row{display:flex;gap:8px;align-items:center;min-height:26px;color:#cbb5ff}
+.cap-row{display:flex;gap:8px;align-items:center;min-height:26px;color:var(--c-cbb5ff,#cbb5ff)}
 .cap-row .piece{font-size:20px}
 </style>
   <style>
@@ -686,7 +686,7 @@ footer {
   --sq-light:rgba(160,130,255,.30);
   --sq-dark:rgba(25,8,60,.60);
   --sq-last:rgba(126,232,255,.32);
-  --sq-selected:rgba(240,68,173,.55);
+  --sq-selected:rgba(var(--pink-rgb,240,68,173),.55);
   --sq-dot:rgba(126,232,255,.7);
   --sq-dot-glow:0 0 10px #7ee8ff;
 }
@@ -735,10 +735,10 @@ footer {
 /* SETTINGS PANEL */
 .theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .theme-option{
-  padding:10px 6px;border-radius:10px;border:2px solid #492467;
-  background:#211136;color:#fff;cursor:pointer;text-align:center;font-size:12px;
+  padding:10px 6px;border-radius:10px;border:2px solid var(--c-492467,#492467);
+  background:var(--c-211136,#211136);color:#fff;cursor:pointer;text-align:center;font-size:12px;
 }
-.theme-option.active{border-color:#f044ad;box-shadow:0 0 0 2px rgba(240,68,173,.4)}
+.theme-option.active{border-color:var(--c-f044ad,#f044ad);box-shadow:0 0 0 2px rgba(var(--pink-rgb,240,68,173),.4)}
 .theme-swatch{width:44px;height:44px;margin:0 auto 6px;border-radius:8px}
 .piece-swatch{
   display:flex;justify-content:center;align-items:center;gap:4px;
@@ -746,6 +746,124 @@ footer {
 }
 .piece-swatch .piece{font-size:28px}
   </style>
+<script>
+/* CHESSNET THEMES: applies the saved look before the page paints */
+(function () {
+  var BASE = ["#0a0318", "#0c081b", "#0f0a1d", "#12082e", "#130b27", "#14091f", "#161027", "#1a1230", "#1b1232", "#1d1433", "#1f1536", "#21103f", "#211136", "#241a3b", "#241a3d", "#25133d", "#281044", "#281641", "#2a0f4d", "#2a1450", "#2a1749", "#2a2140", "#2b1a58", "#2b1f45", "#2d1c4d", "#2e1d4d", "#2f2548", "#33001f", "#34224f", "#34264f", "#35134f", "#3b0a70", "#3d2a63", "#43205f", "#492467", "#49315f", "#4a3470", "#65158e", "#69318a", "#8b3fd9", "#922de2", "#9e89c1", "#9e8db8", "#a43fd9", "#a51c91", "#a994cc", "#c9b3f0", "#cbb5ff", "#cdb9f2", "#e8dcff", "#f044ad"];
+  var ACCENT = ["f044ad", "922de2", "8b3fd9", "a43fd9"];
+  var BG = {
+    midnight: { h: 0, s: 1, l: 1 }, ocean: { h: -52, s: 1, l: 1 }, forest: { h: -120, s: .9, l: 1 },
+    rose: { h: 70, s: 1, l: 1 }, ember: { h: 115, s: .9, l: 1 }, black: { h: 0, s: .12, l: .5 }
+  };
+  var ACC = {
+    pink: ["#f044ad", "#922de2"], violet: ["#8b5cf6", "#5b2bd9"], sky: ["#2d9cdb", "#2f5fe0"],
+    emerald: ["#2fbf71", "#178a6a"], amber: ["#f2994a", "#e0562a"]
+  };
+  var WALL = {
+    none: "none",
+    glow: "radial-gradient(900px 520px at 85% -5%, rgba(var(--pink-rgb,240,68,173),.20), transparent 60%), radial-gradient(800px 520px at -10% 105%, rgba(var(--purple-rgb,146,45,226),.22), transparent 60%)",
+    squares: "conic-gradient(rgba(255,255,255,.04) 25%, transparent 0 50%, rgba(255,255,255,.04) 0 75%, transparent 0)",
+    lines: "repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 20px)"
+  };
+  function toHsl(hex) {
+    var r = parseInt(hex.slice(0, 2), 16) / 255, g = parseInt(hex.slice(2, 4), 16) / 255, b = parseInt(hex.slice(4, 6), 16) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0;
+    if (mx !== mn) {
+      var dd = mx - mn; s = l > .5 ? dd / (2 - mx - mn) : dd / (mx + mn);
+      h = mx === r ? (g - b) / dd + (g < b ? 6 : 0) : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4; h *= 60;
+    }
+    return [h, s, l];
+  }
+  function toHex(h, s, l) {
+    h = ((h % 360) + 360) % 360 / 360;
+    var q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    function c(t) { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }
+    return "#" + [c(h + 1 / 3), c(h), c(h - 1 / 3)].map(function (v) { return ("0" + Math.round(v * 255).toString(16)).slice(-2); }).join("");
+  }
+  function rgb(hex) { return parseInt(hex.slice(1, 3), 16) + "," + parseInt(hex.slice(3, 5), 16) + "," + parseInt(hex.slice(5, 7), 16); }
+  var DEFAULT = { bg: "midnight", accent: "pink", wall: "glow" };
+  function read() {
+    try { var v = JSON.parse(localStorage.getItem("chessnet_theme") || "null"); if (v) return Object.assign({}, DEFAULT, v); } catch (e) {}
+    return Object.assign({}, DEFAULT);
+  }
+  function apply(t) {
+    t = Object.assign({}, DEFAULT, t || {});
+    var root = document.documentElement, st = root.style, bg = BG[t.bg] || BG.midnight, ac = ACC[t.accent] || ACC.pink;
+    BASE.forEach(function (hex) {
+      var v = hex.slice(1);
+      if (ACCENT.indexOf(v) > -1) return;
+      var a = toHsl(v), out = toHex(a[0] + bg.h, Math.min(1, a[1] * bg.s), Math.min(1, a[2] * bg.l));
+      st.setProperty("--c-" + v, out);
+    });
+    st.setProperty("--c-f044ad", ac[0]); st.setProperty("--c-922de2", ac[1]);
+    st.setProperty("--c-8b3fd9", ac[1]); st.setProperty("--c-a43fd9", ac[1]);
+    st.setProperty("--pink-rgb", rgb(ac[0])); st.setProperty("--purple-rgb", rgb(ac[1]));
+    st.setProperty("--wall", WALL[t.wall] || "none");
+    st.setProperty("--wall-size", t.wall === "squares" ? "64px 64px" : "auto");
+    root.setAttribute("data-wall", t.wall);
+    return t;
+  }
+  window.chessnetTheme = { apply: apply, read: read, BG: BG, ACC: ACC, DEFAULT: DEFAULT,
+    save: function (t) { try { localStorage.setItem("chessnet_theme", JSON.stringify(t)); } catch (e) {} } };
+  apply(read());
+})();
+</script>
+<style>
+body{background-color:var(--c-0c081b,#0c081b)!important;background-image:var(--wall,none)!important;background-size:var(--wall-size,auto)!important;background-attachment:fixed!important}
+.ap-group{margin:14px 0 4px;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--c-cbb5ff,#cbb5ff)}
+.ap-row{display:flex;gap:10px;flex-wrap:wrap}
+.ap-sw{width:54px;height:54px;border-radius:14px;border:2px solid var(--c-492467,#492467);cursor:pointer;padding:0;position:relative;flex:none;background-clip:padding-box}
+.ap-sw.on{border-color:#fff;box-shadow:0 0 0 3px rgba(var(--pink-rgb,240,68,173),.55)}
+.ap-sw.on::after{content:"";position:absolute;right:4px;bottom:4px;width:16px;height:16px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/11px no-repeat}
+.ap-names{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--c-cbb5ff,#cbb5ff);margin-top:4px}
+.ap-names span{width:54px;text-align:center;flex:none}
+.ap-prev{border:1px solid var(--c-492467,#492467);border-radius:14px;padding:12px;margin-top:14px;background:var(--c-1b1232,#1b1232)}
+.ap-prev b{display:block;margin-bottom:8px}
+.ap-prev .b{display:inline-block;padding:8px 14px;border-radius:999px;background:linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2));color:#fff;font-size:12px;font-weight:bold;margin-right:6px}
+.ap-prev .o{display:inline-block;padding:7px 13px;border-radius:999px;border:1px solid var(--c-f044ad,#f044ad);font-size:12px}
+</style>
+<style>
+.pc-over{position:fixed;inset:0;z-index:3550;background:rgba(5,0,20,.82);display:flex;align-items:flex-end;justify-content:center;padding:0}
+@media(min-width:600px){.pc-over{align-items:center;padding:20px}}
+.pc-card{position:relative;width:100%;max-width:420px;max-height:92vh;overflow-y:auto;background:linear-gradient(180deg,var(--c-211136,#211136),var(--c-161027,#161027));border:1px solid var(--c-492467,#492467);border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));color:#fff}
+@media(min-width:600px){.pc-card{border-radius:22px}}
+.pc-x{position:absolute;right:12px;top:10px;background:transparent;border:0;color:var(--c-cbb5ff,#cbb5ff);font-size:20px;cursor:pointer;padding:6px 10px}
+.pc-top{display:flex;gap:14px;align-items:center;margin-bottom:16px;padding-right:30px}
+.pc-av{flex:none;width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2));display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+.pc-name{font-size:20px;font-weight:bold;overflow-wrap:anywhere}
+.pc-title{font-size:12px;background:var(--c-f044ad,#f044ad);border-radius:5px;padding:1px 6px;vertical-align:2px}
+.pc-state{font-size:13px;color:var(--c-cbb5ff,#cbb5ff);margin-top:4px}
+.pc-state .rk-dot{margin:0 4px 0 0}
+.pc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin-bottom:10px}
+.pc-stat{background:var(--c-281641,#281641);border:1px solid var(--c-34264f,#34264f);border-radius:12px;padding:10px 4px;text-align:center}
+.pc-stat b{display:block;font-size:19px}
+.pc-stat small{font-size:11px;color:var(--c-cbb5ff,#cbb5ff)}
+.pc-stat .up,.pc-gh .up{color:#55dfa0}.pc-stat .down,.pc-gh .down{color:#ff737d}
+.pc-graph{background:var(--c-161027,#161027);border:1px solid var(--c-34264f,#34264f);border-radius:12px;padding:10px 12px;margin:4px 0 12px}
+.pc-gh{display:flex;justify-content:space-between;font-size:12px;color:var(--c-cbb5ff,#cbb5ff);margin-bottom:4px}
+.pc-graph svg{width:100%;height:58px;display:block}
+.pc-acts{display:flex;flex-direction:column;gap:8px}
+.pc-acts .btn{text-align:center;text-decoration:none;display:block;box-sizing:border-box;width:100%;padding:13px}
+.pc-load{color:var(--c-cbb5ff,#cbb5ff);text-align:center;padding:14px 0}
+</style>
+<style>
+#daily-puzzle{display:none;margin-top:16px}
+body.on-home #daily-puzzle{display:block}
+.pz-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.pz-head h3{margin:0}
+.pz-head h3 i{color:var(--c-f044ad,#f044ad)}
+.pz-streak{font-size:12px;padding:5px 11px;border-radius:999px;background:var(--c-281641,#281641);border:1px solid var(--c-34264f,#34264f);color:var(--c-cbb5ff,#cbb5ff);white-space:nowrap}
+.pz-streak.on{color:#ffb454;border-color:#ffb454}
+.pz-sub{font-size:13px;color:var(--c-cbb5ff,#cbb5ff);line-height:1.5}
+.pz-sub span{display:inline-block;margin-left:4px;font-size:11px;background:var(--c-281641,#281641);border-radius:999px;padding:2px 9px}
+.pz-msg{color:var(--c-cbb5ff,#cbb5ff);padding:10px 0;font-size:14px}
+.pz-status{min-height:24px;text-align:center;font-size:14px;margin:4px 0 10px;color:var(--c-cbb5ff,#cbb5ff)}
+.pz-status.good{color:#55dfa0;font-weight:bold}.pz-status.bad{color:#ff8a94}
+.pz-acts{display:flex;gap:8px;flex-wrap:wrap}
+.pz-acts .btn{flex:1;text-align:center;text-decoration:none;min-width:130px;box-sizing:border-box}
+.pz-board.shake{animation:pzshake .35s}
+@keyframes pzshake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+</style>
 </head>
 
 <body>
@@ -757,18 +875,18 @@ footer {
   <nav class="main-nav">
     <a href="#home"><span>⌂</span> Home</a>
     <a href="#chessnet-groups"><span>♟</span> Groups</a>
-    <a href="#tournaments"><span>🏆</span> Tournaments</a>
-    <a href="#rankings"><span>📊</span> Rankings</a>
+    <a href="#tournaments"><span><i class="ti ti-trophy" aria-hidden="true"></i></span> Tournaments</a>
+    <a href="#rankings"><span><i class="ti ti-chart-bar" aria-hidden="true"></i></span> Rankings</a>
   </nav>
 
   <div class="profile-menu">
     <button id="profile-menu-button" class="profile">
-      ⚙ My Profile ▾
+      <i class="ti ti-user" aria-hidden="true"></i> My Profile ▾
     </button>
 
     <div id="profile-dropdown" class="profile-dropdown">
       <a href="#player-profile">My Profile</a>
-      <a href="#settings">⚙ Settings</a>
+      <a href="#settings"><i class="ti ti-settings" aria-hidden="true"></i> Settings</a>
       <button id="profile-logout">Log Out</button>
     </div>
   </div>
@@ -809,7 +927,7 @@ footer {
 
   <!-- QUICK MATCH -->
   <section id="quick-match">
-    <h2 class="section-title">⚔ Quick Match</h2>
+    <h2 class="section-title"><i class="ti ti-swords" aria-hidden="true"></i> Quick Match</h2>
     <div class="panel chess-game-panel">
       <h3>Chessnet Arena</h3>
       <p class="muted">Play a local chess game.</p>
@@ -885,7 +1003,7 @@ footer {
 
   <!-- TOURNAMENTS -->
   <section id="tournaments">
-    <h2 class="section-title">🏆 Tournaments</h2>
+    <h2 class="section-title"><i class="ti ti-trophy" aria-hidden="true"></i> Tournaments</h2>
     <div class="panel">
       <h3>Chessnet Tournament Arena</h3>
       <p class="muted">Explore chess competitions and tournaments.</p>
@@ -903,7 +1021,7 @@ footer {
 
   <!-- RANKINGS -->
   <section id="rankings">
-    <h2 class="section-title">📊 Group Rankings</h2>
+    <h2 class="section-title"><i class="ti ti-chart-bar" aria-hidden="true"></i> Group Rankings</h2>
     <div class="panel">
       <h3>ZED Chess Leaderboard</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:15px 0">
@@ -940,7 +1058,7 @@ footer {
 
   <!-- SETTINGS -->
   <section id="settings">
-    <h2 class="section-title">⚙ Settings</h2>
+    <h2 class="section-title"><i class="ti ti-settings" aria-hidden="true"></i> Settings</h2>
     <div class="panel">
       <h3>Account Preferences</h3>
 
@@ -968,7 +1086,7 @@ footer {
       <p id="settings-message" class="muted"></p>
     </div>
           <div class="panel" id="board-editor" style="margin-top:15px">
-        <h3>🎨 Board &amp; Pieces</h3>
+        <h3><i class="ti ti-palette" aria-hidden="true"></i> Board &amp; Pieces</h3>
         <p class="muted" style="margin-top:6px">
           Choose how your chess board looks. Changes apply right away and are saved on this device.
         </p>
@@ -1084,14 +1202,14 @@ footer {
       pop.id = "cn-captcha";
       pop.style.cssText = "position:fixed;inset:0;z-index:6000;display:flex;" +
         "align-items:center;justify-content:center;padding:8px;background:rgba(5,0,20,.9);";
-      pop.innerHTML = '<div style="width:100%;max-width:340px;background:#1b1232;color:#fff;' +
-        'border:2px solid #922de2;border-radius:16px;padding:18px 6px;text-align:center">' +
+      pop.innerHTML = '<div style="width:100%;max-width:340px;background:var(--c-1b1232,#1b1232);color:#fff;' +
+        'border:2px solid var(--c-922de2,#922de2);border-radius:16px;padding:18px 6px;text-align:center">' +
         '<h3 style="margin-bottom:12px">Security check</h3>' +
         '<div id="cn-captcha-box" style="min-height:70px;display:flex;justify-content:center"></div>' +
-        '<p id="cn-captcha-msg" style="font-size:13px;color:#cbb5ff;margin:10px 8px">' +
+        '<p id="cn-captcha-msg" style="font-size:13px;color:var(--c-cbb5ff,#cbb5ff);margin:10px 8px">' +
         'Checking that you are not a bot...</p>' +
         '<button type="button" id="cn-captcha-cancel" style="padding:9px 18px;border-radius:8px;' +
-        'border:1px solid #f044ad;background:transparent;color:#fff;cursor:pointer">Cancel</button></div>';
+        'border:1px solid var(--c-f044ad,#f044ad);background:transparent;color:#fff;cursor:pointer">Cancel</button></div>';
       document.body.appendChild(pop);
 
       let widget = null;
@@ -1211,7 +1329,7 @@ async function loadConnectedAccounts(userId) {
 
     ratingCard.style.cssText =
       "margin-top:16px;padding:16px;" +
-      "background:#1b1232;border:1px solid #492467;" +
+      "background:var(--c-1b1232,#1b1232);border:1px solid var(--c-492467,#492467);" +
       "border-radius:14px;color:white;";
 
     ratingCard.innerHTML = `
@@ -1227,7 +1345,7 @@ async function loadConnectedAccounts(userId) {
         ${["rapid","blitz","bullet"].map(type => `
           <div style="
             padding:12px 5px;
-            background:#281641;
+            background:var(--c-281641,#281641);
             border-radius:10px;
             text-align:center;
           ">
@@ -1236,7 +1354,7 @@ async function loadConnectedAccounts(userId) {
             <strong style="
               display:block;
               font-size:23px;
-              color:#f044ad;
+              color:var(--c-f044ad,#f044ad);
               margin-top:5px;
             ">
               ${perfs[type]?.rating ?? "—"}
@@ -1251,7 +1369,7 @@ async function loadConnectedAccounts(userId) {
          style="
            display:inline-block;
            margin-top:15px;
-           color:#cbb5ff;
+           color:var(--c-cbb5ff,#cbb5ff);
            text-decoration:none;
          ">
         View Lichess Profile ↗
@@ -1277,17 +1395,17 @@ async function loadConnectedAccounts(userId) {
 
     analytics.style.cssText =
       "margin-top:16px;padding:16px;" +
-      "background:#130b27;border:1px solid #69318a;" +
+      "background:var(--c-130b27,#130b27);border:1px solid var(--c-69318a,#69318a);" +
       "border-radius:14px;color:white;";
 
     analytics.innerHTML = `
       <h3 style="margin-bottom:5px">
-        📈 Rating Analytics
+        <i class="ti ti-chart-line" aria-hidden="true"></i> Rating Analytics
       </h3>
 
       <p style="
         font-size:12px;
-        color:#cbb5ff;
+        color:var(--c-cbb5ff,#cbb5ff);
         margin-bottom:15px;
       ">
         Your rating progress and performance history
@@ -1317,7 +1435,7 @@ async function loadConnectedAccounts(userId) {
       </div>
 
       <div id="analytics-content">
-        <p style="color:#cbb5ff">
+        <p style="color:var(--c-cbb5ff,#cbb5ff)">
           Loading rating history...
         </p>
       </div>
@@ -1329,8 +1447,8 @@ async function loadConnectedAccounts(userId) {
     analytics.querySelectorAll("button").forEach(button => {
       button.style.cssText =
         "padding:9px 4px;border-radius:7px;" +
-        "border:1px solid #69318a;" +
-        "background:#281641;color:#cbb5ff;" +
+        "border:1px solid var(--c-69318a,#69318a);" +
+        "background:var(--c-281641,#281641);color:var(--c-cbb5ff,#cbb5ff);" +
         "font-size:12px;font-weight:bold;cursor:pointer;";
     });
 
@@ -1373,10 +1491,36 @@ async function loadConnectedAccounts(userId) {
       ).sort((a, b) => a.date - b.date);
   }
 
+    // START ON THE RATING TYPE THE PLAYER USES MOST RECENTLY, WITH ENOUGH DATA TO DRAW
+    const PERIODS = ["30", "90", "365", "all"];
+    const countIn = (perf, days) => {
+      const list = getPerfHistory(perf);
+      if (days === "all") return list.length;
+      const from = new Date();
+      from.setDate(from.getDate() - Number(days));
+      return list.filter(point => point.date >= from).length;
+    };
+    const widest = perf => PERIODS.find(days => countIn(perf, days) >= 2) || "all";
+    const lastPlayed = perf => {
+      const list = getPerfHistory(perf);
+      return list.length ? list[list.length - 1].date.getTime() : 0;
+    };
+    selectedPerf = ["rapid", "blitz", "bullet"].sort((a, b) => lastPlayed(b) - lastPlayed(a))[0];
+    selectedPeriod = widest(selectedPerf);
+
+    const paintButtons = () => {
+      analytics.querySelectorAll("[data-perf],[data-period]").forEach(button => {
+        const active = button.dataset.perf === selectedPerf || button.dataset.period === selectedPeriod;
+        button.style.background = active ? "linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2))" : "var(--c-281641,#281641)";
+        button.style.color = active ? "#ffffff" : "var(--c-cbb5ff,#cbb5ff)";
+      });
+    };
+
     // RENDER ANALYTICS
     function renderAnalytics() {
       const content = document.getElementById("analytics-content");
       if (!content) return;
+      paintButtons();
 
       const allPoints = getPerfHistory(selectedPerf);
       const currentRating = perfs[selectedPerf]?.rating;
@@ -1412,8 +1556,9 @@ async function loadConnectedAccounts(userId) {
 
       if (points.length === 0) {
         content.innerHTML = `
-          <p style="color:#cbb5ff;padding:15px 0">
-            No ${selectedPerf} rating history available.
+          <p style="color:var(--c-cbb5ff,#cbb5ff);padding:15px 0;line-height:1.6">
+            <i class="ti ti-chart-line"></i> You have no rated ${selectedPerf} games on Lichess yet.
+            Pick another rating type above, or play a few ${selectedPerf} games and come back.
           </p>
         `;
         return;
@@ -1504,12 +1649,12 @@ async function loadConnectedAccounts(userId) {
 
       content.innerHTML = `
         <div style="
-          background:#281641;
+          background:var(--c-281641,#281641);
           padding:15px;
           border-radius:10px;
           margin-bottom:12px;
         ">
-          <small style="color:#cbb5ff">
+          <small style="color:var(--c-cbb5ff,#cbb5ff)">
             CURRENT ${selectedPerf.toUpperCase()} RATING
           </small>
 
@@ -1528,7 +1673,7 @@ async function loadConnectedAccounts(userId) {
 
           <small style="
             display:block;
-            color:#cbb5ff;
+            color:var(--c-cbb5ff,#cbb5ff);
             margin-top:5px;
           ">
             ${periodName}
@@ -1543,10 +1688,10 @@ async function loadConnectedAccounts(userId) {
         ">
           <div style="
             padding:13px;
-            background:#211136;
+            background:var(--c-211136,#211136);
             border-radius:9px;
           ">
-            <small style="color:#cbb5ff">Highest</small>
+            <small style="color:var(--c-cbb5ff,#cbb5ff)">Highest</small>
             <strong style="
               display:block;
               font-size:22px;
@@ -1556,10 +1701,10 @@ async function loadConnectedAccounts(userId) {
 
           <div style="
             padding:13px;
-            background:#211136;
+            background:var(--c-211136,#211136);
             border-radius:9px;
           ">
-            <small style="color:#cbb5ff">Net Change</small>
+            <small style="color:var(--c-cbb5ff,#cbb5ff)">Net Change</small>
             <strong style="
               display:block;
               font-size:22px;
@@ -1570,10 +1715,10 @@ async function loadConnectedAccounts(userId) {
 
           <div style="
             padding:13px;
-            background:#211136;
+            background:var(--c-211136,#211136);
             border-radius:9px;
           ">
-            <small style="color:#cbb5ff">Rating Gained</small>
+            <small style="color:var(--c-cbb5ff,#cbb5ff)">Rating Gained</small>
             <strong style="
               display:block;
               font-size:22px;
@@ -1584,10 +1729,10 @@ async function loadConnectedAccounts(userId) {
 
           <div style="
             padding:13px;
-            background:#211136;
+            background:var(--c-211136,#211136);
             border-radius:9px;
           ">
-            <small style="color:#cbb5ff">Rating Lost</small>
+            <small style="color:var(--c-cbb5ff,#cbb5ff)">Rating Lost</small>
             <strong style="
               display:block;
               font-size:22px;
@@ -1598,7 +1743,7 @@ async function loadConnectedAccounts(userId) {
         </div>
 
         <div style="
-          background:#211136;
+          background:var(--c-211136,#211136);
           border-radius:10px;
           padding:12px;
         ">
@@ -1611,23 +1756,23 @@ async function loadConnectedAccounts(userId) {
 
             <line x1="${padding}" y1="25"
                   x2="${width-padding}" y2="25"
-                  stroke="#49315f" stroke-width="1"/>
+                  stroke="var(--c-49315f,#49315f)" stroke-width="1"/>
 
             <line x1="${padding}" y1="75"
                   x2="${width-padding}" y2="75"
-                  stroke="#49315f" stroke-width="1"/>
+                  stroke="var(--c-49315f,#49315f)" stroke-width="1"/>
 
             <line x1="${padding}" y1="125"
                   x2="${width-padding}" y2="125"
-                  stroke="#49315f" stroke-width="1"/>
+                  stroke="var(--c-49315f,#49315f)" stroke-width="1"/>
 
             <polygon points="${area}"
-                     fill="#922de2"
+                     fill="var(--c-922de2,#922de2)"
                      opacity="0.18"/>
 
             <polyline points="${polyline}"
                       fill="none"
-                      stroke="#f044ad"
+                      stroke="var(--c-f044ad,#f044ad)"
                       stroke-width="3"
                       stroke-linecap="round"
                       stroke-linejoin="round"/>
@@ -1635,10 +1780,15 @@ async function loadConnectedAccounts(userId) {
             <circle cx="${lastPoint.x}"
                     cy="${lastPoint.y}"
                     r="5"
-                    fill="#f044ad"
+                    fill="var(--c-f044ad,#f044ad)"
                     stroke="#ffffff"
                     stroke-width="2"/>
 
+            ${(() => { const peak = coordinates.reduce((a, c) => c.point.rating > a.point.rating ? c : a, coordinates[0]);
+              return '<circle cx="' + peak.x + '" cy="' + peak.y + '" r="4" fill="#ffd34d" stroke="var(--c-130b27,#130b27)" stroke-width="2"/>' +
+                '<text x="' + Math.min(width - 22, Math.max(22, peak.x)) + '" y="' + Math.max(10, peak.y - 9) + '" fill="#ffd34d" font-size="10" text-anchor="middle">peak ' + peak.point.rating + '</text>'; })()}
+            <text x="${padding}" y="${height - 3}" fill="var(--c-9e89c1,#9e89c1)" font-size="9">${Math.round(minRating)}</text>
+            <text x="${width - padding}" y="${height - 3}" fill="var(--c-9e89c1,#9e89c1)" font-size="9" text-anchor="end">${Math.round(maxRating)} max</text>
             <text x="${lastPoint.x}"
                   y="${Math.max(15,lastPoint.y-12)}"
                   fill="#ffffff"
@@ -1653,7 +1803,7 @@ async function loadConnectedAccounts(userId) {
             justify-content:space-between;
             gap:5px;
             font-size:10px;
-            color:#cbb5ff;
+            color:var(--c-cbb5ff,#cbb5ff);
           ">
             <span>${dateLabel(points[0].date)}</span>
             <span>${dateLabel(points[points.length-1].date)}</span>
@@ -1661,7 +1811,7 @@ async function loadConnectedAccounts(userId) {
         </div>
 
         <p style="
-          color:#9e89c1;
+          color:var(--c-9e89c1,#9e89c1);
           font-size:11px;
           margin-top:12px;
         ">
@@ -1689,7 +1839,7 @@ async function loadConnectedAccounts(userId) {
 
       const up = net > 0;
       const down = net < 0;
-      const bannerColor = up ? "#55dfa0" : down ? "#ff737d" : "#cbb5ff";
+      const bannerColor = up ? "#55dfa0" : down ? "#ff737d" : "var(--c-cbb5ff,#cbb5ff)";
       const bannerArrow = up ? "▲" : down ? "▼" : "▬";
       const bannerText = up
         ? "Your rating is rising"
@@ -1709,17 +1859,51 @@ async function loadConnectedAccounts(userId) {
 
       const fromPeak = highest - endRating;
 
-      const summaryLines = [];
-      if (improving.length) summaryLines.push("📈 Improving in: " + improving.join(", "));
-      if (declining.length) summaryLines.push("📉 Dropping in: " + declining.join(", "));
-      if (!improving.length && !declining.length) {
-        summaryLines.push("No rating changes in this period.");
-      }
-      if (fromPeak > 0) {
-        summaryLines.push("🎯 You are " + fromPeak + " points below your peak " + selectedPerf + " rating.");
-      } else if (fromPeak === 0 && points.length > 1) {
-        summaryLines.push("🏆 You are at your peak " + selectedPerf + " rating!");
-      }
+      // ===== COACH: reads the rating history and explains it =====
+      const coach = [];
+      const add = (icon, tone, text) => coach.push({ icon, tone, text });
+      const perfName = labels[selectedPerf];
+      const lastDate = points[points.length - 1].date;
+      const idleDays = Math.floor((Date.now() - lastDate.getTime()) / 864e5);
+      let runMax = points[0].rating, deepest = 0, deepestDate = null;
+      points.forEach(point => {
+        runMax = Math.max(runMax, point.rating);
+        if (runMax - point.rating > deepest) { deepest = runMax - point.rating; deepestDate = point.date; }
+      });
+      const recent = points.slice(-6);
+      const recentSwing = recent.length > 1 ? recent[recent.length - 1].rating - recent[0].rating : 0;
+
+      if (net > 0) add("trending-up", "good", perfName + " is up " + net + " points over " + periodName.toLowerCase() + ". Your results are heading the right way.");
+      else if (net < 0) add("trending-down", "bad", perfName + " is down " + Math.abs(net) + " points over " + periodName.toLowerCase() + ".");
+      else add("minus", "flat", perfName + " has stayed level over " + periodName.toLowerCase() + ".");
+
+      if (net < 0 && recentSwing > 0) add("arrow-up-right", "good", "Your last few games are recovering: +" + recentSwing + " since the low point.");
+      if (net > 0 && recentSwing < 0) add("alert-triangle", "warn", "You gave back " + Math.abs(recentSwing) + " points in your latest games. Take a short break after two losses in a row.");
+      if (deepest >= 40) add("arrow-down-right", "warn", "Your biggest slide was " + deepest + " points, ending " + dateLabel(deepestDate) + ".");
+      if (fromPeak > 0) add("target", "flat", "You are " + fromPeak + " points below your " + selectedPerf + " peak of " + highest + ".");
+      else if (points.length > 1) add("trophy", "good", "You are at your peak " + selectedPerf + " rating.");
+      if (idleDays >= 14) add("clock", "flat", "No rated " + selectedPerf + " game for " + idleDays + " days. Warm up with a couple of casual games first.");
+
+      const others = ["rapid", "blitz", "bullet"].filter(t => t !== selectedPerf)
+        .map(t => ({ t, change: periodNet(t) })).filter(x => x.change !== null && x.change !== 0);
+      const upOther = others.find(x => x.change > 0), downOther = others.find(x => x.change < 0);
+      if (net < 0 && upOther) add("scale", "flat", labels[upOther.t] + " is rising (+" + upOther.change + ") while " + perfName + " falls. You may play better with more time to think.");
+      if (net > 0 && downOther) add("scale", "flat", labels[downOther.t] + " is falling (" + downOther.change + ") while " + perfName + " rises. Keep an eye on it.");
+
+      // what to do next
+      let tip;
+      if (net <= -30) tip = selectedPerf === "rapid"
+        ? "Review your last three losses in Game History and look for the first big mistake in each."
+        : "Fast games punish tiredness. Try a few 10+0 rapid games, and stop for the day after two losses in a row.";
+      else if (net >= 30) tip = "Your routine is working. Stay with it, and when you feel ready try a slightly longer time control.";
+      else tip = "To move forward, analyse one game after every session and use Weakness Analysis to pick one thing to practise.";
+      add("bulb", "tip", tip);
+
+      const toneColor = { good: "#55dfa0", bad: "#ff737d", warn: "#ffd34d", flat: "var(--c-cbb5ff,#cbb5ff)", tip: "#f58ccb" };
+      const summaryHtml = coach.map(item =>
+        '<div style="display:flex;gap:10px;align-items:flex-start;margin:0 0 9px">' +
+        '<i class="ti ti-' + item.icon + '" style="color:' + toneColor[item.tone] + ';font-size:19px;flex:none;margin-top:1px"></i>' +
+        '<span>' + item.text + "</span></div>").join("");
 
       content.insertAdjacentHTML("afterbegin", `
         <div style="
@@ -1727,11 +1911,11 @@ async function loadConnectedAccounts(userId) {
           padding:20px 12px;
           margin-bottom:12px;
           border-radius:14px;
-          background:#211136;
+          background:var(--c-211136,#211136);
           border:2px solid ${bannerColor};
         ">
           <div style="font-size:54px;line-height:1;color:${bannerColor}">
-            ${bannerArrow}
+            <i class="ti ti-${up ? "trending-up" : down ? "trending-down" : "minus"}"></i>
           </div>
 
           <div style="
@@ -1747,7 +1931,7 @@ async function loadConnectedAccounts(userId) {
             ${bannerText}
           </div>
 
-          <small style="color:#cbb5ff">
+          <small style="color:var(--c-cbb5ff,#cbb5ff)">
             ${selectedPerf.toUpperCase()} · ${periodName}
           </small>
         </div>
@@ -1756,12 +1940,13 @@ async function loadConnectedAccounts(userId) {
           padding:14px;
           margin-bottom:12px;
           border-radius:10px;
-          background:#281641;
+          background:var(--c-281641,#281641);
           font-size:13px;
           line-height:1.7;
-          color:#e8dcff;
+          color:var(--c-e8dcff,#e8dcff);
         ">
-          ${summaryLines.join("<br>")}
+          <div style="font-weight:bold;margin-bottom:10px;color:#f58ccb"><i class="ti ti-sparkles"></i> Coach summary</div>
+          ${summaryHtml}
         </div>
       `);
       // HIGHLIGHT SELECTED BUTTONS
@@ -1769,20 +1954,20 @@ async function loadConnectedAccounts(userId) {
         const active = button.dataset.perf === selectedPerf;
 
         button.style.background = active
-          ? "linear-gradient(120deg,#f044ad,#922de2)"
-          : "#281641";
+          ? "linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2))"
+          : "var(--c-281641,#281641)";
 
-        button.style.color = active ? "#ffffff" : "#cbb5ff";
+        button.style.color = active ? "#ffffff" : "var(--c-cbb5ff,#cbb5ff)";
       });
 
       analytics.querySelectorAll("[data-period]").forEach(button => {
         const active = button.dataset.period === selectedPeriod;
 
         button.style.background = active
-          ? "linear-gradient(120deg,#f044ad,#922de2)"
-          : "#281641";
+          ? "linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2))"
+          : "var(--c-281641,#281641)";
 
-        button.style.color = active ? "#ffffff" : "#cbb5ff";
+        button.style.color = active ? "#ffffff" : "var(--c-cbb5ff,#cbb5ff)";
       });
     }
 
@@ -1790,6 +1975,7 @@ async function loadConnectedAccounts(userId) {
     analytics.querySelectorAll("[data-perf]").forEach(button => {
       button.addEventListener("click", () => {
         selectedPerf = button.dataset.perf;
+        if (countIn(selectedPerf, selectedPeriod) < 2) selectedPeriod = widest(selectedPerf);
         renderAnalytics();
       });
     });
@@ -1814,10 +2000,10 @@ async function loadConnectedAccounts(userId) {
 
     if (analytics) {
       analytics.innerHTML = `
-        <h3>📈 Rating Analytics</h3>
+        <h3><i class="ti ti-chart-line" aria-hidden="true"></i> Rating Analytics</h3>
         <p style="
           margin-top:12px;
-          color:#cbb5ff;
+          color:var(--c-cbb5ff,#cbb5ff);
           font-size:13px;
         ">
           Your ratings are available, but historical
@@ -1846,8 +2032,8 @@ async function loadGameHistory(username) {
     section = document.createElement("div");
     section.id = "lichess-game-history";
     section.style.cssText =
-      "margin-top:20px;padding:18px;background:#130b27;" +
-      "border:1px solid #492467;border-radius:16px;";
+      "margin-top:20px;padding:18px;background:var(--c-130b27,#130b27);" +
+      "border:1px solid var(--c-492467,#492467);border-radius:16px;";
     container.appendChild(section);
   }
 
@@ -1862,27 +2048,27 @@ async function loadGameHistory(username) {
   async function render() {
     section.innerHTML = `
       <h3 style="margin-bottom:6px">♟ Game History</h3>
-      <div style="color:#cbb5ff;font-size:13px;margin-bottom:15px">
+      <div style="color:var(--c-cbb5ff,#cbb5ff);font-size:13px;margin-bottom:15px">
         Recent games from Lichess · ${safe(username)}
       </div>
       <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px">
         ${["all","rapid","blitz","bullet"].map(t => `
-          <button data-type="${t}" style="border:1px solid #69318a;
-            background:${selectedType===t?"#922de2":"#281641"};color:white;
+          <button data-type="${t}" style="border:1px solid var(--c-69318a,#69318a);
+            background:${selectedType===t?"var(--c-922de2,#922de2)":"var(--c-281641,#281641)"};color:white;
             border-radius:9px;padding:8px 12px;cursor:pointer">
             ${t[0].toUpperCase()+t.slice(1)} ${selectedType===t?"▲":"▼"}
           </button>`).join("")}
       </div>
       <div style="margin-bottom:15px;${selectedType ? "" : "display:none"}">
-        <span style="font-size:13px;color:#cbb5ff">Games to load: </span>
-        <select id="game-history-limit" style="background:#281641;color:white;
-          border:1px solid #69318a;padding:8px;border-radius:8px">
+        <span style="font-size:13px;color:var(--c-cbb5ff,#cbb5ff)">Games to load: </span>
+        <select id="game-history-limit" style="background:var(--c-281641,#281641);color:white;
+          border:1px solid var(--c-69318a,#69318a);padding:8px;border-radius:8px">
           ${[20,50,100].map(n =>
             `<option value="${n}" ${gameLimit===n?"selected":""}>${n}</option>`
           ).join("")}
         </select>
       </div>
-      <div id="game-history-list" style="color:#cbb5ff">
+      <div id="game-history-list" style="color:var(--c-cbb5ff,#cbb5ff)">
         ${selectedType ? "Loading games..." : "Tap a button above to show your games."}
       </div>
     `;
@@ -1944,30 +2130,30 @@ async function loadGameHistory(username) {
         }
 
         return `
-          <div style="background:#1b1232;border:1px solid #492467;
+          <div style="background:var(--c-1b1232,#1b1232);border:1px solid var(--c-492467,#492467);
             border-radius:12px;padding:14px;margin-bottom:10px">
             <div style="display:flex;justify-content:space-between;gap:10px">
               <div>
                 <strong>${safe(opp.user?.name || "Anonymous")}</strong>
-                <div style="font-size:12px;color:#cbb5ff;margin-top:4px">
+                <div style="font-size:12px;color:var(--c-cbb5ff,#cbb5ff);margin-top:4px">
                   ${safe(game.speed || "Chess")} · ${safe(opp.rating || "?")}
                 </div>
               </div>
               <strong style="color:${color}">${result}</strong>
             </div>
-            <div style="font-size:12px;color:#cbb5ff;margin-top:10px">
+            <div style="font-size:12px;color:var(--c-cbb5ff,#cbb5ff);margin-top:10px">
               ${safe(game.createdAt ? new Date(game.createdAt).toLocaleString() : "Date unavailable")}
             </div>
             <div style="font-size:13px;margin-top:6px">
               ${safe(game.opening?.name || "Opening unavailable")}
             </div>
-            <div style="font-size:12px;color:#cbb5ff;margin-top:5px">
+            <div style="font-size:12px;color:var(--c-cbb5ff,#cbb5ff);margin-top:5px">
               You: ${safe(mine.rating || "?")} · ${isWhite ? "White" : "Black"}
             </div>
             <a href="https://lichess.org/${encodeURIComponent(game.id)}"
               target="_blank" rel="noopener noreferrer"
               style="display:inline-block;margin-top:10px;padding:8px 12px;
-              background:linear-gradient(120deg,#f044ad,#922de2);color:white;
+              background:linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2));color:white;
               border-radius:8px;text-decoration:none;font-size:13px">
               View Game ↗
             </a>
@@ -1994,8 +2180,8 @@ async function loadWeaknessAnalysis(username) {
   const card = document.createElement("div");
   card.id = "weakness-analysis-card";
   card.style.cssText =
-    "margin-top:16px;padding:16px;background:#130b27;" +
-    "border:1px solid #69318a;border-radius:14px;color:white;";
+    "margin-top:16px;padding:16px;background:var(--c-130b27,#130b27);" +
+    "border:1px solid var(--c-69318a,#69318a);border-radius:14px;color:white;";
   anchor.insertAdjacentElement("afterend", card);
 
   let selectedType = "all";
@@ -2008,22 +2194,22 @@ async function loadWeaknessAnalysis(username) {
 
   function renderShell() {
     card.innerHTML = `
-      <h3 style="margin-bottom:5px">🧠 Weakness Analysis</h3>
-      <p style="font-size:12px;color:#cbb5ff;margin-bottom:12px">
+      <h3 style="margin-bottom:5px"><i class="ti ti-target" aria-hidden="true"></i> Weakness Analysis</h3>
+      <p style="font-size:12px;color:var(--c-cbb5ff,#cbb5ff);margin-bottom:12px">
         Finds patterns in your last 100 games
       </p>
       <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px">
         ${["all","rapid","blitz","bullet"].map(t => `
           <button data-wtype="${t}" style="padding:8px 12px;border-radius:9px;
-            border:1px solid #69318a;cursor:pointer;color:white;
-            background:${selectedType===t?"#922de2":"#281641"}">
+            border:1px solid var(--c-69318a,#69318a);cursor:pointer;color:white;
+            background:${selectedType===t?"var(--c-922de2,#922de2)":"var(--c-281641,#281641)"}">
             ${t[0].toUpperCase()+t.slice(1)}
           </button>`).join("")}
       </div>
       <button id="run-weakness" style="width:100%;padding:12px;border:0;
         border-radius:9px;font-weight:bold;cursor:pointer;color:white;
-        background:linear-gradient(120deg,#f044ad,#922de2)">
-        🔍 Analyze my games
+        background:linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2))">
+        <i class="ti ti-search" aria-hidden="true"></i> Analyze my games
       </button>
       <div id="weakness-results" style="margin-top:14px"></div>
     `;
@@ -2036,7 +2222,7 @@ async function loadWeaknessAnalysis(username) {
 
   async function analyze() {
     const out = card.querySelector("#weakness-results");
-    out.innerHTML = '<p style="color:#cbb5ff">Analyzing your games...</p>';
+    out.innerHTML = '<p style="color:var(--c-cbb5ff,#cbb5ff)">Analyzing your games...</p>';
 
     try {
       const params = new URLSearchParams({
@@ -2117,7 +2303,7 @@ async function loadWeaknessAnalysis(username) {
       });
 
       if (s.total === 0) {
-        out.innerHTML = '<p style="color:#cbb5ff">No finished games found.</p>';
+        out.innerHTML = '<p style="color:var(--c-cbb5ff,#cbb5ff)">No finished games found.</p>';
         return;
       }
 
@@ -2179,13 +2365,13 @@ async function loadWeaknessAnalysis(username) {
 
       const list = (items, icon, color, empty) => items.length
         ? items.map(t => `<div style="padding:10px;margin-bottom:7px;border-radius:8px;
-            background:#211136;border-left:4px solid ${color};font-size:13px;
+            background:var(--c-211136,#211136);border-left:4px solid ${color};font-size:13px;
             line-height:1.5">${icon} ${safe(t)}</div>`).join("")
-        : `<p style="font-size:13px;color:#cbb5ff">${empty}</p>`;
+        : `<p style="font-size:13px;color:var(--c-cbb5ff,#cbb5ff)">${empty}</p>`;
 
       const stat = (label, value, color) => `
-        <div style="padding:10px;background:#281641;border-radius:9px;text-align:center">
-          <small style="color:#cbb5ff">${label}</small>
+        <div style="padding:10px;background:var(--c-281641,#281641);border-radius:9px;text-align:center">
+          <small style="color:var(--c-cbb5ff,#cbb5ff)">${label}</small>
           <strong style="display:block;font-size:20px;margin-top:4px;color:${color}">${value}</strong>
         </div>`;
 
@@ -2201,13 +2387,13 @@ async function loadWeaknessAnalysis(username) {
           ${stat("As Black", s.Black.g ? pct(s.Black.pts / s.Black.g) : "—", "#ffffff")}
         </div>
 
-        <h4 style="margin:12px 0 8px;color:#ff737d">⚠ Weaknesses</h4>
-        ${list(weaknesses, "⚠", "#ff737d", "No clear weaknesses found. Play more games for better insight.")}
+        <h4 style="margin:12px 0 8px;color:#ff737d"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Weaknesses</h4>
+        ${list(weaknesses, '<i class="ti ti-alert-triangle" style="color:#ff737d"></i>', "#ff737d", "No clear weaknesses found. Play more games for better insight.")}
 
-        <h4 style="margin:14px 0 8px;color:#55dfa0">✅ Strengths</h4>
-        ${list(strengths, "✅", "#55dfa0", "Not enough data for strengths yet.")}
+        <h4 style="margin:14px 0 8px;color:#55dfa0"><i class="ti ti-circle-check" aria-hidden="true"></i> Strengths</h4>
+        ${list(strengths, '<i class="ti ti-circle-check" style="color:#55dfa0"></i>', "#55dfa0", "Not enough data for strengths yet.")}
 
-        <p style="font-size:11px;color:#9e89c1;margin-top:12px">
+        <p style="font-size:11px;color:var(--c-9e89c1,#9e89c1);margin-top:12px">
           Based on your last ${s.total} finished games${selectedType !== "all" ? " (" + selectedType + ")" : ""}.
           Openings need at least 3 games to count.
         </p>
@@ -3020,10 +3206,10 @@ loadChessnetSettings();
 
     const box = document.createElement("div");
     box.style.cssText =
-      "padding:18px;border-radius:16px;background:#1b1232;" +
-      "border:1px solid #69318a;text-align:center;";
+      "padding:18px;border-radius:16px;background:var(--c-1b1232,#1b1232);" +
+      "border:1px solid var(--c-69318a,#69318a);text-align:center;";
     box.innerHTML =
-      '<div style="margin-bottom:12px;color:#cbb5ff">Promote pawn to:</div>';
+      '<div style="margin-bottom:12px;color:var(--c-cbb5ff,#cbb5ff)">Promote pawn to:</div>';
 
     const choices = document.createElement("div");
     choices.style.cssText = "display:flex;gap:10px;";
@@ -3033,7 +3219,7 @@ loadChessnetSettings();
       choice.type = "button";
       choice.style.cssText =
         "width:60px;height:60px;font-size:38px;cursor:pointer;" +
-        "background:#2b1a58;border:1px solid #69318a;border-radius:10px;";
+        "background:var(--c-2b1a58,#2b1a58);border:1px solid var(--c-69318a,#69318a);border-radius:10px;";
 
       const span = document.createElement("span");
       span.className = "piece " + color;
@@ -3369,7 +3555,7 @@ loadChessnetSettings();
       });
 
       const chatButton = document.createElement("button");
-      chatButton.textContent = "💬 Chat";
+      chatButton.innerHTML = '<i class="ti ti-message-circle" aria-hidden="true"></i> Chat';
       chatButton.style.marginLeft = "8px";
       chatButton.addEventListener("click", function () {
         window.chessnetChat?.open(group.group_id, group.group_name);
@@ -3512,7 +3698,7 @@ loadChessnetSettings();
 // CHESSNET BOARD & PIECE OPTIONS
 (function () {
   const boardThemes = [
-    { id: "space", name: "Space", a: "#5b4a9a", b: "#21103f" },
+    { id: "space", name: "Space", a: "#5b4a9a", b: "var(--c-21103f,#21103f)" },
     { id: "green", name: "Classic Green", a: "#eeeed2", b: "#769656" },
     { id: "wood", name: "Wood", a: "#f0d9b5", b: "#b58863" },
     { id: "blue", name: "Ocean Blue", a: "#dee3e6", b: "#8ca2ad" },
@@ -3627,7 +3813,7 @@ body.game-lock{overflow:hidden}
 .chess-game-panel.game-mode{
   position:fixed;inset:0;z-index:1500;margin:0;
   padding:12px 12px 24px;border:0;border-radius:0;
-  background:#0c081b;overflow-y:auto;
+  background:var(--c-0c081b,#0c081b);overflow-y:auto;
   display:flex;flex-direction:column;align-items:center;
 }
 .game-mode > h3,
@@ -3650,19 +3836,19 @@ body.game-lock{overflow:hidden}
 
 .game-mode > .gm-head{
   display:flex;justify-content:space-between;align-items:center;
-  margin-bottom:8px;color:#cbb5ff;font-size:13px;
+  margin-bottom:8px;color:var(--c-cbb5ff,#cbb5ff);font-size:13px;
 }
 .game-mode > .gm-bar{
   display:flex;justify-content:space-between;align-items:center;gap:10px;
   padding:9px 14px;margin:6px 0;border-radius:12px;
-  background:#1b1232;border:1px solid #492467;
+  background:var(--c-1b1232,#1b1232);border:1px solid var(--c-492467,#492467);
 }
-.gm-bar.active{border-color:#f044ad;box-shadow:0 0 12px rgba(240,68,173,.5)}
+.gm-bar.active{border-color:var(--c-f044ad,#f044ad);box-shadow:0 0 12px rgba(var(--pink-rgb,240,68,173),.5)}
 .gm-name{font-size:16px}
-.gm-rating{color:#cbb5ff;margin-left:4px}
+.gm-rating{color:var(--c-cbb5ff,#cbb5ff);margin-left:4px}
 .gm-clock{
   font-size:26px;font-weight:bold;font-variant-numeric:tabular-nums;
-  padding:4px 12px;border-radius:8px;background:#281641;
+  padding:4px 12px;border-radius:8px;background:var(--c-281641,#281641);
 }
 .gm-clock.low{color:#ff737d}
 .game-mode > #chess-board{margin:6px auto}
@@ -3822,18 +4008,18 @@ body.game-lock{overflow:hidden}
 }
 .gameover-box{
   width:100%;max-width:340px;padding:24px 20px;border-radius:20px;
-  text-align:center;background:linear-gradient(160deg,#1b1232,#2a1450);
-  border:2px solid #922de2;box-shadow:0 0 30px rgba(146,45,226,.6);
+  text-align:center;background:linear-gradient(160deg,var(--c-1b1232,#1b1232),var(--c-2a1450,#2a1450));
+  border:2px solid var(--c-922de2,#922de2);box-shadow:0 0 30px rgba(var(--purple-rgb,146,45,226),.6);
 }
 .gameover-icon{font-size:54px;line-height:1}
 .gameover-title{font-size:26px;font-weight:bold;margin:10px 0 4px}
 .gameover-box.win .gameover-title{color:#55dfa0}
 .gameover-box.draw .gameover-title{color:#facc15}
-.gameover-reason{color:#cbb5ff;font-size:15px}
-.gameover-meta{margin-top:6px;color:#9e89c1;font-size:12px}
+.gameover-reason{color:var(--c-cbb5ff,#cbb5ff);font-size:15px}
+.gameover-meta{margin-top:6px;color:var(--c-9e89c1,#9e89c1);font-size:12px}
 .gameover-rating{
   margin:14px 0;padding:10px;border-radius:10px;
-  background:#281641;color:#e8dcff;font-size:13px;
+  background:var(--c-281641,#281641);color:var(--c-e8dcff,#e8dcff);font-size:13px;
 }
 .gameover-buttons{display:flex;gap:10px}
 .gameover-buttons button{flex:1}
@@ -3952,7 +4138,7 @@ body.game-lock{overflow:hidden}
     toggle.className = "btn btn-outline";
 
     const label = () => {
-      toggle.textContent = soundOn ? "🔊 Sound: On" : "🔇 Sound: Off";
+      toggle.innerHTML = soundOn ? '<i class="ti ti-volume" aria-hidden="true"></i> Sound: On' : '<i class="ti ti-volume-off" aria-hidden="true"></i> Sound: Off';
     };
 
     label();
@@ -4066,22 +4252,22 @@ body.game-lock{overflow:hidden}
 
     if ((m = /(White|Black) is checkmated\. (White|Black) wins!/.exec(text))) {
       info = {
-        kind: "win", icon: "🏆", cls: "win",
+        kind: "win", icon: '<i class="ti ti-trophy" aria-hidden="true"></i>', cls: "win",
         title: m[2] + " wins!", reason: "By checkmate"
       };
     } else if ((m = /(White|Black) ran out of time\. (White|Black) wins!/.exec(text))) {
       info = {
-        kind: "win", icon: "⏱", cls: "win",
+        kind: "win", icon: '<i class="ti ti-clock" aria-hidden="true"></i>', cls: "win",
         title: m[2] + " wins!", reason: m[1] + " ran out of time"
       };
     } else if (/Draw by stalemate/.test(text)) {
       info = {
-        kind: "draw", icon: "🤝", cls: "draw",
+        kind: "draw", icon: '<i class="ti ti-equal" aria-hidden="true"></i>', cls: "draw",
         title: "Draw", reason: "Stalemate"
       };
     } else if (/The game is a draw/.test(text)) {
       info = {
-        kind: "draw", icon: "🤝", cls: "draw",
+        kind: "draw", icon: '<i class="ti ti-equal" aria-hidden="true"></i>', cls: "draw",
         title: "Draw", reason: "Draw by rule or repetition"
       };
     }
@@ -4112,27 +4298,27 @@ body.online-lock{overflow:hidden}
 .online-overlay{
   position:fixed;inset:0;z-index:2500;display:none;
   flex-direction:column;align-items:center;
-  padding:12px 12px 28px;background:#0c081b;overflow-y:auto;
+  padding:12px 12px 28px;background:var(--c-0c081b,#0c081b);overflow-y:auto;
 }
 .online-overlay.open{display:flex}
 .online-inner{width:100%;max-width:560px}
 .online-inner #chess-board{margin:6px auto}
-.online-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;color:#cbb5ff;font-size:13px}
-.online-card{padding:18px;border-radius:14px;background:#1b1232;border:1px solid #492467}
-.online-option{display:block;width:100%;margin:8px 0;padding:14px;border-radius:12px;border:2px solid #492467;background:#211136;color:#fff;font-size:15px;cursor:pointer;text-align:left}
-.online-option.active{border-color:#f044ad;box-shadow:0 0 0 2px rgba(240,68,173,.4)}
-.online-check{display:flex;align-items:center;gap:10px;margin:14px 0;font-size:13px;color:#e8dcff}
-.online-check input{width:20px;height:20px;accent-color:#f044ad;flex-shrink:0}
-.online-msg{margin-top:12px;font-size:13px;color:#cbb5ff;line-height:1.5}
+.online-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;color:var(--c-cbb5ff,#cbb5ff);font-size:13px}
+.online-card{padding:18px;border-radius:14px;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-492467,#492467)}
+.online-option{display:block;width:100%;margin:8px 0;padding:14px;border-radius:12px;border:2px solid var(--c-492467,#492467);background:var(--c-211136,#211136);color:#fff;font-size:15px;cursor:pointer;text-align:left}
+.online-option.active{border-color:var(--c-f044ad,#f044ad);box-shadow:0 0 0 2px rgba(var(--pink-rgb,240,68,173),.4)}
+.online-check{display:flex;align-items:center;gap:10px;margin:14px 0;font-size:13px;color:var(--c-e8dcff,#e8dcff)}
+.online-check input{width:20px;height:20px;accent-color:var(--c-f044ad,#f044ad);flex-shrink:0}
+.online-msg{margin-top:12px;font-size:13px;color:var(--c-cbb5ff,#cbb5ff);line-height:1.5}
 .online-msg.error{color:#ff737d}
-.online-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;margin:6px 0;border-radius:12px;background:#1b1232;border:1px solid #492467}
-.online-bar.active{border-color:#f044ad;box-shadow:0 0 12px rgba(240,68,173,.5)}
+.online-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;margin:6px 0;border-radius:12px;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-492467,#492467)}
+.online-bar.active{border-color:var(--c-f044ad,#f044ad);box-shadow:0 0 12px rgba(var(--pink-rgb,240,68,173),.5)}
 .online-bar .nm{font-size:16px;font-weight:bold}
-.online-bar .rt{color:#cbb5ff;margin-left:6px;font-size:13px}
-.online-bar .ck{font-size:26px;font-weight:bold;font-variant-numeric:tabular-nums;padding:4px 12px;border-radius:8px;background:#281641}
+.online-bar .rt{color:var(--c-cbb5ff,#cbb5ff);margin-left:6px;font-size:13px}
+.online-bar .ck{font-size:26px;font-weight:bold;font-variant-numeric:tabular-nums;padding:4px 12px;border-radius:8px;background:var(--c-281641,#281641)}
 .online-bar .ck.low{color:#ff737d}
-.online-status{text-align:center;margin:8px 0;color:#e8dcff;font-size:14px}
-.online-draw{margin:8px 0;padding:10px;border-radius:10px;background:#281641;text-align:center;font-size:13px}
+.online-status{text-align:center;margin:8px 0;color:var(--c-e8dcff,#e8dcff);font-size:14px}
+.online-draw{margin:8px 0;padding:10px;border-radius:10px;background:var(--c-281641,#281641);text-align:center;font-size:13px}
 .online-draw button{margin:6px 4px 0}
 .online-actions{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
 .gameover-box.loss .gameover-title{color:#ff737d}
@@ -4343,7 +4529,7 @@ body.online-lock{overflow:hidden}
     G = null;
 
     inner.innerHTML =
-      '<div class="online-top"><span>🌐 Play Online · Lichess</span>' +
+      '<div class="online-top"><span><i class="ti ti-world" aria-hidden="true"></i> Play Online · Lichess</span>' +
       '<button type="button" class="btn btn-outline" id="on-exit">✕ Exit</button></div>' +
       '<div class="online-card">' +
         '<h3 style="margin-bottom:6px">Find an opponent</h3>' +
@@ -4355,7 +4541,7 @@ body.online-lock{overflow:hidden}
         '<label class="online-check"><input type="checkbox" id="on-rated"' +
           (settings.rated ? " checked" : "") + ">" +
           "<span>Rated game (changes your real Lichess rating)</span></label>" +
-        '<button type="button" class="btn" id="on-find" style="width:100%">🔍 Find opponent</button>' +
+        '<button type="button" class="btn" id="on-find" style="width:100%"><i class="ti ti-search" aria-hidden="true"></i> Find opponent</button>' +
         '<p class="online-msg' + (isError ? " error" : "") + '" id="on-msg"></p>' +
       "</div>";
 
@@ -4383,9 +4569,9 @@ body.online-lock{overflow:hidden}
     const o = timeOptions[settings.index];
 
     inner.innerHTML =
-      '<div class="online-top"><span>🌐 Play Online · Lichess</span></div>' +
+      '<div class="online-top"><span><i class="ti ti-world" aria-hidden="true"></i> Play Online · Lichess</span></div>' +
       '<div class="online-card" style="text-align:center">' +
-        '<div style="font-size:42px">🔍</div>' +
+        '<div style="font-size:42px"><i class="ti ti-search" aria-hidden="true"></i></div>' +
         '<h3 style="margin:10px 0 4px">Looking for an opponent…</h3>' +
         '<p class="muted">' + o.label + " · " + (settings.rated ? "Rated" : "Casual") + "</p>" +
         '<p class="online-msg">Keep this screen open. The game starts automatically when someone accepts.</p>' +
@@ -4511,7 +4697,7 @@ body.online-lock{overflow:hidden}
     G = null;
     const t = lobby;
     inner.innerHTML =
-      '<div class="online-top"><span>🏆 ' + (t.kind === "swiss" ? "Swiss" : "Arena") + '</span></div>' +
+      '<div class="online-top"><span><i class="ti ti-trophy" aria-hidden="true"></i> ' + (t.kind === "swiss" ? "Swiss" : "Arena") + '</span></div>' +
       '<div class="online-card" style="text-align:center">' +
         '<h3 id="lb-name" style="margin-bottom:6px"></h3>' +
         '<p class="online-count" id="lb-time" style="font-size:20px"></p>' +
@@ -4826,7 +5012,7 @@ body.online-lock{overflow:hidden}
 
     const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
     const mine = G.chess.turn() === G.myColor;
-    el.textContent = (mine ? "⏱ Make your first move: " : "⏱ Opponent's first move: ") + left + "s" +
+    el.textContent = (mine ? "Make your first move: " : "Opponent's first move: ") + left + "s" +
       (mine && G.knockout ? " or you lose this game" : "");
 
     // knockout 1-minute rule: the waiting player's app reports it, then stops the game
@@ -4867,7 +5053,7 @@ body.online-lock{overflow:hidden}
       const b = document.createElement("button");
       b.type = "button";
       b.className = cls;
-      b.textContent = text;
+      b.innerHTML = text;
       b.onclick = fn;
       el.appendChild(b);
     };
@@ -4890,7 +5076,7 @@ body.online-lock{overflow:hidden}
 
     if (G.moves.length < 2 && (G.knockout || lobby)) return;
 
-    add(G.moves.length < 2 ? "✕ Abort" : "🏳 Resign", "btn btn-outline", () => {
+    add(G.moves.length < 2 ? "✕ Abort" : '<i class="ti ti-flag" aria-hidden="true"></i> Resign', "btn btn-outline", () => {
       if (G.moves.length < 2) {
         post("/api/board/game/" + G.id + "/abort").catch(() => {});
       } else if (confirm("Resign this game?")) {
@@ -5117,9 +5303,9 @@ body.online-lock{overflow:hidden}
 
     const box = document.createElement("div");
     box.style.cssText =
-      "padding:18px;border-radius:16px;background:#1b1232;" +
-      "border:1px solid #69318a;text-align:center;";
-    box.innerHTML = '<div style="margin-bottom:12px;color:#cbb5ff">Promote pawn to:</div>';
+      "padding:18px;border-radius:16px;background:var(--c-1b1232,#1b1232);" +
+      "border:1px solid var(--c-69318a,#69318a);text-align:center;";
+    box.innerHTML = '<div style="margin-bottom:12px;color:var(--c-cbb5ff,#cbb5ff)">Promote pawn to:</div>';
 
     const row = document.createElement("div");
     row.style.cssText = "display:flex;gap:10px;";
@@ -5129,7 +5315,7 @@ body.online-lock{overflow:hidden}
       choice.type = "button";
       choice.style.cssText =
         "width:60px;height:60px;font-size:38px;cursor:pointer;" +
-        "background:#2b1a58;border:1px solid #69318a;border-radius:10px;";
+        "background:var(--c-2b1a58,#2b1a58);border:1px solid var(--c-69318a,#69318a);border-radius:10px;";
 
       const span = document.createElement("span");
       span.className = "piece " + color;
@@ -5167,7 +5353,7 @@ body.online-lock{overflow:hidden}
     let info;
 
     if (s === "aborted" || s === "noStart") {
-      info = { icon: "⚪", cls: "draw", title: "Game aborted", reason: "No result" };
+      info = { icon: '<i class="ti ti-circle" aria-hidden="true"></i>', cls: "draw", title: "Game aborted", reason: "No result" };
     } else if (G.winner) {
       const reasons = {
         mate: "By checkmate",
@@ -5177,14 +5363,14 @@ body.online-lock{overflow:hidden}
         cheat: "Fair play decision"
       };
       info = {
-        icon: mine ? "🏆" : "💔",
+        icon: mine ? '<i class="ti ti-trophy" aria-hidden="true"></i>' : '<i class="ti ti-mood-sad" aria-hidden="true"></i>',
         cls: mine ? "win" : "loss",
         title: mine ? "You won!" : "You lost",
         reason: reasons[s] || "Game over"
       };
     } else {
       info = {
-        icon: "🤝", cls: "draw", title: "Draw",
+        icon: '<i class="ti ti-equal" aria-hidden="true"></i>', cls: "draw", title: "Draw",
         reason: s === "stalemate" ? "Stalemate" : "Draw"
       };
     }
@@ -5267,7 +5453,7 @@ body.online-lock{overflow:hidden}
   const button = document.createElement("button");
   button.type = "button";
   button.className = "btn online-btn";
-  button.textContent = "🌐 Play Online (Lichess)";
+  button.innerHTML = '<i class="ti ti-world" aria-hidden="true"></i> Play Online (Lichess)';
 
   const playMatch = panel.querySelector(".play-match-btn");
   (playMatch || controls).insertAdjacentElement("afterend", button);
@@ -5319,8 +5505,8 @@ main .home-shortcuts .home-shortcut .shortcut-icon{
   width:52px;
   height:52px;
   font-size:28px;
-  color:#f044ad;
-  background:#492467;
+  color:var(--c-f044ad,#f044ad);
+  background:var(--c-492467,#492467);
 }
 main .home-shortcuts small{display:block}
 .main-nav a span i{font-style:normal;font-size:17px}
@@ -5348,50 +5534,50 @@ main .home-shortcuts small{display:block}
 </script>
 <!-- ===== CHESSNET TEAM HUB START ===== -->
 <style>
-#zed-hub .hub-box,#zed-free .hub-box{background:#1b1232;border:1px solid #492467;border-radius:14px;padding:14px;margin-top:12px}
+#zed-hub .hub-box,#zed-free .hub-box{background:var(--c-1b1232,#1b1232);border:1px solid var(--c-492467,#492467);border-radius:14px;padding:14px;margin-top:12px}
 #zed-hub .hub-tabs,#zed-free .hub-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-#chessnet-groups #zed-hub button,#tournaments #zed-free button,#chessnet-groups #zed-hub .hub-btn,#tournaments #zed-free .hub-btn{background:linear-gradient(120deg,#f044ad,#922de2);color:#fff;border:1px solid #f044ad;border-radius:8px;padding:9px 12px;font-size:13px;font-weight:bold;text-decoration:none;cursor:pointer;display:inline-block}
-#chessnet-groups #zed-hub button.off,#tournaments #zed-free button.off{background:transparent;color:#cbb5ff}
+#chessnet-groups #zed-hub button,#tournaments #zed-free button,#chessnet-groups #zed-hub .hub-btn,#tournaments #zed-free .hub-btn{background:linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2));color:#fff;border:1px solid var(--c-f044ad,#f044ad);border-radius:8px;padding:9px 12px;font-size:13px;font-weight:bold;text-decoration:none;cursor:pointer;display:inline-block}
+#chessnet-groups #zed-hub button.off,#tournaments #zed-free button.off{background:transparent;color:var(--c-cbb5ff,#cbb5ff)}
 #chessnet-groups #zed-hub button.hub-open,#tournaments #zed-free button.hub-open{width:100%;padding:16px;font-size:16px;margin-top:15px}
-#zed-hub select,#zed-free select{width:100%;padding:12px;margin:6px 0;border-radius:7px;border:1px solid #69318a;background:#211136;color:#fff}
-#zed-hub label,#zed-free label{display:block;font-size:13px;color:#cbb5ff;margin-top:8px}
-#zed-hub .hub-row,#zed-free .hub-row{display:flex;align-items:center;gap:8px;background:#211136;border:1px solid #492467;border-radius:12px;padding:10px;margin-bottom:8px}
+#zed-hub select,#zed-free select{width:100%;padding:12px;margin:6px 0;border-radius:7px;border:1px solid var(--c-69318a,#69318a);background:var(--c-211136,#211136);color:#fff}
+#zed-hub label,#zed-free label{display:block;font-size:13px;color:var(--c-cbb5ff,#cbb5ff);margin-top:8px}
+#zed-hub .hub-row,#zed-free .hub-row{display:flex;align-items:center;gap:8px;background:var(--c-211136,#211136);border:1px solid var(--c-492467,#492467);border-radius:12px;padding:10px;margin-bottom:8px}
 #zed-hub .pos,#zed-free .pos{width:38px;text-align:center;flex-shrink:0;font-weight:bold}
 #zed-hub .move,#zed-free .move{font-size:12px;margin-top:3px;white-space:nowrap}
-#zed-hub .up,#zed-free .up{color:#55dfa0}#zed-hub .down,#zed-free .down{color:#ff737d}#zed-hub .same,#zed-free .same{color:#9e89c1}
+#zed-hub .up,#zed-free .up{color:#55dfa0}#zed-hub .down,#zed-free .down{color:#ff737d}#zed-hub .same,#zed-free .same{color:var(--c-9e89c1,#9e89c1)}
 #zed-hub .who,#zed-free .who{flex:1;min-width:0;overflow-wrap:anywhere}
-#zed-hub .who small,#zed-free .who small{display:block;color:#cbb5ff;margin-top:3px}
+#zed-hub .who small,#zed-free .who small{display:block;color:var(--c-cbb5ff,#cbb5ff);margin-top:3px}
 #zed-hub .acts,#zed-free .acts{display:flex;flex-direction:column;gap:5px}
 #zed-hub .acts>*,#zed-free .acts>*{text-align:center}
-#zed-hub .hub-msg,#zed-free .hub-msg{font-size:13px;color:#cbb5ff;margin:8px 0;line-height:1.5}
+#zed-hub .hub-msg,#zed-free .hub-msg{font-size:13px;color:var(--c-cbb5ff,#cbb5ff);margin:8px 0;line-height:1.5}
 .hub-pop{position:fixed;inset:0;z-index:3600;background:rgba(5,0,20,.85);display:flex;align-items:center;justify-content:center;padding:20px}
-.hub-pop>div{width:100%;max-width:340px;background:#1b1232;border:2px solid #922de2;border-radius:16px;padding:20px;text-align:center}
-.hub-pop select{width:100%;padding:12px;margin:8px 0;border-radius:7px;background:#211136;color:#fff;border:1px solid #69318a}
+.hub-pop>div{width:100%;max-width:340px;background:var(--c-1b1232,#1b1232);border:2px solid var(--c-922de2,#922de2);border-radius:16px;padding:20px;text-align:center}
+.hub-pop select{width:100%;padding:12px;margin:8px 0;border-radius:7px;background:var(--c-211136,#211136);color:#fff;border:1px solid var(--c-69318a,#69318a)}
 .hub-pop .btn{margin:6px 4px;display:inline-block;text-decoration:none}
-.section-title i{color:#f044ad;margin-right:6px}
-#zed-free input{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:7px;border:1px solid #69318a;background:#211136;color:#fff}
+.section-title i{color:var(--c-f044ad,#f044ad);margin-right:6px}
+#zed-free input{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:7px;border:1px solid var(--c-69318a,#69318a);background:var(--c-211136,#211136);color:#fff}
 .main-nav{justify-content:space-between}
 @media(max-width:420px){.main-nav{gap:10px!important}}
 #zed-hub .elo{font-size:12px;font-weight:bold;white-space:nowrap}
 .main-nav a[href="#rankings"],.home-shortcut[href="#rankings"]{display:none!important}
-#chessnet-groups button.zed-toggle{width:100%;margin-top:12px;background:transparent;border:1px solid #f044ad;color:#fff}
+#chessnet-groups button.zed-toggle{width:100%;margin-top:12px;background:transparent;border:1px solid var(--c-f044ad,#f044ad);color:#fff}
 #zed-hub .passed{display:block;margin-top:3px;font-size:12px}
 /* ELITE LEAGUE RANKINGS */
 @media(max-width:700px){#chessnet-groups{padding:14px 6px}#chessnet-groups #zed-hub .hub-box{padding:12px 6px}}
 #zed-hub .rk-title{font-size:18px;font-weight:bold;color:#fff;margin-top:8px}
-#chessnet-groups #zed-hub .rk-lines{display:flex;gap:0;border-bottom:1px solid #2b1f45;margin:8px 0 10px}
-#chessnet-groups #zed-hub .rk-lines button,#chessnet-groups #zed-hub .rk-lines button.off{flex:1;background:transparent;border:0;border-bottom:3px solid #f044ad;border-radius:0;color:#fff;padding:10px 0;font-size:12px;text-transform:uppercase}
-#chessnet-groups #zed-hub .rk-lines button.off{border-bottom-color:transparent;color:#9e8db8}
-#zed-hub .rk-sum{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;background:#161027;border:1px solid #2b1f45;border-radius:8px;padding:10px 2px;cursor:pointer}
+#chessnet-groups #zed-hub .rk-lines{display:flex;gap:0;border-bottom:1px solid var(--c-2b1f45,#2b1f45);margin:8px 0 10px}
+#chessnet-groups #zed-hub .rk-lines button,#chessnet-groups #zed-hub .rk-lines button.off{flex:1;background:transparent;border:0;border-bottom:3px solid var(--c-f044ad,#f044ad);border-radius:0;color:#fff;padding:10px 0;font-size:12px;text-transform:uppercase}
+#chessnet-groups #zed-hub .rk-lines button.off{border-bottom-color:transparent;color:var(--c-9e8db8,#9e8db8)}
+#zed-hub .rk-sum{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;background:var(--c-161027,#161027);border:1px solid var(--c-2b1f45,#2b1f45);border-radius:8px;padding:10px 2px;cursor:pointer}
 #zed-hub .rk-sum b{display:block;font-size:17px;color:#fff}
-#zed-hub .rk-sum small{font-size:10px;color:#9e8db8}
+#zed-hub .rk-sum small{font-size:10px;color:var(--c-9e8db8,#9e8db8)}
 #zed-hub .rk-sum b.up{color:#55dfa0}#zed-hub .rk-sum b.down{color:#ff737d}
 #zed-hub .rk-head,#zed-hub .rk-row{display:grid;grid-template-columns:36px minmax(0,1fr) 54px;column-gap:8px;align-items:center}
-#zed-hub .rk-head{font-size:10px;letter-spacing:1px;color:#9e89c1;margin:12px 0 4px;padding:0 6px 0 3px}
+#zed-hub .rk-head{font-size:10px;letter-spacing:1px;color:var(--c-9e89c1,#9e89c1);margin:12px 0 4px;padding:0 6px 0 3px}
 #zed-hub .rk-head span:first-child{text-align:center}#zed-hub .rk-head span:last-child{text-align:right}
-#zed-hub .rk-row{padding:9px 6px 9px 0;border-bottom:1px solid #2b1f45;border-left:3px solid transparent;cursor:pointer}
+#zed-hub .rk-row{padding:9px 6px 9px 0;border-bottom:1px solid var(--c-2b1f45,#2b1f45);border-left:3px solid transparent;cursor:pointer}
 #zed-hub .rk-row.t1{border-left-color:#e8c35a}#zed-hub .rk-row.t2{border-left-color:#c3cddd}#zed-hub .rk-row.t3{border-left-color:#c98d5c}
-#zed-hub .rk-row.mine{background:#2a1749}
+#zed-hub .rk-row.mine{background:var(--c-2a1749,#2a1749)}
 #zed-hub .rk-pos{text-align:center;line-height:1.2}
 #zed-hub .rk-pos b{display:block;font-size:15px;color:#fff}
 #zed-hub .rk-row.t1 .rk-pos b,#zed-hub .rk-row.t2 .rk-pos b,#zed-hub .rk-row.t3 .rk-pos b{font-size:20px}
@@ -5400,23 +5586,23 @@ main .home-shortcuts small{display:block}
 #zed-hub .rk-name>b{font-size:13px;overflow-wrap:anywhere}
 #zed-hub .rk-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3ee089;margin-left:5px}
 #zed-hub .rk-dot.play{background:#facc15}
-#zed-hub .rk-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:#9e8db8;margin-top:3px}
+#zed-hub .rk-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--c-9e8db8,#9e8db8);margin-top:3px}
 #zed-hub .rk-form{display:inline-flex;gap:2px}
-#zed-hub .rk-form i{display:block;width:8px;height:12px;border-radius:2px;background:#2f2548}
+#zed-hub .rk-form i{display:block;width:8px;height:12px;border-radius:2px;background:var(--c-2f2548,#2f2548)}
 #zed-hub .rk-form i.W{background:#3fbf83}#zed-hub .rk-form i.L{background:#e0606c}#zed-hub .rk-form i.D{background:#8478a0}
 #zed-hub .rk-story span,#zed-hub .rk-streak{display:block;font-size:10.5px;line-height:1.45;overflow-wrap:anywhere}
-#zed-hub .rk-streak{color:#f044ad;font-weight:bold}
+#zed-hub .rk-streak{color:var(--c-f044ad,#f044ad);font-weight:bold}
 #zed-hub .rk-streak:empty{display:none}
 #zed-hub .rk-rating{text-align:right;line-height:1.3}
 #zed-hub .rk-rating b{display:block;font-size:15px}
 #zed-hub .rk-rating small{font-size:11px}
-#zed-hub .rk-open{margin:0 0 4px;padding:9px 10px;background:#1f1536;border-radius:0 0 8px 8px;font-size:11px;color:#cbb5ff;line-height:1.5}
+#zed-hub .rk-open{margin:0 0 4px;padding:9px 10px;background:var(--c-1f1536,#1f1536);border-radius:0 0 8px 8px;font-size:11px;color:var(--c-cbb5ff,#cbb5ff);line-height:1.5}
 #zed-hub .rk-open .rk-acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 #chessnet-groups #zed-hub .rk-open .rk-acts>*{padding:7px 12px;font-size:12px}
-#zed-hub .rk-key{font-size:10px;color:#9e8db8;margin-top:6px}
+#zed-hub .rk-key{font-size:10px;color:var(--c-9e8db8,#9e8db8);margin-top:6px}
 #zed-hub .rk-tabs{display:flex;gap:6px;margin:8px 0}
 #chessnet-groups #zed-hub .rk-tabs button{flex:1;padding:7px 4px;font-size:12px}
-#zed-hub .rk-pager{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:#cbb5ff}
+#zed-hub .rk-pager{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:var(--c-cbb5ff,#cbb5ff)}
 #chessnet-groups #zed-hub .rk-pager button{padding:7px 13px;font-size:12px}
 #chessnet-groups #zed-hub .rk-pager button:disabled{opacity:.35}
 </style>
@@ -5579,7 +5765,7 @@ main .home-shortcuts small{display:block}
   function render() {
     showAccess();
     if (!isMember) { body.innerHTML = ""; return; }
-    const list = [["rankings", "Rankings"], ["tournaments", "Tournaments"], ["chat", "💬 Chat"]];
+    const list = [["rankings", "Rankings"], ["tournaments", "Tournaments"], ["chat", "Chat"]];
     if (role === "owner") list.push(["admins", "Admins"]);
     // Wait for the role before rejecting a remembered Admins tab
     if (!list.some(i => i[0] === tab) || tab === "chat") tab = "rankings";
@@ -5879,7 +6065,8 @@ main .home-shortcuts small{display:block}
 
         // Tapped player: details and buttons. Offline players only get View.
         const profile = API + "/@/" + encodeURIComponent(m.username);
-        let actions = '<a class="hub-btn" target="_blank" rel="noopener" href="' + profile + '">View</a>';
+        let actions = '<button type="button" data-card="' + safe(m.username) + '" data-cid="' + safe(m.id) + '">Profile</button>' +
+          '<a class="hub-btn" target="_blank" rel="noopener" href="' + profile + '">View</a>';
         if (s.playing) {
           const watch = s.playingId ? API + "/" + encodeURIComponent(s.playingId) : profile + "/tv";
           actions = '<a class="hub-btn" target="_blank" rel="noopener" href="' + watch + '">Watch</a>' + actions;
@@ -5921,6 +6108,9 @@ main .home-shortcuts small{display:block}
       row.onclick = toggle;
       row.onkeydown = e => { if (e.key === "Enter") toggle(); };
     });
+    body.querySelectorAll("[data-card]").forEach(b => {
+      b.onclick = e => { e.stopPropagation(); openCard(b.dataset.card, statuses[b.dataset.cid]); };
+    });
     body.querySelectorAll("[data-challenge]").forEach(b => {
       b.onclick = () => challenge(b.dataset.challenge);
     });
@@ -5940,6 +6130,99 @@ main .home-shortcuts small{display:block}
   }, 30000);
 
   // ---------- CHALLENGE ----------
+  // ---------- PLAYER PROFILE CARD ----------
+  function ago(ms) {
+    const m = Math.max(1, Math.round((Date.now() - ms) / 60000));
+    if (m < 60) return m + " min ago";
+    if (m < 1440) return Math.round(m / 60) + " h ago";
+    return Math.round(m / 1440) + " days ago";
+  }
+  async function openCard(username, status) {
+    document.getElementById("pc-over")?.remove();
+    const over = document.createElement("div");
+    over.id = "pc-over";
+    over.className = "pc-over";
+    over.innerHTML = '<div class="pc-card"><button type="button" class="pc-x" aria-label="Close">\u2715</button>' +
+      '<div class="pc-body"><p class="pc-load">Loading player...</p></div></div>';
+    document.body.appendChild(over);
+    over.onclick = e => { if (e.target === over || e.target.closest(".pc-x")) over.remove(); };
+    const box = over.querySelector(".pc-body");
+    const enc = encodeURIComponent(username);
+    let user = null, history = [];
+    try {
+      const res = await fetch(API + "/api/user/" + enc);
+      if (res.ok) user = await res.json();
+      const hr = await fetch(API + "/api/user/" + enc + "/rating-history");
+      if (hr.ok) history = await hr.json();
+    } catch (e) {}
+    if (!user) { box.innerHTML = '<p class="pc-load">Could not load this player right now.</p>'; return; }
+
+    const me = user.id === myLichess;
+    const playing = !!(status && status.playing) || !!user.playing;
+    const online = playing || !!(status && status.online) || !!user.online;
+    const state = playing ? '<i class="rk-dot play"></i> Playing now' : online ? '<i class="rk-dot"></i> Online now'
+      : "Last seen " + (user.seenAt ? ago(user.seenAt) : "a while ago");
+    const initials = String(user.username).slice(0, 2).toUpperCase();
+
+    const perfs = ["rapid", "blitz", "bullet", "classical"].filter(k => user.perfs && user.perfs[k] && user.perfs[k].games > 0);
+    const ratings = perfs.map(k => '<div class="pc-stat"><b>' + Number(user.perfs[k].rating) + (user.perfs[k].prov ? "?" : "") + "</b><small>" +
+      k[0].toUpperCase() + k.slice(1) + "</small></div>").join("") || '<p class="pc-load">No rated games yet.</p>';
+
+    const c = user.count || {};
+    const all = Number(c.rated || c.all || 0), win = Number(c.win || 0), loss = Number(c.loss || 0), draw = Number(c.draw || 0);
+    const rate = (win + loss + draw) ? Math.round(win / (win + loss + draw) * 100) : 0;
+
+    // rating graph for the type they play most recently, last 90 days
+    let graph = "";
+    const rows = Array.isArray(history) ? history.filter(h => h.points && h.points.length) : [];
+    if (rows.length) {
+      const pick = rows.reduce((a, h) => {
+        const t = p => new Date(p[0], p[1], p[2]).getTime();
+        return t(h.points[h.points.length - 1]) > t(a.points[a.points.length - 1]) ? h : a;
+      });
+      const from = Date.now() - 90 * 864e5;
+      let pts = pick.points.map(p => ({ t: new Date(p[0], p[1], p[2]).getTime(), r: p[3] }));
+      const inRange = pts.filter(p => p.t >= from);
+      pts = inRange.length >= 2 ? inRange : pts.slice(-12);
+      if (pts.length >= 2) {
+        const lo = Math.min(...pts.map(p => p.r)), hi = Math.max(...pts.map(p => p.r)), span = Math.max(1, hi - lo);
+        const t0 = pts[0].t, t1 = pts[pts.length - 1].t || t0 + 1;
+        const xy = pts.map(p => [4 + (p.t - t0) / Math.max(1, t1 - t0) * 292, 52 - (p.r - lo) / span * 44]);
+        const change = pts[pts.length - 1].r - pts[0].r;
+        graph = '<div class="pc-graph"><div class="pc-gh"><span>' + safe(pick.name) + " rating</span><b class=\"" + (change >= 0 ? "up" : "down") + '">' +
+          (change >= 0 ? "+" : "") + change + '</b></div><svg viewBox="0 0 300 58" preserveAspectRatio="none">' +
+          '<polyline fill="none" stroke="var(--c-f044ad,#f044ad)" stroke-width="2.4" stroke-linejoin="round" points="' +
+          xy.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ") + '"/></svg></div>';
+      }
+    }
+
+    let acts = "";
+    if (!me) {
+      if (playing) {
+        const watch = status && status.playingId ? API + "/" + encodeURIComponent(status.playingId) : API + "/@/" + enc + "/tv";
+        acts += '<a class="btn" target="_blank" rel="noopener" href="' + watch + '">Watch game</a>';
+      } else if (online) {
+        acts += '<button type="button" class="btn" data-pc-ch>Challenge</button>';
+      } else {
+        acts += '<button type="button" class="btn" disabled style="opacity:.45">Challenge (offline)</button>';
+      }
+      acts += '<a class="btn btn-outline" target="_blank" rel="noopener" href="' + API + "/inbox/" + enc + '">Message</a>';
+    }
+    acts += '<a class="btn btn-outline" target="_blank" rel="noopener" href="' + API + "/@/" + enc + '">View on Lichess</a>';
+
+    box.innerHTML = '<div class="pc-top"><div class="pc-av">' + safe(initials) + '</div><div><div class="pc-name">' +
+      (user.title ? '<span class="pc-title">' + safe(user.title) + "</span> " : "") + safe(user.username) + (me ? " (you)" : "") +
+      '</div><div class="pc-state">' + state + "</div></div></div>" +
+      '<div class="pc-grid">' + ratings + "</div>" +
+      '<div class="pc-grid pc-rec"><div class="pc-stat"><b>' + all + "</b><small>Games</small></div>" +
+      '<div class="pc-stat"><b class="up">' + win + '</b><small>Wins</small></div>' +
+      '<div class="pc-stat"><b class="down">' + loss + '</b><small>Losses</small></div>' +
+      '<div class="pc-stat"><b>' + rate + "%</b><small>Win rate</small></div></div>" +
+      graph + '<div class="pc-acts">' + acts + "</div>";
+    const ch = box.querySelector("[data-pc-ch]");
+    if (ch) ch.onclick = () => challenge(user.username);
+  }
+
   function challenge(name) {
     const pop = document.createElement("div");
     pop.className = "hub-pop";
@@ -6242,7 +6525,7 @@ main .home-shortcuts small{display:block}
 <!-- ===== CHESSNET TEAM HUB END ===== -->
 <!-- CHESSNET PROFILE ICONS -->
 <style>
-#player-profile h3 .zed-ic{color:#f044ad;margin-right:8px;font-size:1.2em;vertical-align:-2px}
+#player-profile h3 .zed-ic{color:var(--c-f044ad,#f044ad);margin-right:8px;font-size:1.2em;vertical-align:-2px}
 </style>
 <script>
 (function () {
@@ -6302,9 +6585,9 @@ main .home-shortcuts small{display:block}
 [data-board="copper"] #chess-board{--sq-light:#f2d3b3;--sq-dark:#a65f32;--sq-last:rgba(255,235,59,.5);--sq-selected:rgba(20,110,200,.5);--sq-dot:rgba(20,20,20,.35);--sq-dot-glow:none;background:#a65f32;border-color:#a65f32;box-shadow:none}
 [data-board="forest"] #chess-board{--sq-light:#cfd8b8;--sq-dark:#4f6b3a;--sq-last:rgba(255,235,59,.5);--sq-selected:rgba(20,110,200,.5);--sq-dot:rgba(20,20,20,.35);--sq-dot-glow:none;background:#4f6b3a;border-color:#4f6b3a;box-shadow:none}
 [data-pieces="neon"] .piece.w{color:#d9ffff;-webkit-text-stroke:1px #007c8a;text-shadow:0 0 8px #3ff}
-[data-pieces="neon"] .piece.b{color:#33001f;-webkit-text-stroke:1px #ff4fc3;text-shadow:0 0 8px #f3a}
+[data-pieces="neon"] .piece.b{color:var(--c-33001f,#33001f);-webkit-text-stroke:1px #ff4fc3;text-shadow:0 0 8px #f3a}
 [data-pieces="royal"] .piece.w{color:#ffffff;-webkit-text-stroke:1px #6a22b5;text-shadow:none}
-[data-pieces="royal"] .piece.b{color:#3b0a70;-webkit-text-stroke:1px #e2c7ff;text-shadow:none}
+[data-pieces="royal"] .piece.b{color:var(--c-3b0a70,#3b0a70);-webkit-text-stroke:1px #e2c7ff;text-shadow:none}
 [data-pieces="fire"] .piece.w{color:#e8fbff;-webkit-text-stroke:1px #14628f;text-shadow:0 0 6px #6df}
 [data-pieces="fire"] .piece.b{color:#7a1500;-webkit-text-stroke:1px #ffb14a;text-shadow:0 0 7px #f60}
 [data-pieces="emerald"] .piece.w{color:#eafff2;-webkit-text-stroke:1px #126b45;text-shadow:none}
@@ -6383,10 +6666,10 @@ main .home-shortcuts small{display:block}
 </script>
 <!-- CHESSNET LICHESS PIECE SETS + BLITZ AND BULLET -->
 <style>
-.piece-credit{font-size:11px;line-height:1.6;color:#cbb5ff;margin-top:10px}
-.piece-credit a{color:#f044ad}
+.piece-credit{font-size:11px;line-height:1.6;color:var(--c-cbb5ff,#cbb5ff);margin-top:10px}
+.piece-credit a{color:var(--c-f044ad,#f044ad)}
 .fast-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
-.fast-grid a{padding:12px 4px;text-align:center;text-decoration:none;color:#fff;background:#211136;border:2px solid #492467;border-radius:12px;font-weight:bold}
+.fast-grid a{padding:12px 4px;text-align:center;text-decoration:none;color:#fff;background:var(--c-211136,#211136);border:2px solid var(--c-492467,#492467);border-radius:12px;font-weight:bold}
 </style>
 <script>
 (function () {
@@ -6488,10 +6771,10 @@ if ("serviceWorker" in navigator) {
 </script>
   <style>
 .share-pop{position:fixed;inset:0;z-index:4000;background:rgba(5,0,20,.85);display:flex;align-items:center;justify-content:center;padding:20px}
-.share-pop>div{width:100%;max-width:340px;background:#1b1232;border:2px solid #922de2;border-radius:16px;padding:20px;text-align:center}
+.share-pop>div{width:100%;max-width:340px;background:var(--c-1b1232,#1b1232);border:2px solid var(--c-922de2,#922de2);border-radius:16px;padding:20px;text-align:center}
 .share-pop .btn{display:block;width:100%;margin:10px 0 0;text-decoration:none;text-align:center}
-.share-pop p{font-size:13px;color:#cbb5ff;line-height:1.5;margin-top:12px;overflow-wrap:anywhere}
-.home-account-actions button.share-home{background:transparent;color:#f044ad;font-size:13px;padding:10px 13px;border:1px solid #492467;border-radius:8px;cursor:pointer}
+.share-pop p{font-size:13px;color:var(--c-cbb5ff,#cbb5ff);line-height:1.5;margin-top:12px;overflow-wrap:anywhere}
+.home-account-actions button.share-home{background:transparent;color:var(--c-f044ad,#f044ad);font-size:13px;padding:10px 13px;border:1px solid var(--c-492467,#492467);border-radius:8px;cursor:pointer}
 </style>
 
 <script>
@@ -6591,24 +6874,24 @@ if ("serviceWorker" in navigator) {
 #account-section,#user-dashboard{display:none!important}
 .gate{position:fixed;inset:0;z-index:3800;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(5,0,20,.92);overflow-y:auto}
 .gate.open{display:flex}
-.gate-card{width:100%;max-width:400px;margin:auto;padding:22px 18px;border-radius:18px;background:linear-gradient(160deg,#1b1232,#2a1450);border:2px solid #922de2;box-shadow:0 0 30px rgba(146,45,226,.5);text-align:center}
+.gate-card{width:100%;max-width:400px;margin:auto;padding:22px 18px;border-radius:18px;background:linear-gradient(160deg,var(--c-1b1232,#1b1232),var(--c-2a1450,#2a1450));border:2px solid var(--c-922de2,#922de2);box-shadow:0 0 30px rgba(var(--purple-rgb,146,45,226),.5);text-align:center}
 .gate-card h2{margin:6px 0 4px;font-size:22px}
-.gate-sub{color:#cbb5ff;font-size:13px;line-height:1.5;margin-bottom:14px}
+.gate-sub{color:var(--c-cbb5ff,#cbb5ff);font-size:13px;line-height:1.5;margin-bottom:14px}
 .gate-steps{display:flex;gap:6px;justify-content:center;margin:10px 0 12px}
-.gate-steps span{width:34px;height:5px;border-radius:3px;background:#492467}
-.gate-steps span.on{background:#f044ad}
+.gate-steps span{width:34px;height:5px;border-radius:3px;background:var(--c-492467,#492467)}
+.gate-steps span.on{background:var(--c-f044ad,#f044ad)}
 .gate-tabs{display:flex;gap:8px;margin-bottom:12px}
-.gate-tabs button{flex:1;padding:11px;border-radius:10px;border:1px solid #69318a;background:#211136;color:#cbb5ff;font-weight:bold;cursor:pointer}
-.gate-tabs button.on{background:linear-gradient(120deg,#f044ad,#922de2);color:#fff;border-color:#f044ad}
-.gate-card input[type=text],.gate-card input[type=email],.gate-card input[type=password]{width:100%;padding:13px;margin:6px 0;border-radius:9px;border:1px solid #69318a;background:#211136;color:#fff;font-size:16px}
-.gate-show{display:flex;align-items:center;gap:8px;font-size:13px;color:#cbb5ff;margin:6px 0 10px;text-align:left}
-.gate-show input{width:18px;height:18px;accent-color:#f044ad}
-.gate-go{width:100%;padding:14px;border:0;border-radius:10px;font-size:16px;font-weight:bold;color:#fff;cursor:pointer;background:linear-gradient(120deg,#f044ad,#922de2)}
+.gate-tabs button{flex:1;padding:11px;border-radius:10px;border:1px solid var(--c-69318a,#69318a);background:var(--c-211136,#211136);color:var(--c-cbb5ff,#cbb5ff);font-weight:bold;cursor:pointer}
+.gate-tabs button.on{background:linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2));color:#fff;border-color:var(--c-f044ad,#f044ad)}
+.gate-card input[type=text],.gate-card input[type=email],.gate-card input[type=password]{width:100%;padding:13px;margin:6px 0;border-radius:9px;border:1px solid var(--c-69318a,#69318a);background:var(--c-211136,#211136);color:#fff;font-size:16px}
+.gate-show{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--c-cbb5ff,#cbb5ff);margin:6px 0 10px;text-align:left}
+.gate-show input{width:18px;height:18px;accent-color:var(--c-f044ad,#f044ad)}
+.gate-go{width:100%;padding:14px;border:0;border-radius:10px;font-size:16px;font-weight:bold;color:#fff;cursor:pointer;background:linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2))}
 .gate-go:disabled{opacity:.6}
 .gate-msg{min-height:20px;margin-top:10px;font-size:13px;line-height:1.5;color:#ff9aa5}
 .gate-msg.ok{color:#55dfa0}
-.gate-link{display:block;width:100%;margin-top:12px;color:#cbb5ff;font-size:13px;background:none;border:0;cursor:pointer;text-decoration:underline}
-.gate-alt{display:block;margin-top:10px;color:#f044ad;font-size:13px;text-decoration:none}
+.gate-link{display:block;width:100%;margin-top:12px;color:var(--c-cbb5ff,#cbb5ff);font-size:13px;background:none;border:0;cursor:pointer;text-decoration:underline}
+.gate-alt{display:block;margin-top:10px;color:var(--c-f044ad,#f044ad);font-size:13px;text-decoration:none}
 </style>
 
 <script>
@@ -6811,7 +7094,7 @@ if ("serviceWorker" in navigator) {
     step = 2;
 
     card.innerHTML =
-      '<div style="font-size:40px">🔗</div>' +
+      '<div style="font-size:40px"><i class="ti ti-link" aria-hidden="true"></i></div>' +
       stepsBar(2) +
       "<h2>" + (reconnect ? "Reconnect Lichess" : "Connect Lichess") + "</h2>" +
       '<p class="gate-sub">Step 2 of 2 · ' +
@@ -6908,12 +7191,12 @@ if ("serviceWorker" in navigator) {
       </script>
   <style>
 .install-pop{position:fixed;inset:0;z-index:4000;background:rgba(5,0,20,.85);display:flex;align-items:center;justify-content:center;padding:20px}
-.install-pop>div{width:100%;max-width:340px;background:#1b1232;border:2px solid #922de2;border-radius:16px;padding:20px;text-align:left}
+.install-pop>div{width:100%;max-width:340px;background:var(--c-1b1232,#1b1232);border:2px solid var(--c-922de2,#922de2);border-radius:16px;padding:20px;text-align:left}
 .install-pop h3{text-align:center;margin-bottom:6px}
-.install-pop ol{margin:12px 0 0 20px;font-size:14px;line-height:1.8;color:#e8dcff}
-.install-pop .note{margin-top:12px;font-size:12px;line-height:1.5;color:#cbb5ff}
+.install-pop ol{margin:12px 0 0 20px;font-size:14px;line-height:1.8;color:var(--c-e8dcff,#e8dcff)}
+.install-pop .note{margin-top:12px;font-size:12px;line-height:1.5;color:var(--c-cbb5ff,#cbb5ff)}
 .install-pop .btn{display:block;width:100%;margin-top:14px;text-align:center}
-.home-account-actions button.install-home{background:linear-gradient(120deg,#f044ad,#922de2);color:#fff;font-size:13px;font-weight:bold;padding:10px 13px;border:0;border-radius:8px;cursor:pointer}
+.home-account-actions button.install-home{background:linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2));color:#fff;font-size:13px;font-weight:bold;padding:10px 13px;border:0;border-radius:8px;cursor:pointer}
 </style>
 
 <script>
@@ -7032,11 +7315,11 @@ if ("serviceWorker" in navigator) {
 })();
 </script>
   <style>
-#resume-card{margin:0 0 12px;padding:12px;border-radius:12px;background:#281641;border:1px solid #f044ad;font-size:13px;line-height:1.5;color:#e8dcff}
+#resume-card{margin:0 0 12px;padding:12px;border-radius:12px;background:var(--c-281641,#281641);border:1px solid var(--c-f044ad,#f044ad);font-size:13px;line-height:1.5;color:var(--c-e8dcff,#e8dcff)}
 #resume-card .rs-row{display:flex;gap:8px;margin-top:10px}
 #resume-card .rs-row button{flex:1}
 .game-mode > #resume-card{display:none}
-#pull-pill{position:fixed;top:8px;left:50%;z-index:5000;transform:translate(-50%,-70px);padding:8px 16px;border-radius:20px;background:#1b1232;border:1px solid #f044ad;color:#fff;font-size:13px;opacity:0;pointer-events:none;transition:transform .15s,opacity .15s}
+#pull-pill{position:fixed;top:8px;left:50%;z-index:5000;transform:translate(-50%,-70px);padding:8px 16px;border-radius:20px;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-f044ad,#f044ad);color:#fff;font-size:13px;opacity:0;pointer-events:none;transition:transform .15s,opacity .15s}
 @media (display-mode: standalone){html,body{overscroll-behavior-y:contain}}
 </style>
 
@@ -7230,18 +7513,18 @@ if ("serviceWorker" in navigator) {
 body.on-home #home-extra{display:block}
 #home-ratings,#home-top5{display:none;margin-top:12px}
 #home-ratings .hr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-top:10px}
-#home-ratings .hr-grid b{display:block;font-size:26px;color:#f044ad}
-#home-ratings .hr-grid span{font-size:12px;color:#cbb5ff}
-#home-top5 .t5-row{display:grid;grid-template-columns:56px minmax(0,1fr) 150px 80px 80px;gap:8px;align-items:center;padding:12px 8px;border-top:1px solid #2e1d4d;font-size:14px}
-#home-top5 .t5-head{font-size:11px;color:#9e89c1;border-top:0;padding:10px 8px 4px}
+#home-ratings .hr-grid b{display:block;font-size:26px;color:var(--c-f044ad,#f044ad)}
+#home-ratings .hr-grid span{font-size:12px;color:var(--c-cbb5ff,#cbb5ff)}
+#home-top5 .t5-row{display:grid;grid-template-columns:56px minmax(0,1fr) 150px 80px 80px;gap:8px;align-items:center;padding:12px 8px;border-top:1px solid var(--c-2e1d4d,#2e1d4d);font-size:14px}
+#home-top5 .t5-head{font-size:11px;color:var(--c-9e89c1,#9e89c1);border-top:0;padding:10px 8px 4px}
 #home-top5 .t5-row small{display:block;font-size:11px;margin-top:2px}
 #home-top5 .r1 b:first-child{color:#ffd34d}
 #home-top5 .r2 b:first-child{color:#dfe6f2}
 #home-top5 .r3 b:first-child{color:#e09a5c}
 #home-top5 .up{color:#55dfa0}
 #home-top5 .down{color:#ff737d}
-#home-top5 .same{color:#9e89c1}
-#home-top5 .t5-more{display:inline-block;margin-top:10px;color:#f044ad;font-size:13px;text-decoration:none}
+#home-top5 .same{color:var(--c-9e89c1,#9e89c1)}
+#home-top5 .t5-more{display:inline-block;margin-top:10px;color:var(--c-f044ad,#f044ad);font-size:13px;text-decoration:none}
 
 /* Home cards: icon on top, text on the left */
 main .home-shortcuts .home-shortcut{flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;gap:10px;min-height:0;padding:14px}
@@ -7283,28 +7566,28 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
   header .profile{padding:8px 12px;font-size:18px;line-height:1}
   header .gear-label{display:none}
   header .profile-dropdown{top:46px}
-  header .main-nav{position:fixed;left:0;right:0;bottom:0;z-index:1200;order:0;width:100%;overflow:visible;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:#130b27;border-top:1px solid #43205f;display:flex;justify-content:space-around;align-items:stretch}
-  header .main-nav a{flex:1;min-width:0;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:4px 2px;font-size:11px;color:#a994cc}
+  header .main-nav{position:fixed;left:0;right:0;bottom:0;z-index:1200;order:0;width:100%;overflow:visible;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));background:var(--c-130b27,#130b27);border-top:1px solid var(--c-43205f,#43205f);display:flex;justify-content:space-around;align-items:stretch}
+  header .main-nav a{flex:1;min-width:0;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:4px 2px;font-size:11px;color:var(--c-a994cc,#a994cc)}
   header .main-nav a span{font-size:22px;color:inherit;line-height:1}
   header .main-nav a span i{font-size:22px}
-  header .main-nav a.active{color:#f044ad}
+  header .main-nav a.active{color:var(--c-f044ad,#f044ad)}
   main{padding:14px 4%}
   #home-ratings.ready{display:block}
 }
 
 /* ---------- PC ---------- */
 @media (min-width:900px){
-  header{position:fixed;left:0;top:0;bottom:0;width:240px;z-index:1100;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:18px;padding:22px 14px;border-bottom:0;border-right:1px solid #43205f}
+  header{position:fixed;left:0;top:0;bottom:0;width:240px;z-index:1100;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:18px;padding:22px 14px;border-bottom:0;border-right:1px solid var(--c-43205f,#43205f)}
   header .logo{padding:0 8px;font-size:26px}
   header .main-nav{flex-direction:column;align-items:stretch;gap:6px;width:100%;overflow:visible;padding:0}
-  header .main-nav a{padding:13px 14px;border-radius:12px;font-size:15px;gap:12px;color:#cbb5ff}
+  header .main-nav a{padding:13px 14px;border-radius:12px;font-size:15px;gap:12px;color:var(--c-cbb5ff,#cbb5ff)}
   header .main-nav a span{font-size:20px}
   header .main-nav a span i{font-size:20px}
-  header .main-nav a:hover{background:#211136}
-  header .main-nav a.active{background:linear-gradient(120deg,#f044ad,#922de2);color:#fff}
+  header .main-nav a:hover{background:var(--c-211136,#211136)}
+  header .main-nav a.active{background:linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2));color:#fff}
   header .main-nav a.active span{color:#fff}
   header .profile-menu{margin-top:auto}
-  header .profile{width:100%;text-align:left;padding:12px 14px;border-radius:12px;background:#211136;border:1px solid #492467;font-size:15px}
+  header .profile{width:100%;text-align:left;padding:12px 14px;border-radius:12px;background:var(--c-211136,#211136);border:1px solid var(--c-492467,#492467);font-size:15px}
   header .profile-dropdown{top:auto;bottom:54px;left:0;right:auto;width:100%}
   main{margin:0 0 0 240px;max-width:1280px;padding:28px 40px}
   footer{margin-left:240px}
@@ -7589,13 +7872,13 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
 .online-count{text-align:center;color:#ffd34d;font-weight:bold;font-size:14px;min-height:18px;margin:2px 0}
 </style>
 <style>
-.th-panel:not(:empty){margin:6px 0;border-top:1px solid #492467;padding-top:8px;font-size:13px}
+.th-panel:not(:empty){margin:6px 0;border-top:1px solid var(--c-492467,#492467);padding-top:8px;font-size:13px}
 .th-panel table{width:100%;border-collapse:collapse;margin:6px 0}
-.th-panel th{font-size:10px;color:#9e89c1;text-align:left;padding:4px}
-.th-panel td{padding:6px 4px;border-top:1px solid #34224f;overflow-wrap:anywhere}
-.th-panel .th-game{display:flex;justify-content:space-between;gap:6px;border-top:1px solid #34224f;padding:7px 2px;color:#fff;text-decoration:none}
+.th-panel th{font-size:10px;color:var(--c-9e89c1,#9e89c1);text-align:left;padding:4px}
+.th-panel td{padding:6px 4px;border-top:1px solid var(--c-34224f,#34224f);overflow-wrap:anywhere}
+.th-panel .th-game{display:flex;justify-content:space-between;gap:6px;border-top:1px solid var(--c-34224f,#34224f);padding:7px 2px;color:#fff;text-decoration:none}
 .th-panel .th-game b{white-space:nowrap}
-.th-panel input{width:100%;box-sizing:border-box;padding:9px;border-radius:7px;border:1px solid #69318a;background:#211136;color:#fff}
+.th-panel input{width:100%;box-sizing:border-box;padding:9px;border-radius:7px;border:1px solid var(--c-69318a,#69318a);background:var(--c-211136,#211136);color:#fff}
 </style>
 <script>
 // CHESSNET ARENA & SWISS: join and play, standings, game history
@@ -7699,36 +7982,36 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
 <style>
 .ko{margin-top:6px;font-size:13px;color:#f4f0fb}
 .ko h3{margin:14px 0 6px}
-.ko .ko-note{font-size:12px;color:#cbb5ff;line-height:1.5;margin:8px 0}
-.ko button.ko-b,.ko a.ko-b{background:#f044ad!important;color:#fff!important;border:1px solid #f044ad!important;border-radius:7px;padding:9px 12px!important;font-size:12px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.ko .ko-note{font-size:12px;color:var(--c-cbb5ff,#cbb5ff);line-height:1.5;margin:8px 0}
+.ko button.ko-b,.ko a.ko-b{background:var(--c-f044ad,#f044ad)!important;color:#fff!important;border:1px solid var(--c-f044ad,#f044ad)!important;border-radius:7px;padding:9px 12px!important;font-size:12px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
 .ko button.ko-b.ko-o,.ko a.ko-b.ko-o{background:transparent!important;border-color:#5a3d85!important}
 .ko button.ko-b:disabled{opacity:.5}
 .ko .ko-wide{width:100%;margin-top:8px}
-.ko label{display:block;font-size:12px;color:#cbb5ff;margin-top:9px}
-.ko input,.ko select,.ko textarea{width:100%;box-sizing:border-box;padding:10px;margin:4px 0;border-radius:7px;border:1px solid #4a3470;background:#161027;color:#fff;font-size:13px}
-.ko .ko-pick{max-height:190px;overflow-y:auto;border:1px solid #2b1f45;border-radius:7px;margin-top:4px}
-.ko .ko-pick label.ko-row{display:flex!important;flex-direction:row!important;gap:9px;align-items:center;margin:0!important;padding:9px!important;border-bottom:1px solid #241a3b;color:#fff}
-.ko .ko-pick label.ko-row input{width:18px!important;height:18px!important;min-height:0!important;flex:0 0 18px;margin:0!important;padding:0!important;accent-color:#f044ad}
-.ko .ko-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#161027;border:1px solid #2b1f45;border-radius:8px;padding:10px;margin-bottom:6px}
-.ko .ko-item small,.ko .ko-sub{display:block;color:#9e8db8;font-size:11px;margin-top:3px}
+.ko label{display:block;font-size:12px;color:var(--c-cbb5ff,#cbb5ff);margin-top:9px}
+.ko input,.ko select,.ko textarea{width:100%;box-sizing:border-box;padding:10px;margin:4px 0;border-radius:7px;border:1px solid var(--c-4a3470,#4a3470);background:var(--c-161027,#161027);color:#fff;font-size:13px}
+.ko .ko-pick{max-height:190px;overflow-y:auto;border:1px solid var(--c-2b1f45,#2b1f45);border-radius:7px;margin-top:4px}
+.ko .ko-pick label.ko-row{display:flex!important;flex-direction:row!important;gap:9px;align-items:center;margin:0!important;padding:9px!important;border-bottom:1px solid var(--c-241a3b,#241a3b);color:#fff}
+.ko .ko-pick label.ko-row input{width:18px!important;height:18px!important;min-height:0!important;flex:0 0 18px;margin:0!important;padding:0!important;accent-color:var(--c-f044ad,#f044ad)}
+.ko .ko-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--c-161027,#161027);border:1px solid var(--c-2b1f45,#2b1f45);border-radius:8px;padding:10px;margin-bottom:6px}
+.ko .ko-item small,.ko .ko-sub{display:block;color:var(--c-9e8db8,#9e8db8);font-size:11px;margin-top:3px}
 .ko .ko-scroll{overflow-x:auto;padding-bottom:8px;margin-top:8px}
 .ko .ko-cols{display:flex;gap:10px;align-items:stretch}
 .ko .ko-col{flex:1 0 138px;display:flex;flex-direction:column}
-.ko .ko-round{text-align:center;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#a994cc;margin-bottom:4px}
+.ko .ko-round{text-align:center;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--c-a994cc,#a994cc);margin-bottom:4px}
 .ko .ko-matches{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:8px}
-.ko .ko-match{background:#161027;border:1px solid #34264f;border-radius:7px;overflow:hidden;cursor:pointer;font-size:11px}
-.ko .ko-match.sel{border-color:#f044ad}
+.ko .ko-match{background:var(--c-161027,#161027);border:1px solid var(--c-34264f,#34264f);border-radius:7px;overflow:hidden;cursor:pointer;font-size:11px}
+.ko .ko-match.sel{border-color:var(--c-f044ad,#f044ad)}
 .ko .ko-side{display:flex;justify-content:space-between;gap:5px;padding:7px 7px;border-left:3px solid transparent}
-.ko .ko-side+.ko-side{border-top:1px solid #241a3b}
+.ko .ko-side+.ko-side{border-top:1px solid var(--c-241a3b,#241a3b)}
 .ko .ko-side span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ko .ko-side.won{background:#2d1c4d;border-left-color:#f044ad;font-weight:bold}
+.ko .ko-side.won{background:var(--c-2d1c4d,#2d1c4d);border-left-color:var(--c-f044ad,#f044ad);font-weight:bold}
 .ko .ko-side.lost{color:#8d7ca8}
 .ko .ko-live{font-size:10px;font-weight:bold;color:#ff737d;text-align:center;padding:2px}
-.ko .ko-champ{margin-top:10px;text-align:center;border:1px solid #e8c35a;border-radius:8px;padding:12px;background:#161027}
+.ko .ko-champ{margin-top:10px;text-align:center;border:1px solid #e8c35a;border-radius:8px;padding:12px;background:var(--c-161027,#161027)}
 .ko .ko-champ b{display:block;font-size:17px;margin-top:3px}
-.ko .ko-detail{background:#161027;border:1px solid #34264f;border-radius:8px;padding:11px;margin-top:10px;line-height:1.6}
+.ko .ko-detail{background:var(--c-161027,#161027);border:1px solid var(--c-34264f,#34264f);border-radius:8px;padding:11px;margin-top:10px;line-height:1.6}
 .ko .ko-acts{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
-.ko a.ko-link{color:#f044ad}
+.ko a.ko-link{color:var(--c-f044ad,#f044ad)}
 </style>
 
 <script>
@@ -7956,7 +8239,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     const pop = document.createElement("div");
     pop.className = "ko";
     pop.style.cssText = "position:fixed;inset:0;z-index:2400;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,0,20,.9);overflow-y:auto;margin:0";
-    pop.innerHTML = '<div style="width:100%;max-width:340px;background:#1b1232;border:1px solid #922de2;border-radius:12px;padding:16px;text-align:center">' +
+    pop.innerHTML = '<div style="width:100%;max-width:340px;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-922de2,#922de2);border-radius:12px;padding:16px;text-align:center">' +
       "<h3 style='margin-top:0'>Game " + (match.games.length + 1) + " vs " + safe(opp) + "</h3>" +
       '<p class="ko-note">' + timeName(k) + " · " + (k.rated ? "Rated" : "Casual") + " · you play " + myColor +
       ". Only <b>one</b> of you sends the challenge. The other keeps this window open and taps Accept.</p>" +
@@ -8082,7 +8365,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       el = document.createElement("div");
       el.id = "ko-banner";
       el.className = "ko";
-      el.style.cssText = "position:fixed;left:10px;right:10px;bottom:76px;max-width:430px;margin:0 auto;z-index:3450;background:#2d1c4d;border:1px solid #f044ad;border-radius:10px;padding:9px 11px;display:flex;gap:8px;align-items:center";
+      el.style.cssText = "position:fixed;left:10px;right:10px;bottom:76px;max-width:430px;margin:0 auto;z-index:3450;background:var(--c-2d1c4d,#2d1c4d);border:1px solid var(--c-f044ad,#f044ad);border-radius:10px;padding:9px 11px;display:flex;gap:8px;align-items:center";
       el.innerHTML = '<span style="flex:1;line-height:1.4"></span><button type="button" class="ko-b ko-o">Pause</button>';
       el.lastChild.onclick = () => { agent.paused = true; stopConnection(true); banner(""); };
       document.body.appendChild(el);
@@ -8181,7 +8464,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       if (agent.finished[k.id]) continue;
       const wait = ms(k.starts_at) - Date.now();
       if (wait > 120000) {
-        banner("🏆 " + k.name + " starts in " + Math.ceil(wait / 60000) + " min. Keep Chessnet open.", false);
+        banner("" + k.name + " starts in " + Math.ceil(wait / 60000) + " min. Keep Chessnet open.", false);
         return 20000;
       }
       const bracket = await buildBracket(k, 4000);
@@ -8192,7 +8475,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       const match = mine.find(x => !x.winner);
       if (!match || !match.a || !match.b) {
         stopConnection(true);
-        banner("🏆 " + k.name + ": waiting for the other match. Stay in Chessnet.", false);
+        banner("" + k.name + ": waiting for the other match. Stay in Chessnet.", false);
         return 8000;
       }
       const opp = match.a === me ? match.b : match.a;
@@ -8210,15 +8493,15 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       if (!match.ready[me]) {
         const result = await db.rpc("chessnet_ko_event",
           { p_ko: k.id, p_match: match.key, p_no: no, p_player: me, p_kind: "ready" });
-        if (result.error) { banner("🏆 " + result.error.message, false); return 15000; }
+        if (result.error) { banner("" + result.error.message, false); return 15000; }
         return 1500;
       }
       if (wait > 0 && match.round === 0 && no === 1) {
-        banner("🏆 Your match vs " + oppName + " starts in " + Math.ceil(wait / 1000) + "s. You are checked in.", true);
+        banner("Your match vs " + oppName + " starts in " + Math.ceil(wait / 1000) + "s. You are checked in.", true);
         return 1000;
       }
       if (match.ready[opp]) {
-        banner("🏆 Game " + no + " vs " + oppName + " (you are " + myColor + "). Starting...", true);
+        banner("Game " + no + " vs " + oppName + " (you are " + myColor + "). Starting...", true);
         // a short pause between games to see the last result
         if (no > 1) await sleep(5000);
         if (!agent.paused && !window.chessnetBoardBusy?.()) connectPlayers(k, match, me, opp, myColor);
@@ -8226,7 +8509,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       }
       stopConnection(true);
       const left = match.deadline ? Math.max(0, Math.ceil((match.deadline - Date.now()) / 1000)) : 60;
-      banner("🏆 Game " + no + ": waiting for " + oppName + " · " + left + "s", true);
+      banner("Game " + no + ": waiting for " + oppName + " · " + left + "s", true);
       return 3000;
     }
     stopConnection(true);
@@ -8322,7 +8605,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
           if (!res.ok) throw new Error("Reconnect Lichess to load the team (" + res.status + ").");
           const team = ndjson(await res.text()).sort((a, b) => a.id.localeCompare(b.id));
           pick.innerHTML = team.map(m => '<label class="ko-row"><input type="checkbox" value="' + safe(m.username) + '"> ' +
-            safe(m.username) + " <span style='margin-left:auto;color:#9e8db8'>" + safe(m.perfs?.rapid?.rating ?? "") + "</span></label>").join("");
+            safe(m.username) + " <span style='margin-left:auto;color:var(--c-9e8db8,#9e8db8)'>" + safe(m.perfs?.rapid?.rating ?? "") + "</span></label>").join("");
           pick.querySelectorAll("input").forEach(box => box.onchange = () => {
             box.checked ? chosen.add(box.value) : chosen.delete(box.value);
             count();
@@ -8572,9 +8855,9 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       const bracket = await buildBracket(k, 25000);
       const nameOf = id => (k.players.find(p => p.id === id) || {}).name || id;
       const champion = bracket[bracket.length - 1][0].winner;
-      if (champion) { lines.push("🏆 " + nameOf(champion) + " won " + k.name); continue; }
+      if (champion) { lines.push("Champion: " + nameOf(champion) + " won " + k.name); continue; }
       [].concat(...bracket).filter(m => m.a && m.b && !m.winner).forEach(m => lines.push(
-        (m.live ? "🔴 " : "⏳ ") + k.name + " · " + roundName(m.round, bracket.length) + ": " + nameOf(m.a) + " " +
+        (m.live ? "LIVE · " : "Next · ") + k.name + " · " + roundName(m.round, bracket.length) + ": " + nameOf(m.a) + " " +
         m.points[0] + "–" + m.points[1] + " " + nameOf(m.b) + (m.live ? " (game " + (m.games.length + 1) + " playing)" : "")));
     }
     return lines;
@@ -8603,48 +8886,48 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
 <!-- ===== CHESSNET KNOCKOUT END ===== -->
 <!-- ===== CHESSNET CHAT ===== -->
 <style>
-.cc-over{position:fixed;inset:0;z-index:2450;background:radial-gradient(900px 420px at 85% -10%,rgba(240,68,173,.16),transparent 60%),radial-gradient(700px 400px at -10% 110%,rgba(139,63,217,.18),transparent 60%),#0f0a1d;display:none;flex-direction:column;color:#f4f0fb}
+.cc-over{position:fixed;inset:0;z-index:2450;background:radial-gradient(900px 420px at 85% -10%,rgba(var(--pink-rgb,240,68,173),.16),transparent 60%),radial-gradient(700px 400px at -10% 110%,rgba(139,63,217,.18),transparent 60%),var(--c-0f0a1d,#0f0a1d);display:none;flex-direction:column;color:#f4f0fb}
 .cc-over.open{display:flex}
 .cc-in{display:flex;flex-direction:column;width:100%;max-width:720px;margin:0 auto;height:100%;min-height:0}
-.cc-top{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,rgba(240,68,173,.20),rgba(139,63,217,.20));border-bottom:1px solid #3d2a63;backdrop-filter:blur(6px)}
+.cc-top{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,rgba(var(--pink-rgb,240,68,173),.20),rgba(139,63,217,.20));border-bottom:1px solid var(--c-3d2a63,#3d2a63);backdrop-filter:blur(6px)}
 .cc-title{flex:1;min-width:0;display:flex;align-items:center;gap:11px}
 .cc-title .cc-av{width:42px;height:42px;font-size:16px}
 .cc-title div{min-width:0}
 .cc-title strong{display:block;font-size:16px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cc-title small{display:block;font-size:11px;color:#c9b3f0;margin-top:2px}
+.cc-title small{display:block;font-size:11px;color:var(--c-c9b3f0,#c9b3f0);margin-top:2px}
 .cc-av{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.12)}
-.cc-over button.cc-b{background:linear-gradient(135deg,#f044ad,#a43fd9)!important;border:0!important;color:#fff!important;border-radius:999px;padding:9px 15px!important;font-size:12px;font-weight:bold;cursor:pointer;width:auto;margin:0;box-shadow:0 4px 14px rgba(240,68,173,.28)}
+.cc-over button.cc-b{background:linear-gradient(135deg,var(--c-f044ad,#f044ad),var(--c-a43fd9,#a43fd9))!important;border:0!important;color:#fff!important;border-radius:999px;padding:9px 15px!important;font-size:12px;font-weight:bold;cursor:pointer;width:auto;margin:0;box-shadow:0 4px 14px rgba(var(--pink-rgb,240,68,173),.28)}
 .cc-over button.cc-b.o{background:rgba(255,255,255,.06)!important;border:1px solid #5a3d85!important;box-shadow:none}
 .cc-live{background:rgba(255,211,77,.08);border-bottom:1px solid rgba(255,211,77,.25);padding:7px 14px;font-size:12px;line-height:1.6;max-height:84px;overflow-y:auto;color:#ffe9a8}
 .cc-live:empty{display:none}
 .cc-body{flex:1;overflow-y:auto;padding:12px 12px 6px;min-height:0}
 .cc-day{text-align:center;margin:14px 0 10px}
-.cc-day span{display:inline-block;font-size:11px;color:#cdb9f2;background:rgba(255,255,255,.07);border:1px solid #3d2a63;border-radius:999px;padding:3px 12px}
+.cc-day span{display:inline-block;font-size:11px;color:var(--c-cdb9f2,#cdb9f2);background:rgba(255,255,255,.07);border:1px solid var(--c-3d2a63,#3d2a63);border-radius:999px;padding:3px 12px}
 .cc-row{display:flex;align-items:flex-end;gap:8px;margin:0 0 3px}
 .cc-row.first{margin-top:10px}
 .cc-row.mine{flex-direction:row-reverse}
 .cc-sp{flex:none;width:30px}
 .cc-col{max-width:80%;display:flex;flex-direction:column;min-width:0}
 .cc-row.mine .cc-col{align-items:flex-end}
-.cc-msg{background:#241a3d;border:1px solid #3d2a63;border-radius:18px 18px 18px 5px;padding:8px 13px 6px;font-size:14.5px;line-height:1.42;overflow-wrap:anywhere;white-space:pre-wrap;cursor:pointer;width:fit-content;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-.cc-msg.mine{background:linear-gradient(135deg,#f044ad,#8b3fd9);border-color:transparent;border-radius:18px 18px 5px 18px;color:#fff}
+.cc-msg{background:var(--c-241a3d,#241a3d);border:1px solid var(--c-3d2a63,#3d2a63);border-radius:18px 18px 18px 5px;padding:8px 13px 6px;font-size:14.5px;line-height:1.42;overflow-wrap:anywhere;white-space:pre-wrap;cursor:pointer;width:fit-content;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.cc-msg.mine{background:linear-gradient(135deg,var(--c-f044ad,#f044ad),var(--c-8b3fd9,#8b3fd9));border-color:transparent;border-radius:18px 18px 5px 18px;color:#fff}
 .cc-msg b{display:block;font-size:11.5px;color:#f58ccb;margin-bottom:1px}
 .cc-msg small{display:block;font-size:10px;color:rgba(255,255,255,.55);text-align:right;margin-top:2px}
 .cc-acts{display:flex;gap:6px;margin:4px 0 6px;flex-wrap:wrap}
 .cc-acts.mine{justify-content:flex-end}
-.cc-foot{padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(15,10,29,.85);border-top:1px solid #3d2a63}
+.cc-foot{padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(15,10,29,.85);border-top:1px solid var(--c-3d2a63,#3d2a63)}
 .cc-foot form{display:flex;gap:8px;margin:0;align-items:flex-end}
-.cc-over .cc-foot textarea{flex:1;width:100%;box-sizing:border-box;margin:0;padding:11px 16px;border-radius:22px;border:1px solid #4a3470;background:#1a1230;color:#fff;font-size:15px;resize:none;max-height:120px;line-height:1.35;outline:none}
-.cc-over .cc-foot textarea:focus{border-color:#f044ad;box-shadow:0 0 0 3px rgba(240,68,173,.18)}
-.cc-over .cc-body input{width:100%;box-sizing:border-box;margin:8px 0;padding:11px 14px;border-radius:12px;border:1px solid #4a3470;background:#161027;color:#fff;font-size:15px}
+.cc-over .cc-foot textarea{flex:1;width:100%;box-sizing:border-box;margin:0;padding:11px 16px;border-radius:22px;border:1px solid var(--c-4a3470,#4a3470);background:var(--c-1a1230,#1a1230);color:#fff;font-size:15px;resize:none;max-height:120px;line-height:1.35;outline:none}
+.cc-over .cc-foot textarea:focus{border-color:var(--c-f044ad,#f044ad);box-shadow:0 0 0 3px rgba(var(--pink-rgb,240,68,173),.18)}
+.cc-over .cc-body input{width:100%;box-sizing:border-box;margin:8px 0;padding:11px 14px;border-radius:12px;border:1px solid var(--c-4a3470,#4a3470);background:var(--c-161027,#161027);color:#fff;font-size:15px}
 .cc-over .cc-foot button.cc-send{flex:none;width:44px;height:44px;padding:0!important;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .cc-send svg{width:20px;height:20px;fill:#fff}
 .cc-send:disabled{opacity:.5}
-.cc-note{font-size:12px;color:#cbb5ff;line-height:1.5;margin:6px 0}
-.cc-rules{font-size:11.5px;color:#cbb5ff;line-height:1.5;text-align:center;background:rgba(255,255,255,.05);border:1px dashed #4a3470;border-radius:12px;padding:8px 12px;margin:2px 0 6px}
+.cc-note{font-size:12px;color:var(--c-cbb5ff,#cbb5ff);line-height:1.5;margin:6px 0}
+.cc-rules{font-size:11.5px;color:var(--c-cbb5ff,#cbb5ff);line-height:1.5;text-align:center;background:rgba(255,255,255,.05);border:1px dashed var(--c-4a3470,#4a3470);border-radius:12px;padding:8px 12px;margin:2px 0 6px}
 .cc-err{font-size:12px;color:#ff8a94;min-height:15px;margin-top:3px;padding:0 6px}
-.cc-card{background:#241a3d;border:1px solid #3d2a63;border-radius:16px;padding:14px;margin-bottom:10px}
-.cc-empty{text-align:center;color:#cbb5ff;padding:40px 10px;font-size:14px}
+.cc-card{background:var(--c-241a3d,#241a3d);border:1px solid var(--c-3d2a63,#3d2a63);border-radius:16px;padding:14px;margin-bottom:10px}
+.cc-empty{text-align:center;color:var(--c-cbb5ff,#cbb5ff);padding:40px 10px;font-size:14px}
 </style>
 <script>
 // CHESSNET GROUP CHAT: approved members only, with live knockout scores
@@ -8866,31 +9149,31 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
 <!-- ===== CHESSNET CHAT END ===== -->
 <!-- ===== CHESSNET COMMENTATOR ===== -->
 <style>
-.cm-over{position:fixed;inset:0;z-index:2600;background:#0f0a1d;display:none;overflow-y:auto;color:#f4f0fb}
+.cm-over{position:fixed;inset:0;z-index:2600;background:var(--c-0f0a1d,#0f0a1d);display:none;overflow-y:auto;color:#f4f0fb}
 .cm-over.open{display:block}
 .cm-in{max-width:720px;margin:0 auto;padding:0 12px 40px;font-size:14px;line-height:1.55}
-.cm-top{position:sticky;top:0;background:#0f0a1d;display:flex;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid #34264f;z-index:2}
+.cm-top{position:sticky;top:0;background:var(--c-0f0a1d,#0f0a1d);display:flex;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid var(--c-34264f,#34264f);z-index:2}
 .cm-top b{flex:1}
-.cm-over button.cm-b{background:#f044ad!important;border:1px solid #f044ad!important;color:#fff!important;border-radius:8px;padding:9px 12px!important;font-size:12px;font-weight:bold;cursor:pointer;width:auto;margin:0}
+.cm-over button.cm-b{background:var(--c-f044ad,#f044ad)!important;border:1px solid var(--c-f044ad,#f044ad)!important;color:#fff!important;border-radius:8px;padding:9px 12px!important;font-size:12px;font-weight:bold;cursor:pointer;width:auto;margin:0}
 .cm-over button.cm-b.o{background:transparent!important;border-color:#5a3d85!important}
-.cm-card{background:#1d1433;border:1px solid #34264f;border-radius:12px;padding:13px;margin-top:11px}
+.cm-card{background:var(--c-1d1433,#1d1433);border:1px solid var(--c-34264f,#34264f);border-radius:12px;padding:13px;margin-top:11px}
 .cm-card h3{margin:0 0 6px;font-size:15px}
 .cm-card p{margin:6px 0}
-.cm-dim{color:#a994cc;font-size:12px}
+.cm-dim{color:var(--c-a994cc,#a994cc);font-size:12px}
 .cm-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
 .cm-two b{display:block;font-size:22px}
-.cm-graph{width:100%;height:96px;display:block;background:#2a2140;border-radius:8px}
-.cm-moment{border-top:1px solid #34264f;padding:10px 0;cursor:pointer}
-.cm-tag{display:inline-block;font-size:10px;font-weight:bold;border-radius:4px;padding:1px 6px;margin-right:5px;color:#14091f}
+.cm-graph{width:100%;height:96px;display:block;background:var(--c-2a2140,#2a2140);border-radius:8px}
+.cm-moment{border-top:1px solid var(--c-34264f,#34264f);padding:10px 0;cursor:pointer}
+.cm-tag{display:inline-block;font-size:10px;font-weight:bold;border-radius:4px;padding:1px 6px;margin-right:5px;color:var(--c-14091f,#14091f)}
 .cm-tag.blunder{background:#ff737d}.cm-tag.mistake{background:#ffad5a}.cm-tag.inaccuracy{background:#ffe27a}
 .cm-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:1fr;width:100%;max-width:300px;aspect-ratio:1;margin:8px auto 4px;border:2px solid #6b3fa8;box-sizing:content-box}
 .cm-sq{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;line-height:1;font-size:min(7vw,27px);background:#8a74b5}
 .cm-sq.d{background:#5b4687}
 .cm-sq.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
-.cm-sq.k{color:#14091f;text-shadow:0 0 1px #fff}
+.cm-sq.k{color:var(--c-14091f,#14091f);text-shadow:0 0 1px #fff}
 .cm-sq.bad{box-shadow:inset 0 0 0 3px #ff737d}.cm-sq.good{box-shadow:inset 0 0 0 3px #55dfa0}
-.cm-over input{width:100%;box-sizing:border-box;padding:11px;margin:5px 0;border-radius:8px;border:1px solid #4a3470;background:#161027;color:#fff}
-.cm-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #34264f;padding:9px 0}
+.cm-over input{width:100%;box-sizing:border-box;padding:11px;margin:5px 0;border-radius:8px;border:1px solid var(--c-4a3470,#4a3470);background:var(--c-161027,#161027);color:#fff}
+.cm-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--c-34264f,#34264f);padding:9px 0}
 .cm-alert{border-left:3px solid #ffd34d;padding:3px 0 3px 9px;margin:7px 0}
 .cm-acts{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
 </style>
@@ -9362,7 +9645,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     const dots = f.moves.filter(m => m.type === "blunder").map(m =>
       '<circle cx="' + ((m.p + 1) / n * 300).toFixed(1) + '" cy="' + (96 - f.white[m.p + 1] * 0.96).toFixed(1) + '" r="3" fill="#ff737d"/>').join("");
     return '<svg class="cm-graph" viewBox="0 0 300 96" preserveAspectRatio="none" role="img" aria-label="Winning chances through the game">' +
-      '<polygon points="0,96 ' + points + ' 300,96" fill="#e9e1ff"/><line x1="0" y1="48" x2="300" y2="48" stroke="#f044ad" stroke-dasharray="4 4"/>' + dots + "</svg>" +
+      '<polygon points="0,96 ' + points + ' 300,96" fill="#e9e1ff"/><line x1="0" y1="48" x2="300" y2="48" stroke="var(--c-f044ad,#f044ad)" stroke-dasharray="4 4"/>' + dots + "</svg>" +
       '<p class="cm-dim">Light area = White\'s winning chance. Red dots = blunders.</p>';
   }
 
@@ -9520,7 +9803,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       (wild ? '<div class="cm-card"><h3>Wildest game</h3><div class="cm-row"><span>' + safe(wild.f.headline) + '</span><button type="button" class="cm-b o" data-g="' + safe(wild.r.id) + '">Open</button></div></div>' : "") +
       '<div class="cm-card"><h3>Every player</h3><p class="cm-dim">Tap a name.</p>' + cards.map((c, i) =>
         '<div class="cm-moment" data-card="' + i + '"><b>' + safe(c.p.name) + "</b> · " + c.p.points + "/" + c.p.n + " · " + round(c.p.accuracy) +
-        "% · " + c.p.momentum + (c.extra.alerts.length ? " ⚠️" : "") + '<div style="display:none">' + profileHtml(c.p, c.extra) +
+        "% · " + c.p.momentum + (c.extra.alerts.length ? ' <i class="ti ti-alert-triangle" style="color:#ffd34d"></i>' : "") + '<div style="display:none">' + profileHtml(c.p, c.extra) +
         '<p class="cm-dim">Strengths, weaknesses and style use this player\'s ' + plural(c.extra.full.n, "saved game") + ".</p></div></div>").join("") + "</div>" +
       '<div class="cm-card"><h3>Games</h3>' + games.map(g => '<div class="cm-row"><span>' + safe(g.f.headline) + '</span><button type="button" class="cm-b o" data-g="' + safe(g.r.id) + '">Open</button></div>').join("") + "</div>";
     page.querySelectorAll("[data-g]").forEach(b => b.onclick = () => go(gameScreen(b.dataset.g)));
@@ -9590,5 +9873,283 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
 })();
 </script>
 <!-- ===== CHESSNET COMMENTATOR END ===== -->
+<script>
+// CHESSNET APPEARANCE (settings panel + account sync)
+(function () {
+  const T = window.chessnetTheme;
+  const anchor = document.getElementById("board-editor");
+  if (!T || !anchor) return;
+
+  const BGS = [["midnight", "Midnight"], ["ocean", "Ocean"], ["forest", "Forest"], ["rose", "Rose"], ["ember", "Ember"], ["black", "Black"]];
+  const ACCS = [["pink", "Pink"], ["violet", "Violet"], ["sky", "Sky"], ["emerald", "Emerald"], ["amber", "Amber"]];
+  const WALLS = [["glow", "Glow"], ["squares", "Squares"], ["lines", "Lines"], ["none", "Plain"]];
+  let theme = T.read();
+
+  const panel = document.createElement("div");
+  panel.className = "panel";
+  panel.id = "appearance-panel";
+  panel.style.marginTop = "15px";
+  anchor.insertAdjacentElement("beforebegin", panel);
+
+  const BG_PREVIEW = {
+    midnight: "linear-gradient(135deg,#0f0a1d,#3a1d6e)", ocean: "linear-gradient(135deg,#0a1220,#1c4a7a)",
+    forest: "linear-gradient(135deg,#08140f,#1d5a40)", rose: "linear-gradient(135deg,#1a0a14,#7a2050)",
+    ember: "linear-gradient(135deg,#150c08,#7a3a18)", black: "linear-gradient(135deg,#000,#222)"
+  };
+  const WALL_PREVIEW = {
+    glow: "radial-gradient(circle at 80% 10%,rgba(240,68,173,.7),transparent 55%),#1b1232",
+    squares: "conic-gradient(#2c2150 25%,#1b1232 0 50%,#2c2150 0 75%,#1b1232 0) 0 0/22px 22px",
+    lines: "repeating-linear-gradient(45deg,#2c2150 0 2px,#1b1232 2px 9px)", none: "#1b1232"
+  };
+
+  function group(title, items, key, paint) {
+    const swatches = items.map(i => '<button type="button" class="ap-sw' + (theme[key] === i[0] ? " on" : "") +
+      '" data-k="' + key + '" data-v="' + i[0] + '" aria-label="' + i[1] + '" style="background:' + paint(i[0]) + '"></button>').join("");
+    const names = items.map(i => "<span>" + i[1] + "</span>").join("");
+    return '<div class="ap-group">' + title + '</div><div class="ap-row">' + swatches + '</div><div class="ap-names">' + names + "</div>";
+  }
+
+  function render() {
+    panel.innerHTML = '<h3><i class="ti ti-palette" aria-hidden="true"></i> Appearance</h3>' +
+      '<p style="color:var(--c-cbb5ff,#cbb5ff);font-size:13px;margin:6px 0 0">Choose how Chessnet looks on your device. It follows your account when you log in elsewhere.</p>' +
+      group("App colour", BGS, "bg", v => BG_PREVIEW[v]) +
+      group("Accent colour", ACCS, "accent", v => "linear-gradient(135deg," + T.ACC[v][0] + "," + T.ACC[v][1] + ")") +
+      group("Background pattern", WALLS, "wall", v => WALL_PREVIEW[v]) +
+      '<div class="ap-prev"><b>Preview</b><span class="b">Play now</span><span class="o">Tournaments</span></div>' +
+      '<button type="button" class="btn btn-outline" id="ap-reset" style="margin-top:14px">Reset to default</button>';
+    panel.querySelectorAll(".ap-sw").forEach(b => b.onclick = () => {
+      theme = Object.assign({}, theme, { [b.dataset.k]: b.dataset.v });
+      commit();
+    });
+    panel.querySelector("#ap-reset").onclick = () => { theme = Object.assign({}, T.DEFAULT); commit(); };
+  }
+
+  let syncTimer = null;
+  function commit() {
+    T.apply(theme); T.save(theme); render();
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(push, 800);
+  }
+  async function push() {
+    try {
+      const db = window.chessnetSupabase;
+      const { data } = await db.auth.getSession();
+      if (data && data.session) await db.auth.updateUser({ data: { theme } });
+    } catch (e) {}
+  }
+  async function pull() {
+    try {
+      const db = window.chessnetSupabase;
+      const { data } = await db.auth.getSession();
+      const saved = data && data.session && data.session.user.user_metadata && data.session.user.user_metadata.theme;
+      if (saved && JSON.stringify(saved) !== JSON.stringify(theme)) {
+        theme = Object.assign({}, T.DEFAULT, saved); T.apply(theme); T.save(theme); render();
+      }
+    } catch (e) {}
+  }
+  render();
+  pull();
+  try { window.chessnetSupabase.auth.onAuthStateChange((event) => { if (event === "SIGNED_IN") pull(); }); } catch (e) {}
+})();
+</script>
+<script>
+// CHESSNET DAILY PUZZLE (Lichess daily puzzle, playable on the home page)
+(function () {
+  if (typeof Chess === "undefined") return;
+  const main = document.getElementById("home");
+  if (!main) return;
+  const API = "https://lichess.org";
+  const GL = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+  const FILES = "abcdefgh";
+  const safe = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const dayKey = (offset) => { const d = new Date(Date.now() - (offset || 0) * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+
+  // Clone the app's board theme rules so this board follows the player's chosen theme
+  function cloneBoardRules() {
+    const out = [];
+    const walk = rules => Array.from(rules).forEach(r => {
+      if (r.cssRules && !r.selectorText) { const inner = []; walk2(r, inner); if (inner.length) out.push(r.cssText.slice(0, r.cssText.indexOf("{") + 1) + inner.join("\n") + "}"); }
+      else if (r.selectorText && r.selectorText.indexOf("#chess-board") > -1) out.push(r.cssText.split("#chess-board").join("#pz-board"));
+    });
+    const walk2 = (parent, inner) => Array.from(parent.cssRules).forEach(r => {
+      if (r.selectorText && r.selectorText.indexOf("#chess-board") > -1) inner.push(r.cssText.split("#chess-board").join("#pz-board"));
+    });
+    Array.from(document.styleSheets).forEach(sheet => { try { walk(sheet.cssRules); } catch (e) {} });
+    const st = document.createElement("style");
+    st.id = "pz-theme-css";
+    st.textContent = out.join("\n") + "\n#pz-board{max-width:380px;margin:8px auto}#pz-board .chess-square{font-size:clamp(22px,8.2vw,40px)}";
+    document.head.appendChild(st);
+  }
+
+  const box = document.createElement("div");
+  box.id = "daily-puzzle";
+  box.className = "panel";
+  const anchor = document.getElementById("home-extra") || main.querySelector(".home-shortcuts");
+  if (!anchor) return;
+  anchor.insertAdjacentElement("afterend", box);
+
+  let chess, puzzle, idx, solverColor, selected = null, lastMove = null, solved = false, mistakes = 0, busy = false;
+
+  function syncTheme() {
+    const wrap = box.querySelector("#pz-wrap");
+    if (!wrap) return;
+    try { wrap.dataset.board = localStorage.getItem("chessnet_board_theme") || "space"; } catch (e) { wrap.dataset.board = "space"; }
+    try { wrap.dataset.pieces = localStorage.getItem("chessnet_piece_set") || "space"; } catch (e) { wrap.dataset.pieces = "space"; }
+  }
+
+  async function loadPuzzle() {
+    const cached = store.get("chessnet_daily_puzzle_data", null);
+    if (cached && cached.day === dayKey()) return cached.data;
+    const res = await fetch(API + "/api/puzzle/daily");
+    if (!res.ok) throw new Error("puzzle");
+    const data = await res.json();
+    store.set("chessnet_daily_puzzle_data", { day: dayKey(), data });
+    return data;
+  }
+
+  function header(extra) {
+    const st = store.get("chessnet_puzzle_progress", { streak: 0 });
+    const alive = st.last === dayKey() || st.last === dayKey(1);
+    const streak = alive ? st.streak : 0;
+    return '<div class="pz-head"><h3><i class="ti ti-puzzle" aria-hidden="true"></i> Daily puzzle</h3>' +
+      '<span class="pz-streak' + (streak ? " on" : "") + '"><i class="ti ti-flame" aria-hidden="true"></i> ' + streak + (streak === 1 ? " day" : " days") + "</span></div>" + (extra || "");
+  }
+
+  function fail() {
+    box.innerHTML = header('<p class="pz-msg">The puzzle could not load right now. Check your connection and try again.</p>' +
+      '<button type="button" class="btn btn-outline" id="pz-retry">Try again</button>');
+    box.querySelector("#pz-retry").onclick = start;
+  }
+
+  function draw() {
+    const white = solverColor === "w";
+    const board = chess.board();
+    const legal = selected ? chess.moves({ square: selected, verbose: true }) : [];
+    let html = "";
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const row = white ? r : 7 - r, col = white ? c : 7 - c;
+      const sq = FILES[col] + (8 - row), piece = board[row][col];
+      const target = legal.find(m => m.to === sq);
+      html += '<button type="button" class="chess-square ' + ((row + col) % 2 === 0 ? "chess-light" : "chess-dark") +
+        (selected === sq ? " selected" : "") + (lastMove && (lastMove.from === sq || lastMove.to === sq) ? " last-move" : "") +
+        (target ? " legal-move" + (piece ? " capture" : "") : "") + '" data-sq="' + sq + '" aria-label="' + sq + '">' +
+        (piece ? '<span class="piece ' + piece.color + '">' + GL[piece.type] + "︎</span>" : "") + "</button>";
+    }
+    const grid = box.querySelector("#pz-board");
+    grid.innerHTML = html;
+    grid.querySelectorAll("[data-sq]").forEach(b => b.onclick = () => tap(b.dataset.sq));
+  }
+
+  function say(text, tone) {
+    const el = box.querySelector("#pz-status");
+    if (!el) return;
+    el.className = "pz-status " + (tone || "");
+    el.innerHTML = text;
+  }
+
+  function tap(sq) {
+    if (solved || busy) return;
+    const piece = chess.get(sq);
+    if (selected) {
+      const move = chess.moves({ square: selected, verbose: true }).find(m => m.to === sq);
+      if (move) { attempt(move); return; }
+    }
+    selected = piece && piece.color === solverColor ? sq : null;
+    draw();
+  }
+
+  function attempt(move) {
+    const expected = puzzle.solution[idx];
+    const promo = move.flags.indexOf("p") > -1 ? "q" : undefined;
+    const probe = new Chess(chess.fen());
+    probe.move({ from: move.from, to: move.to, promotion: promo });
+    const right = (move.from + move.to === expected.slice(0, 4)) || probe.in_checkmate();
+    selected = null;
+    if (!right) {
+      mistakes++;
+      say('<i class="ti ti-x"></i> Not the best move. Try another one.', "bad");
+      const grid = box.querySelector("#pz-board");
+      grid.classList.remove("shake"); void grid.offsetWidth; grid.classList.add("shake");
+      draw();
+      return;
+    }
+    const played = chess.move({ from: move.from, to: move.to, promotion: expected.length > 4 ? expected[4] : promo });
+    lastMove = played; idx++;
+    if (idx >= puzzle.solution.length || chess.in_checkmate()) { finish(); draw(); return; }
+    say('<i class="ti ti-check"></i> Correct. Keep going...', "good");
+    draw();
+    busy = true;
+    setTimeout(() => {
+      const reply = puzzle.solution[idx];
+      const m = chess.move({ from: reply.slice(0, 2), to: reply.slice(2, 4), promotion: reply[4] });
+      if (m) lastMove = m;
+      idx++; busy = false;
+      if (idx >= puzzle.solution.length) { finish(); } else { say("Your move.", ""); }
+      draw();
+    }, 600);
+  }
+
+  function finish() {
+    solved = true;
+    const st = store.get("chessnet_puzzle_progress", { streak: 0 });
+    if (st.last !== dayKey()) {
+      st.streak = st.last === dayKey(1) ? st.streak + 1 : 1;
+      st.last = dayKey();
+    }
+    st.done = puzzle.id;
+    store.set("chessnet_puzzle_progress", st);
+    const head = box.querySelector(".pz-streak");
+    if (head) { head.className = "pz-streak on"; head.innerHTML = '<i class="ti ti-flame"></i> ' + st.streak + (st.streak === 1 ? " day" : " days"); }
+    say('<i class="ti ti-trophy"></i> Solved' + (mistakes ? " with " + mistakes + (mistakes === 1 ? " mistake" : " mistakes") : " with no mistakes") + ". A new puzzle arrives tomorrow.", "good");
+    const hint = box.querySelector("#pz-hint"); if (hint) hint.style.display = "none";
+  }
+
+  async function start() {
+    box.innerHTML = header('<p class="pz-msg">Loading today\'s puzzle...</p>');
+    let data;
+    try { data = await loadPuzzle(); } catch (e) { fail(); return; }
+    chess = new Chess();
+    if (!data || !data.game || !chess.load_pgn(data.game.pgn)) { fail(); return; }
+    puzzle = data.puzzle;
+    const first = puzzle.solution[0];
+    const test = new Chess(chess.fen());
+    if (!test.move({ from: first.slice(0, 2), to: first.slice(2, 4), promotion: first[4] })) { fail(); return; }
+    idx = 0; selected = null; lastMove = null; solved = false; mistakes = 0; busy = false;
+    solverColor = chess.turn();
+    box.innerHTML = header(
+      '<div class="pz-sub">' + (solverColor === "w" ? "White" : "Black") + " to move. Find the best move. <span>Puzzle rating " + Number(puzzle.rating) + "</span></div>" +
+      '<div id="pz-wrap"><div id="pz-board" class="pz-board"></div></div>' +
+      '<div id="pz-status" class="pz-status"></div>' +
+      '<div class="pz-acts"><button type="button" class="btn btn-outline" id="pz-hint"><i class="ti ti-bulb"></i> Hint</button>' +
+      '<a class="btn btn-outline" target="_blank" rel="noopener" href="' + API + "/training/" + encodeURIComponent(puzzle.id) + '">Open on Lichess</a></div>');
+    syncTheme(); draw();
+    say("Your move.", "");
+    box.querySelector("#pz-hint").onclick = () => {
+      if (solved || busy) return;
+      selected = puzzle.solution[idx].slice(0, 2); draw();
+      say('<i class="ti ti-bulb"></i> Try moving this piece.', "");
+    };
+    const progress = store.get("chessnet_puzzle_progress", {});
+    if (progress.last === dayKey() && progress.done === puzzle.id) {
+      // solved earlier today: show the finished position
+      puzzle.solution.forEach((u, i) => { const m = chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); if (m) lastMove = m; });
+      idx = puzzle.solution.length; solved = true; draw();
+      say('<i class="ti ti-trophy"></i> You solved today\'s puzzle. A new one arrives tomorrow.', "good");
+      box.querySelector("#pz-hint").style.display = "none";
+    }
+  }
+
+  cloneBoardRules();
+  start();
+  window.addEventListener("hashchange", syncTheme);
+  window.addEventListener("focus", syncTheme);
+  document.addEventListener("visibilitychange", syncTheme);
+  new MutationObserver(syncTheme).observe(box, { childList: true });
+})();
+</script>
 </body>
 </html>
