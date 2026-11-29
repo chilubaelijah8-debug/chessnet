@@ -4258,6 +4258,8 @@ body.online-lock{overflow:hidden}
     return res;
   }
 
+  let lobby = null;
+
   function abortAll() {
     clearTimeout(seekTimer);
     clearInterval(tickTimer);
@@ -4320,6 +4322,7 @@ body.online-lock{overflow:hidden}
   }
 
   function closeOverlay() {
+    lobby = null;
     abortAll();
     closePopup();
     G = null;
@@ -4401,6 +4404,7 @@ body.online-lock{overflow:hidden}
 
   // ---------- SEARCH ----------
   function startSearch() {
+    lobby = null;
     token = getToken();
 
     if (!token) {
@@ -4475,7 +4479,82 @@ body.online-lock{overflow:hidden}
     const id = ev.game.gameId || ev.game.id;
     if (G && G.id === id) return;
 
+    if (lobby) {
+      // only tournament games open from the waiting room
+      const source = ev.game.source;
+      if (source && ["arena", "swiss", "tournament"].indexOf(source) < 0 && ev.game.tournamentId !== lobby.id) return;
+      if (ev.game.compat && ev.game.compat.board === false) {
+        const el = inner.querySelector("#lb-msg");
+        if (el) el.textContent = "This game must be played on Lichess: lichess.org/" + id;
+        return;
+      }
+      if (G && !G.over) return;
+      closePopup();
+    }
+
     startGame(ev.game);
+  }
+
+  // ---------- TOURNAMENT WAITING ROOM ----------
+  function showLobby() {
+    if (!lobby) return;
+    closePopup();
+    clearInterval(tickTimer);
+    if (gameCtrl) { try { gameCtrl.abort(); } catch (e) {} gameCtrl = null; }
+    G = null;
+    const t = lobby;
+    inner.innerHTML =
+      '<div class="online-top"><span>🏆 ' + (t.kind === "swiss" ? "Swiss" : "Arena") + '</span></div>' +
+      '<div class="online-card" style="text-align:center">' +
+        '<h3 id="lb-name" style="margin-bottom:6px"></h3>' +
+        '<p class="online-count" id="lb-time" style="font-size:20px"></p>' +
+        '<p class="online-msg">You have joined. Keep this screen open and your phone awake. Each game opens here by itself when Lichess pairs you.</p>' +
+        '<p class="online-msg error" id="lb-msg"></p>' +
+        '<a class="btn btn-outline" id="lb-link" target="_blank" rel="noopener" style="display:block;margin-top:10px">Standings on Lichess</a>' +
+        '<button type="button" class="btn btn-outline" id="lb-leave" style="width:100%;margin-top:8px">Pause / leave tournament</button>' +
+      "</div>";
+    inner.querySelector("#lb-name").textContent = t.name;
+    inner.querySelector("#lb-link").href = API + (t.kind === "swiss" ? "/swiss/" : "/tournament/") + t.id;
+    inner.querySelector("#lb-leave").onclick = async () => {
+      if (!confirm("Stop being paired in this tournament?")) return;
+      try {
+        await post("/api/" + t.kind + "/" + t.id + "/withdraw");
+        closeOverlay();
+      } catch (e) {
+        inner.querySelector("#lb-msg").textContent = "Could not leave. Try again, or leave on Lichess.";
+      }
+    };
+    const tick = () => {
+      const el = inner.querySelector("#lb-time");
+      if (!el) return;
+      const left = Math.floor((t.startsAt - Date.now()) / 1000);
+      el.textContent = left > 0
+        ? "Starts in " + (left >= 3600 ? Math.floor(left / 3600) + "h " : "") +
+          Math.floor(left % 3600 / 60) + "m " + (left % 60) + "s"
+        : "In progress · waiting for your next pairing";
+    };
+    tick();
+    tickTimer = setInterval(tick, 1000);
+    if (!eventCtrl) watchTournament();
+  }
+
+  function watchTournament() {
+    const mine = eventCtrl = new AbortController();
+    const again = () => {
+      if (eventCtrl !== mine || !lobby) return;
+      eventCtrl = null;
+      setTimeout(() => { if (lobby && !eventCtrl) watchTournament(); }, 4000);
+    };
+    readStream(API + "/api/stream/event",
+      { headers: Object.assign({ Accept: "application/x-ndjson" }, auth()), signal: mine.signal },
+      handleEvent
+    ).then(again, err => {
+      if (err.name === "AbortError") return;
+      const el = inner.querySelector("#lb-msg");
+      if (el) el.textContent = err.status === 401 || err.status === 403
+        ? "Reconnect Lichess in Chess Accounts." : "Connection lost. Reconnecting...";
+      again();
+    });
   }
 
   // ---------- GAME ----------
@@ -4511,6 +4590,9 @@ body.online-lock{overflow:hidden}
       winner: null,
       over: false,
       ready: false,
+      knockout: info.knockout || null,
+      premove: null,
+      preSel: null,
       rated: !!info.rated,
       drawOffered: false,
       oppGone: false,
@@ -4559,6 +4641,7 @@ body.online-lock{overflow:hidden}
 
     if (line.type === "gameFull") {
       G.rated = !!line.rated;
+      G.createdAt = line.createdAt || Date.now();
 
       ["white", "black"].forEach(side => {
         const p = line[side] || {};
@@ -4618,6 +4701,14 @@ body.online-lock{overflow:hidden}
     const moves = state.moves ? state.moves.split(" ").filter(Boolean) : [];
     const previous = G.moves.length;
 
+    if (moves.length !== G.turnPly) {
+      G.turnSince = G.turnPly === undefined && !moves.length ? G.createdAt || Date.now() : Date.now();
+      G.turnPly = moves.length;
+    }
+    // Lichess sends its own countdown for arena and Swiss first moves
+    G.expire = state.expiration
+      ? Date.now() + state.expiration.millisToMove - state.expiration.idleMillis : null;
+
     G.serverMoves = moves.slice();
     rebuild(moves);
 
@@ -4641,6 +4732,7 @@ body.online-lock{overflow:hidden}
     renderActions();
 
     if (FINISHED.indexOf(state.status) >= 0) finishGame();
+    else runPremove();
   }
 
   function remaining(color) {
@@ -4663,6 +4755,7 @@ body.online-lock{overflow:hidden}
       '<div id="on-board-holder"></div>' +
       '<div class="online-bar" id="on-bottom"><div><span class="nm"></span><span class="rt"></span></div><span class="ck">--:--</span></div>' +
       '<p class="online-status" id="on-status"></p>' +
+      '<p class="online-count" id="on-count"></p>' +
       '<div class="online-draw" id="on-draw" style="display:none"></div>' +
       '<div class="online-actions" id="on-actions"></div>';
 
@@ -4677,6 +4770,7 @@ body.online-lock{overflow:hidden}
       top: inner.querySelector("#on-top"),
       bottom: inner.querySelector("#on-bottom"),
       status: inner.querySelector("#on-status"),
+      countdown: inner.querySelector("#on-count"),
       draw: inner.querySelector("#on-draw"),
       actions: inner.querySelector("#on-actions")
     };
@@ -4708,6 +4802,31 @@ body.online-lock{overflow:hidden}
     const oppColor = G.myColor === "w" ? "b" : "w";
     fillBar(G.refs.top, oppColor);
     fillBar(G.refs.bottom, G.myColor);
+    firstMoveRule();
+  }
+
+  function firstMoveRule() {
+    const el = G.refs.countdown;
+    if (!el) return;
+    const waiting = !G.over && G.status === "started" && G.ready && (G.serverMoves.length < 2);
+    let end = null;
+    if (waiting && G.knockout && G.turnSince) end = G.turnSince + 60000;
+    else if (waiting && G.expire) end = G.expire;
+    if (!end) { el.textContent = ""; return; }
+
+    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    const mine = G.chess.turn() === G.myColor;
+    el.textContent = (mine ? "⏱ Make your first move: " : "⏱ Opponent's first move: ") + left + "s" +
+      (mine && G.knockout ? " or you lose this game" : "");
+
+    // knockout 1-minute rule: the waiting player's app reports it, then stops the game
+    if (!left && G.knockout && !mine && !G.claimed) {
+      const game = G;
+      game.claimed = true;
+      Promise.resolve(game.knockout.noFirstMove(game.id))
+        .then(() => post("/api/board/game/" + game.id + "/abort"))
+        .catch(() => { setTimeout(() => { game.claimed = false; }, 5000); });
+    }
   }
 
   function setStatus(text) {
@@ -4744,7 +4863,8 @@ body.online-lock{overflow:hidden}
     };
 
     if (G.over) {
-      add("↻ New game", "btn", startSearch);
+      if (lobby) add("↩ Back to tournament (next game opens by itself)", "btn", showLobby);
+      else if (!G.knockout) add("↻ New game", "btn", startSearch);
       add("✕ Exit", "btn btn-outline", closeOverlay);
       return;
     }
@@ -4754,6 +4874,8 @@ body.online-lock{overflow:hidden}
         .then(() => setStatus("Draw offered."))
         .catch(() => setStatus("Could not offer a draw right now."));
     });
+
+    if (G.moves.length < 2 && (G.knockout || lobby)) return;
 
     add(G.moves.length < 2 ? "✕ Abort" : "🏳 Resign", "btn btn-outline", () => {
       if (G.moves.length < 2) {
@@ -4841,7 +4963,9 @@ body.online-lock{overflow:hidden}
           button.classList.add("last-move");
         }
         if (square === checkSquare) button.classList.add("in-check");
-        if (G.selected === square) button.classList.add("selected");
+        if (G.selected === square || G.preSel === square) button.classList.add("selected");
+        if (G.premove && (square === G.premove.from || square === G.premove.to)) button.classList.add("premove");
+        if (G.preSel && premoveShape(G.preSel, square)) button.classList.add("premove-hint");
 
         const target = G.legal.find(m => m.to === square);
         if (target) {
@@ -4857,9 +4981,66 @@ body.online-lock{overflow:hidden}
     });
   }
 
+  // squares a piece could go to later (used for pre-moves)
+  function premoveShape(from, to) {
+    const piece = G.chess.get(from);
+    if (!piece || from === to) return false;
+    const df = to.charCodeAt(0) - from.charCodeAt(0);
+    const dr = Number(to[1]) - Number(from[1]);
+    const x = Math.abs(df), y = Math.abs(dr);
+    if (piece.type === "n") return x * y === 2;
+    if (piece.type === "b") return x === y;
+    if (piece.type === "r") return !x || !y;
+    if (piece.type === "q") return !x || !y || x === y;
+    if (piece.type === "k") {
+      const home = piece.color === "w" ? "e1" : "e8";
+      return (x <= 1 && y <= 1) || (from === home && !y && x === 2);
+    }
+    const dir = piece.color === "w" ? 1 : -1;
+    const start = piece.color === "w" ? "2" : "7";
+    return (dr === dir && x <= 1) || (!x && dr === 2 * dir && from[1] === start);
+  }
+
+  function onPremoveClick(square) {
+    const piece = G.chess.get(square);
+    if (G.premove) {                       // any tap cancels a waiting pre-move
+      G.premove = null;
+      G.preSel = piece && piece.color === G.myColor ? square : null;
+    } else if (G.preSel && premoveShape(G.preSel, square)) {
+      G.premove = { from: G.preSel, to: square };
+      G.preSel = null;
+    } else {
+      G.preSel = piece && piece.color === G.myColor && G.preSel !== square ? square : null;
+    }
+    renderBoard();
+  }
+
+  // runs as soon as the opponent has moved
+  function runPremove() {
+    if (!G || G.over || G.status !== "started" || G.chess.turn() !== G.myColor) return;
+    const wanted = G.premove;
+    const picked = G.preSel;
+    G.premove = G.preSel = null;
+    if (wanted) {
+      const legal = G.chess.moves({ square: wanted.from, verbose: true }).filter(m => m.to === wanted.to);
+      if (legal.length) {
+        playMove(wanted.from, wanted.to, legal[0].promotion ? "q" : undefined);
+        return;
+      }
+      renderBoard();
+    } else if (picked) {                    // keep the piece selected for a normal move
+      const piece = G.chess.get(picked);
+      if (piece && piece.color === G.myColor) {
+        G.selected = picked;
+        G.legal = G.chess.moves({ square: picked, verbose: true });
+        renderBoard();
+      }
+    }
+  }
+
   function onSquareClick(square) {
     if (!G || G.over) return;
-    if (G.chess.turn() !== G.myColor) return;
+    if (G.chess.turn() !== G.myColor) { onPremoveClick(square); return; }
 
     const targets = G.selected ? G.legal.filter(m => m.to === square) : [];
 
@@ -5081,11 +5262,27 @@ body.online-lock{overflow:hidden}
   button.addEventListener("click", openOverlay);
 
   // used by knockout tournaments to play a match on this board
-  window.chessnetOpenGame = function (id, color, rated) {
+  window.chessnetOpenGame = function (id, color, rated, knockout) {
+    if (G && G.id === id && !G.over && overlay.classList.contains("open")) return;
+    closePopup();
+    lobby = null;
     openOverlay();
     token = getToken();
     if (!token) return;
-    startGame({ gameId: id, color: color, rated: rated });
+    startGame({ gameId: id, color: color, rated: rated, knockout: knockout });
+  };
+
+  // true while you are playing, searching or waiting in a tournament
+  window.chessnetBoardBusy = () =>
+    overlay.classList.contains("open") && (!!lobby || !!(G && !G.over) || !!seekCtrl);
+
+  window.chessnetTournamentLobby = function (t) {
+    openOverlay();
+    token = getToken();
+    if (!token) return;
+    abortAll();
+    lobby = t;
+    showLobby();
   };
 })();
 </script>
@@ -5379,7 +5576,7 @@ main .home-shortcuts small{display:block}
       // don't wipe a half-filled form
       const typing = body.querySelector("#t-name");
       // don't reset an open knockout either
-      if ((!typing || !typing.value) && !body.querySelector("[data-ko-busy]")) renderTournaments();
+      if ((!typing || !typing.value) && !body.querySelector("[data-ko-busy], .th-panel:not(:empty)")) renderTournaments();
     }
     else renderAdmins();
   }
@@ -5845,8 +6042,8 @@ main .home-shortcuts small{display:block}
         '<label>Name</label><input id="t-name" maxlength="30" placeholder="Friday Chess">' +
         '<label>Time control</label><select id="t-time">' +
         '<optgroup label="Bullet"><option value="60,0">1+0</option><option value="120,1">2+1</option></optgroup>' +
-        '<optgroup label="Blitz"><option value="180,0">3+0</option><option value="180,2">3+2</option><option value="300,0" selected>5+0</option><option value="300,3">5+3</option></optgroup>' +
-        '<optgroup label="Rapid"><option value="600,0">10+0</option><option value="600,5">10+5</option><option value="900,10">15+10</option></optgroup></select>' +
+        '<optgroup label="Blitz"><option value="180,0">3+0</option><option value="180,2">3+2</option><option value="300,0">5+0</option><option value="300,3">5+3</option></optgroup>' +
+        '<optgroup label="Rapid (can be played on Chessnet)"><option value="600,0" selected>10+0</option><option value="600,5">10+5</option><option value="900,10">15+10</option></optgroup></select>' +
         '<div id="t-swiss" style="display:none"><label>Rounds</label><select id="t-rounds"><option>3</option><option selected>5</option><option>7</option><option>9</option></select></div>' +
         '<div id="t-arena"><label>Duration (minutes)</label><select id="t-minutes"><option>30</option><option selected>60</option><option>90</option><option>120</option></select></div>' +
         '<label>Start date and time</label><input id="t-start" type="datetime-local">' +
@@ -5941,7 +6138,7 @@ main .home-shortcuts small{display:block}
     // Tournaments created in Chessnet (includes open arenas)
     const saved = await db.from("chessnet_tournaments").select("*")
       .eq("open_to_all", mode === "free")
-      .order("starts_at", { ascending: false }).limit(20);
+      .order("starts_at", { ascending: false }).limit(50);
     if (saved.error) problem = "Saved tournaments: " + saved.error.message;
     else saved.data.forEach(t => found.set(t.id,
       { id: t.id, kind: t.kind, name: t.name, startsAt: t.starts_at, open: t.open_to_all }));
@@ -5949,7 +6146,7 @@ main .home-shortcuts small{display:block}
     // Tournaments Lichess lists under the team
     for (const type of mode === "free" ? [] : ["swiss", "arena"]) {
       try {
-        const res = await fetch(API + "/api/team/" + TEAM + "/" + type + "?max=10",
+        const res = await fetch(API + "/api/team/" + TEAM + "/" + type + "?max=40",
           { headers: headers({ Accept: "application/x-ndjson" }) });
         if (!res.ok) throw new Error("Could not load " + type + " list (" + res.status + ").");
         ndjson(await res.text()).forEach(t => {
@@ -5960,13 +6157,22 @@ main .home-shortcuts small{display:block}
     }
 
     const all = [...found.values()].sort((a, b) => new Date(b.startsAt) - new Date(a.startsAt));
-    el.innerHTML = (problem ? "<p>" + safe(problem) + "</p>" : "") + (all.length ? all.map(t => {
+    const limit = Number(el.dataset.limit || 10);
+    el.innerHTML = (problem ? "<p>" + safe(problem) + "</p>" : "") + (all.length ? all.slice(0, limit).map(t => {
       const link = API + (t.kind === "swiss" ? "/swiss/" : "/tournament/") + encodeURIComponent(t.id);
       return '<div class="hub-row"><div class="who"><strong>' + safe(t.name) + "</strong><small>" +
         (t.kind === "swiss" ? "Swiss" : "Arena") + (t.open ? " · Open" : "") + " · " +
-        safe(new Date(t.startsAt).toLocaleString()) + "</small>" + shareButtons(link) + "</div></div>";
-    }).join("") : "No tournaments yet.");
+        safe(new Date(t.startsAt).toLocaleString()) + "</small>" +
+        '<div class="hub-tabs"><button type="button" data-view="' + safe(t.id) + '" data-kind="' + (t.kind === "swiss" ? "swiss" : "tournament") +
+        '">Open on Chessnet</button></div><div class="th-panel"></div>' + shareButtons(link) + "</div></div>";
+    }).join("") + (all.length > limit ? '<button type="button" data-more>Show older tournaments</button>' : "") : "No tournaments yet.");
     bindShare(el);
+    const more = el.querySelector("[data-more]");
+    if (more) more.onclick = () => { el.dataset.limit = limit + 10; listTournaments(root, mode); };
+    el.querySelectorAll("[data-view]").forEach(b => {
+      b.onclick = () => window.chessnetTournamentView(
+        b.closest(".who").querySelector(".th-panel"), b.dataset.view, b.dataset.kind, headers, b);
+    });
   }
 
   // ---------- ADMINS (owner only) ----------
@@ -7361,6 +7567,111 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
   refreshUser();
 })();
 </script>
+<style>
+.online-overlay .chess-square.premove{box-shadow:inset 0 0 0 100px rgba(72,160,255,.55)!important}
+.online-overlay .chess-square.premove-hint{box-shadow:inset 0 0 0 3px rgba(72,160,255,.9)!important}
+.online-count{text-align:center;color:#ffd34d;font-weight:bold;font-size:14px;min-height:18px;margin:2px 0}
+</style>
+<style>
+.th-panel:not(:empty){margin:6px 0;border-top:1px solid #492467;padding-top:8px;font-size:13px}
+.th-panel table{width:100%;border-collapse:collapse;margin:6px 0}
+.th-panel th{font-size:10px;color:#9e89c1;text-align:left;padding:4px}
+.th-panel td{padding:6px 4px;border-top:1px solid #34224f;overflow-wrap:anywhere}
+.th-panel .th-game{display:flex;justify-content:space-between;gap:6px;border-top:1px solid #34224f;padding:7px 2px;color:#fff;text-decoration:none}
+.th-panel .th-game b{white-space:nowrap}
+.th-panel input{width:100%;box-sizing:border-box;padding:9px;border-radius:7px;border:1px solid #69318a;background:#211136;color:#fff}
+</style>
+<script>
+// CHESSNET ARENA & SWISS: join and play, standings, game history
+(function () {
+  const API = "https://lichess.org";
+  const safe = v => String(v ?? "").replace(/[&<>"']/g, c =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const ndjson = text => text.split("\n").filter(l => l.trim()).map(l => JSON.parse(l));
+
+  window.chessnetTournamentView = async function (panel, id, kind, headers, button) {
+    if (panel.innerHTML) { panel.innerHTML = ""; button.textContent = "Open on Chessnet"; return; }
+    button.textContent = "Close";
+    panel.textContent = "Loading from Lichess...";
+    const base = API + "/api/" + kind + "/" + encodeURIComponent(id);
+    const get = async (url, many) => {
+      const res = await fetch(url, { headers: headers({ Accept: many ? "application/x-ndjson" : "application/json" }) });
+      if (!res.ok) throw new Error(res.status === 429 ? "Lichess is limiting requests. Wait a minute." : "Lichess error " + res.status);
+      return many ? ndjson(await res.text()) : res.json();
+    };
+    try {
+      const t = await get(base);
+      const startsAt = new Date(t.startsAt || Date.now() + (t.secondsToStart || 0) * 1000).getTime();
+      const finished = !!t.isFinished || t.status === "finished";
+      const seconds = (t.clock?.limit || 0) + 40 * (t.clock?.increment || 0);
+      const rapid = seconds >= 480;
+      const name = t.fullName || t.name || "Tournament";
+      panel.innerHTML = "<p>" + (finished ? "<b>Finished</b>" : startsAt > Date.now() ? "<b>Not started yet</b>" : "<b>Playing now</b>") +
+        " · " + safe((t.clock?.limit || 0) / 60 + "+" + (t.clock?.increment || 0)) + " · " + safe(t.nbPlayers ?? 0) + " players</p>" +
+        (finished ? "" : rapid
+          ? '<button type="button" data-join>Join and play on Chessnet</button><p data-msg></p>'
+          : "<p>Lichess only lets apps like Chessnet play Rapid or slower in tournaments. Join and play this one on Lichess (use Open below).</p>") +
+        '<div class="hub-tabs"><button type="button" data-tab="results">Standings</button><button type="button" data-tab="games" class="off">Games</button></div><div data-out></div>';
+
+      const join = panel.querySelector("[data-join]");
+      if (join) join.onclick = async () => {
+        const msg = panel.querySelector("[data-msg]");
+        join.disabled = true;
+        msg.textContent = "Joining...";
+        try {
+          const res = await fetch(base + "/join", { method: "POST", headers: headers() });
+          if (!res.ok) {
+            const text = await res.text();
+            throw new Error(res.status === 401 || res.status === 403
+              ? "Reconnect Lichess in Chess Accounts, then try again." : "Lichess says: " + text.slice(0, 200));
+          }
+          msg.textContent = "Joined!";
+          window.chessnetTournamentLobby({ id: id, kind: kind, name: name, startsAt: startsAt });
+        } catch (e) { msg.textContent = e.message; }
+        join.disabled = false;
+      };
+
+      const out = panel.querySelector("[data-out]");
+      const cache = {};
+      let current = "results";
+      const draw = async tab => {
+        current = tab;
+        panel.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("off", b.dataset.tab !== tab));
+        out.textContent = "Loading...";
+        try {
+          if (!cache[tab]) cache[tab] = await get(tab === "results" ? base + "/results?nb=100" : base + "/games?moves=false", true);
+        } catch (e) { out.textContent = e.message; return; }
+        if (current !== tab) return;
+        const rows = cache[tab];
+        if (!rows.length) { out.textContent = tab === "results" ? "No standings yet." : "No games yet."; return; }
+        if (tab === "results") {
+          out.innerHTML = "<table><tr><th>#</th><th>PLAYER</th><th>POINTS</th><th>PERFORMANCE</th></tr>" +
+            rows.map(r => "<tr><td>" + safe(r.rank) + "</td><td><b>" + safe(r.username) + "</b> <small>" + safe(r.rating) + "</small></td><td>" +
+              safe(r.score ?? r.points) + "</td><td>" + safe(r.performance ?? "–") + "</td></tr>").join("") + "</table>";
+          return;
+        }
+        const who = side => side?.user?.name || side?.user?.id || side?.name || side?.userId || "Player";
+        out.innerHTML = '<input placeholder="Search a player\'s games"><div></div>';
+        const list = out.lastChild;
+        const paint = word => {
+          const found = rows.filter(g => (who(g.players?.white) + " " + who(g.players?.black)).toLowerCase().includes(word));
+          list.innerHTML = "<p>" + found.length + " games" + (found.length > 60 ? " (showing 60, search to find more)" : "") + " · tap to replay on Lichess</p>" +
+            found.slice(0, 60).map(g => '<a class="th-game" target="_blank" rel="noopener" href="' + API + "/" + encodeURIComponent(g.id) + '"><span>' +
+              safe(who(g.players?.white)) + " vs " + safe(who(g.players?.black)) + "</span><b>" +
+              (g.status === "started" ? "Playing" : g.winner === "white" ? "1–0" : g.winner === "black" ? "0–1"
+                : ["aborted", "noStart"].includes(g.status) ? "–" : "½–½") + "</b></a>").join("");
+        };
+        out.querySelector("input").oninput = e => paint(e.target.value.trim().toLowerCase());
+        paint("");
+      };
+      panel.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => draw(b.dataset.tab));
+      draw("results");
+    } catch (e) {
+      panel.textContent = e.message;
+    }
+  };
+})();
+</script>
 <!-- ===== CHESSNET KNOCKOUT START ===== -->
 <style>
 .ko{margin-top:6px;font-size:13px;color:#f4f0fb}
@@ -7426,45 +7737,100 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
   };
   const roundName = (round, rounds) => ["Final", "Semi-final", "Quarter-final", "Round of 16"][rounds - 1 - round];
 
-  // ---------- SCORING: everything is worked out from real Lichess games ----------
-  // Two games each. If level after two, the next game that breaks the tie decides.
-  function score(k, a, b, games, readyAt) {
-    const m = { points: [0, 0], games: [], winner: null, decidedAt: null };
-    games.filter(g =>
-      g.createdAt >= readyAt &&
-      g.variant === "standard" &&
-      g.clock && g.clock.initial === k.clock_limit && g.clock.increment === k.clock_inc &&
-      !!g.rated === !!k.rated &&
-      !["created", "started", "aborted", "noStart", "unknownFinish"].includes(g.status)
-    ).sort((x, y) => x.createdAt - y.createdAt).forEach(g => {
-      if (m.winner) return;
-      const white = g.players?.white?.user?.id, black = g.players?.black?.user?.id;
-      if (!((white === a && black === b) || (white === b && black === a))) return;
-      let result = "½–½";
-      if (g.winner) {
-        const id = g.winner === "white" ? white : black;
-        m.points[id === a ? 0 : 1] += 1;
-        result = g.winner === "white" ? "1–0" : "0–1";
-      } else {
-        m.points[0] += 0.5;
-        m.points[1] += 0.5;
+  // ---------- SCORING: real Lichess games, plus the 1-minute rule ----------
+  const WAIT = 60000;
+  const ms = v => new Date(v).getTime();
+
+  // N games per match. Level at the end? Extra games until one breaks the tie.
+  function score(k, a, b, games, events, info) {
+    const total = info.isFinal ? k.final_games || 2 : k.games_per_match || 2;
+    const auto = !!k.starts_at;
+    const m = { points: [0, 0], games: [], winner: null, decidedAt: null, total: total, live: null, ready: {}, deadline: null };
+
+    const between = games.filter(g => {
+      const w = g.players?.white?.user?.id, bl = g.players?.black?.user?.id;
+      return g.createdAt >= info.readyAt && g.variant === "standard" &&
+        g.clock && g.clock.initial === k.clock_limit && g.clock.increment === k.clock_inc &&
+        !!g.rated === !!k.rated && ((w === a && bl === b) || (w === b && bl === a));
+    }).sort((x, y) => x.createdAt - y.createdAt);
+
+    // a stopped game only counts when the 1-minute rule was reported for it
+    const usable = between.map(g => {
+      if (g.status === "started" || g.status === "created") return { game: g, open: true };
+      if (g.status === "aborted" || g.status === "noStart") {
+        const plies = g.moves ? g.moves.split(" ").filter(Boolean).length : 0;
+        if (plies > 1) return null;
+        const loser = g.players[plies ? "black" : "white"].user.id;
+        const reported = events.some(e => e.kind === "forfeit" && e.game_id === g.id &&
+          e.player === (loser === a ? b : a) && ms(e.at) >= g.createdAt + WAIT - 5000);
+        return reported ? { game: g, winnerId: loser === a ? b : a, note: "no first move in 1 minute" } : null;
       }
-      m.games.push({ id: g.id, white: white, black: black, result: result });
-      if (m.games.length >= 2 && m.points[0] !== m.points[1]) {
+      if (g.status === "unknownFinish") return null;
+      return { game: g, winnerId: g.winner ? g.players[g.winner].user.id : null };
+    }).filter(Boolean);
+
+    let cursor = info.readyAt, next = 0;
+    for (let no = 1; no <= 40 && !m.winner; no++) {
+      while (usable[next] && usable[next].game.createdAt < cursor) next++;
+      let item = usable[next];
+      let byDefault = null;
+
+      if (auto) {
+        const opening = info.round === 0 && no === 1;
+        const here = events.filter(e => e.kind === "ready" && e.game_no === no &&
+          (e.player === a || e.player === b) && ms(e.at) >= (opening ? ms(k.starts_at) - 120000 : 0));
+        if (here.length) {
+          const first = Math.min(...here.map(e => ms(e.at)));
+          const deadline = opening && first <= ms(k.starts_at) + WAIT ? ms(k.starts_at) + WAIT : first + WAIT;
+          const present = here.filter(e => ms(e.at) <= deadline).map(e => e.player);
+          if (present.length === 1 && !(item && item.game.createdAt <= deadline)) {
+            if (info.now > deadline + 4000) byDefault = { winnerId: present[0], at: deadline };
+          }
+          if (!item || item.game.createdAt > deadline) {
+            here.forEach(e => m.ready[e.player] = true);
+            m.deadline = deadline;
+          }
+        }
+      }
+
+      let winnerId, endedAt, entry;
+      if (byDefault) {
+        winnerId = byDefault.winnerId;
+        endedAt = byDefault.at;
+        cursor = byDefault.at;
+        entry = { id: null, note: "opponent did not show up in 1 minute", white: no % 2 ? a : b, black: no % 2 ? b : a };
+      } else if (item) {
+        if (item.open) { m.live = item.game; break; }
+        next++;
+        winnerId = item.winnerId;
+        endedAt = item.game.lastMoveAt || item.game.createdAt;
+        cursor = item.game.createdAt + 1;
+        entry = { id: item.game.id, note: item.note || "", white: item.game.players.white.user.id, black: item.game.players.black.user.id };
+      } else break;
+
+      if (winnerId) m.points[winnerId === a ? 0 : 1] += 1;
+      else { m.points[0] += 0.5; m.points[1] += 0.5; }
+      entry.result = !winnerId ? "½–½" : winnerId === entry.white ? "1–0" : "0–1";
+      m.games.push(entry);
+      m.ready = {};
+      m.deadline = null;
+
+      const lead = Math.abs(m.points[0] - m.points[1]);
+      if (lead > 0 && (no >= total || lead > total - no)) {
         m.winner = m.points[0] > m.points[1] ? a : b;
-        m.decidedAt = g.lastMoveAt || g.createdAt;
+        m.decidedAt = endedAt;
       }
-    });
+    }
     return m;
   }
 
   const gameCache = {};
-  async function pairGames(k, a, b, since, finished) {
+  async function pairGames(k, a, b, since, finished, maxAge) {
     const key = [k.id, a, b, since].join("|");
     const saved = gameCache[key];
-    if (saved && (saved.done || Date.now() - saved.at < 15000)) return saved.games;
+    if (saved && (saved.done || Date.now() - saved.at < maxAge)) return saved.games;
     const res = await fetch(API + "/api/games/user/" + encodeURIComponent(a) + "?vs=" +
-      encodeURIComponent(b) + "&since=" + Math.floor(since) + "&max=50&moves=false&sort=dateAsc",
+      encodeURIComponent(b) + "&since=" + Math.floor(since) + "&max=60&moves=true&ongoing=true&sort=dateAsc",
       { headers: headers({ Accept: "application/x-ndjson" }) });
     if (!res.ok) throw new Error(res.status === 429
       ? "Lichess is limiting requests. Wait a minute, then refresh."
@@ -7474,8 +7840,16 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     return games;
   }
 
-  async function buildBracket(k) {
+  async function loadEvents(koId) {
+    const result = await db.from("chessnet_ko_events").select("*").eq("ko_id", koId);
+    if (result.error) throw new Error("Please run the new database update (" + result.error.message + ").");
+    return result.data || [];
+  }
+
+  // only = a player id: load just what is needed to follow that player
+  async function buildBracket(k, maxAge) {
     const rounds = Math.log2(k.size);
+    const events = k.starts_at ? await loadEvents(k.id) : [];
     const bracket = [];
     for (let r = 0; r < rounds; r++) {
       bracket.push([]);
@@ -7483,17 +7857,22 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         const feeders = r ? [bracket[r - 1][s * 2], bracket[r - 1][s * 2 + 1]] : null;
         const a = r ? feeders[0].winner : k.players[s * 2].id;
         const b = r ? feeders[1].winner : k.players[s * 2 + 1].id;
-        const match = { key: r + "-" + s, a: a, b: b, points: [0, 0], games: [], winner: null, decidedAt: null };
+        const key = r + "-" + s;
+        let match = { key: key, round: r, a: a, b: b, points: [0, 0], games: [], winner: null, decidedAt: null,
+          total: r === rounds - 1 ? k.final_games || 2 : k.games_per_match || 2, live: null, ready: {}, deadline: null };
         if (a && b) {
-          match.readyAt = r ? Math.max(feeders[0].decidedAt, feeders[1].decidedAt)
-            : new Date(k.created_at).getTime();
-          const games = await pairGames(k, a, b, match.readyAt,
-            list => !!score(k, a, b, list, match.readyAt).winner);
-          Object.assign(match, score(k, a, b, games, match.readyAt));
-          const decision = k.overrides && k.overrides[match.key];
+          const readyAt = r ? Math.max(feeders[0].decidedAt, feeders[1].decidedAt)
+            : ms(k.starts_at ? k.starts_at : k.created_at) - (k.starts_at ? 120000 : 0);
+          const mine = events.filter(e => e.match_key === key);
+          const info = () => ({ readyAt: readyAt, round: r, isFinal: r === rounds - 1, now: Date.now() });
+          const started = !k.starts_at || Date.now() >= readyAt;
+          const games = started ? await pairGames(k, a, b, readyAt,
+            list => !!score(k, a, b, list, mine, info()).winner, maxAge) : [];
+          match = Object.assign(match, score(k, a, b, games, mine, info()), { readyAt: readyAt, events: mine });
+          const decision = k.overrides && k.overrides[key];
           if (decision && (decision.id === a || decision.id === b) && !match.winner) {
             match.winner = decision.id;
-            match.decidedAt = new Date(decision.at).getTime();
+            match.decidedAt = ms(decision.at);
             match.byOrganiser = true;
           }
         }
@@ -7663,6 +8042,192 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     } catch (e) { note.textContent = "Could not find your game. Open Lichess to continue it."; }
   }
 
+  const gameOptions = chosen => [1, 2, 3, 4, 5, 6].map(n => '<option value="' + n + '"' +
+    (n === chosen ? " selected" : "") + ">" + n + (n === 1 ? " game" : " games") + "</option>").join("");
+  const matchText = k => (k.games_per_match || 2) + " per match" +
+    ((k.final_games || 2) !== (k.games_per_match || 2) ? ", " + (k.final_games || 2) + " in Final" : "");
+  const startText = k => !k.starts_at ? "" : ms(k.starts_at) > Date.now()
+    ? "Starts " + new Date(k.starts_at).toLocaleString() : "Started " + new Date(k.starts_at).toLocaleString();
+
+  // ---------- AUTOMATIC START (runs anywhere in the app) ----------
+  const agent = { next: 0, busy: false, paused: false, sig: "", conn: null, list: [], listAt: 0, opened: {}, finished: {} };
+
+  function banner(text, canPause) {
+    let el = document.getElementById("ko-banner");
+    if (!text) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "ko-banner";
+      el.className = "ko";
+      el.style.cssText = "position:fixed;left:10px;right:10px;bottom:76px;max-width:430px;margin:0 auto;z-index:3450;background:#2d1c4d;border:1px solid #f044ad;border-radius:10px;padding:9px 11px;display:flex;gap:8px;align-items:center";
+      el.innerHTML = '<span style="flex:1;line-height:1.4"></span><button type="button" class="ko-b ko-o">Pause</button>';
+      el.lastChild.onclick = () => { agent.paused = true; stopConnection(true); banner(""); };
+      document.body.appendChild(el);
+    }
+    el.firstChild.textContent = text;
+    el.lastChild.style.display = canPause ? "" : "none";
+  }
+
+  function stopConnection(cancel) {
+    const c = agent.conn;
+    agent.conn = null;
+    if (!c) return;
+    c.ctrl.abort();
+    if (cancel && c.sent && !c.accepted) {
+      fetch(API + "/api/challenge/" + c.sent + "/cancel", { method: "POST", headers: headers() }).catch(() => {});
+    }
+  }
+
+  function boardFor(k, match, me) {
+    return {
+      noFirstMove: async gameId => {
+        const result = await db.rpc("chessnet_ko_event", { p_ko: k.id, p_match: match.key,
+          p_no: match.games.length + 1, p_player: me, p_kind: "forfeit", p_game: gameId });
+        if (result.error) throw new Error(result.error.message);
+        agent.next = 0;
+      }
+    };
+  }
+
+  function startOnBoard(k, match, me, id, color) {
+    agent.opened[id] = true;
+    stopConnection(false);
+    banner("");
+    if (window.chessnetOpenGame) window.chessnetOpenGame(id, color, k.rated, boardFor(k, match, me));
+  }
+
+  // White sends the challenge, Black accepts it, with no button to press
+  function connectPlayers(k, match, me, opp, myColor) {
+    const sig = k.id + match.key + "#" + (match.games.length + 1);
+    if (agent.conn && agent.conn.sig === sig) return;
+    stopConnection(true);
+    const conn = agent.conn = { sig: sig, ctrl: new AbortController(), sent: null, accepted: false };
+    const done = () => { if (agent.conn === conn) agent.conn = null; };
+    const failed = e => { if (e.name !== "AbortError") banner("Could not start the game: " + e.message.slice(0, 120), true); done(); };
+
+    if (myColor === "white") {
+      fetch(API + "/api/challenge/" + encodeURIComponent(opp), {
+        method: "POST", signal: conn.ctrl.signal,
+        headers: headers({ Accept: "application/x-ndjson" }),
+        body: new URLSearchParams({ "clock.limit": k.clock_limit, "clock.increment": k.clock_inc,
+          rated: String(!!k.rated), color: "white", variant: "standard", keepAliveStream: "true" })
+      }).then(async res => {
+        if (!res.ok) throw new Error(await res.text() || "Lichess error " + res.status);
+        await readLines(res, data => {
+          const info = data.challenge || data;
+          if (info.id) conn.sent = info.id;
+          if (data.done === "accepted") {
+            conn.accepted = true;
+            startOnBoard(k, match, me, conn.sent, "white");
+          }
+        });
+        done();
+      }).catch(failed);
+    } else {
+      fetch(API + "/api/stream/event", { headers: headers({ Accept: "application/x-ndjson" }), signal: conn.ctrl.signal })
+        .then(async res => {
+          if (!res.ok) throw new Error("Reconnect Lichess in Chess Accounts (" + res.status + ")");
+          await readLines(res, event => {
+            const c = event.challenge;
+            if (event.type !== "challenge" || !c || conn.accepted) return;
+            if (c.challenger?.id !== opp || c.destUser?.id !== me || c.variant?.key !== "standard" ||
+                c.timeControl?.limit !== k.clock_limit || c.timeControl?.increment !== k.clock_inc ||
+                !!c.rated !== !!k.rated || (c.finalColor || c.color) !== "white") return;
+            conn.accepted = true;
+            fetch(API + "/api/challenge/" + c.id + "/accept", { method: "POST", headers: headers() })
+              .then(answer => {
+                if (!answer.ok) throw new Error("Lichess could not accept (" + answer.status + ")");
+                startOnBoard(k, match, me, c.id, "black");
+              }).catch(failed);
+          });
+          done();
+        }).catch(failed);
+    }
+  }
+
+  // look after the player's current match; returns how soon to look again
+  async function follow(me) {
+    if (Date.now() - agent.listAt > 30000) {
+      const result = await db.from("chessnet_knockouts").select("*").order("created_at", { ascending: false }).limit(30);
+      agent.listAt = Date.now();
+      agent.list = (result.data || []).filter(k => k.starts_at && k.players.some(p => p.id === me) &&
+        ms(k.starts_at) - Date.now() < 15 * 60000 && Date.now() - ms(k.starts_at) < 12 * 3600000)
+        .sort((x, y) => ms(x.starts_at) - ms(y.starts_at));
+    }
+    for (const k of agent.list) {
+      if (agent.finished[k.id]) continue;
+      const wait = ms(k.starts_at) - Date.now();
+      if (wait > 120000) {
+        banner("🏆 " + k.name + " starts in " + Math.ceil(wait / 60000) + " min. Keep Chessnet open.", false);
+        return 20000;
+      }
+      const bracket = await buildBracket(k, 4000);
+      const all = [].concat(...bracket);
+      const mine = all.filter(x => x.a === me || x.b === me);
+      const lost = mine.some(x => x.winner && x.winner !== me);
+      if (lost || all[all.length - 1].winner) { agent.finished[k.id] = true; continue; }
+      const match = mine.find(x => !x.winner);
+      if (!match || !match.a || !match.b) {
+        stopConnection(true);
+        banner("🏆 " + k.name + ": waiting for the other match. Stay in Chessnet.", false);
+        return 8000;
+      }
+      const opp = match.a === me ? match.b : match.a;
+      const oppName = (k.players.find(p => p.id === opp) || {}).name || opp;
+      const no = match.games.length + 1;
+      const myColor = (match.a === me) === (match.games.length % 2 === 0) ? "white" : "black";
+
+      if (match.live) {
+        stopConnection(false);
+        banner("");
+        if (!agent.opened[match.live.id]) startOnBoard(k, match, me, match.live.id,
+          match.live.players.white.user.id === me ? "white" : "black");
+        return 8000;
+      }
+      if (!match.ready[me]) {
+        const result = await db.rpc("chessnet_ko_event",
+          { p_ko: k.id, p_match: match.key, p_no: no, p_player: me, p_kind: "ready" });
+        if (result.error) { banner("🏆 " + result.error.message, false); return 15000; }
+        return 1500;
+      }
+      if (wait > 0 && match.round === 0 && no === 1) {
+        banner("🏆 Your match vs " + oppName + " starts in " + Math.ceil(wait / 1000) + "s. You are checked in.", true);
+        return 1000;
+      }
+      if (match.ready[opp]) {
+        banner("🏆 Game " + no + " vs " + oppName + " (you are " + myColor + "). Starting...", true);
+        // a short pause between games to see the last result
+        if (no > 1) await sleep(5000);
+        if (!agent.paused && !window.chessnetBoardBusy?.()) connectPlayers(k, match, me, opp, myColor);
+        return 5000;
+      }
+      stopConnection(true);
+      const left = match.deadline ? Math.max(0, Math.ceil((match.deadline - Date.now()) / 1000)) : 60;
+      banner("🏆 Game " + no + ": waiting for " + oppName + " · " + left + "s", true);
+      return 3000;
+    }
+    stopConnection(true);
+    banner("");
+    return 30000;
+  }
+
+  async function agentTick() {
+    if (agent.busy || agent.paused || document.hidden || Date.now() < agent.next) return;
+    if (!token() || window.chessnetBoardBusy?.()) { if (window.chessnetBoardBusy?.()) banner(""); return; }
+    agent.busy = true;
+    let delay = 30000;
+    try {
+      const session = (await db.auth.getSession()).data.session;
+      const me = session ? await myLichessId() : "";
+      if (me) delay = await follow(me);
+      else banner("");
+    } catch (e) { delay = 20000; }
+    agent.next = Date.now() + delay;
+    agent.busy = false;
+  }
+  setInterval(agentTick, 1000);
+  document.addEventListener("visibilitychange", () => { agent.next = 0; });
+
   // ---------- SCREEN ----------
   function mount(root, mode) {
     root.className = "ko";
@@ -7694,7 +8259,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         const item = document.createElement("div");
         item.className = "ko-item";
         item.innerHTML = "<div><b>" + safe(k.name) + "</b><small>" + k.size + " players · " + timeName(k) +
-          " · " + (k.rated ? "Rated" : "Casual") + '</small></div><button type="button" class="ko-b ko-o">Open</button>';
+          " · " + (k.rated ? "Rated" : "Casual") + "</small><small>" + safe(startText(k)) + '</small></div><button type="button" class="ko-b ko-o">Open</button>';
         item.querySelector("button").onclick = () => { state.open = k; state.selected = null; show(); };
         list.appendChild(item);
       });
@@ -7711,12 +8276,17 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         (mode === "team"
           ? '<label>Choose team members <b data-count></b></label><input data-search placeholder="Search names"><div class="ko-pick" data-pick>Loading team...</div>'
           : '<label>Lichess usernames, one on each line</label><textarea data-names rows="6" placeholder="username1&#10;username2&#10;username3&#10;username4"></textarea>') +
-        '<p class="ko-note">Chessnet draws the pairs randomly. Each match is 2 games with colours swapped. If level, play more games until one breaks the tie.</p>' +
+        '<label>Games in each match</label><select data-games>' + gameOptions(2) + "</select>" +
+        '<label>Games in the Final</label><select data-final>' + gameOptions(2) + "</select>" +
+        '<label>Starts</label><select data-when><option value="3">In 3 minutes</option><option value="5" selected>In 5 minutes</option><option value="10">In 10 minutes</option><option value="30">In 30 minutes</option><option value="pick">Choose date and time</option></select>' +
+        '<input data-date type="datetime-local" style="display:none">' +
+        '<p class="ko-note">Chessnet draws the pairs randomly and starts the games by itself. Colours swap each game. If level, extra games are played until one breaks the tie.<br><b>1-minute rule:</b> each player must have Chessnet open. Whoever is not there within 1 minute, or makes no first move within 1 minute, loses that game.</p>' +
         '<button type="button" class="ko-b ko-wide" data-draw>Draw random pairs</button>' +
         '<button type="button" class="ko-b ko-o ko-wide" data-cancel>Cancel</button><p class="ko-note" data-msg></p>';
       const $ = q => root.querySelector(q);
       const chosen = new Set();
       $("[data-cancel]").onclick = home;
+      $("[data-when]").onchange = e => $("[data-date]").style.display = e.target.value === "pick" ? "" : "none";
 
       if (mode === "team") {
         const pick = $("[data-pick]");
@@ -7753,6 +8323,9 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
           return;
         }
         if (!ids.every(id => /^[a-z0-9_-]{2,30}$/.test(id))) { msg.textContent = "Check the usernames."; return; }
+        const when = $("[data-when]").value;
+        const picked = new Date($("[data-date]").value).getTime();
+        if (when === "pick" && !(picked > Date.now() + 120000)) { msg.textContent = "Choose a start time at least 2 minutes from now."; return; }
         if (!confirm("Make the random draw now? Players cannot be changed afterwards.")) return;
         button.disabled = true;
         msg.textContent = "Checking players...";
@@ -7766,10 +8339,15 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
           const saved = await db.from("chessnet_knockouts").insert({
             name: name, mode: mode, size: size, clock_limit: time[0], clock_inc: time[1],
             rated: $("[data-rated]").value === "true",
+            games_per_match: Number($("[data-games]").value),
+            final_games: Number($("[data-final]").value),
+            starts_at: new Date(when === "pick" ? picked : Date.now() + Number(when) * 60000 + 5000).toISOString(),
             players: found.map(u => ({ id: u.id, name: u.username }))
           }).select().single();
           if (saved.error) throw new Error(saved.error.message);
           root.removeAttribute("data-ko-busy");
+          agent.listAt = 0;
+          agent.next = 0;
           state.open = saved.data;
           state.selected = null;
           show();
@@ -7792,7 +8370,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       try {
         const fresh = await db.from("chessnet_knockouts").select("*").eq("id", k.id).maybeSingle();
         if (fresh.data) state.open = fresh.data;
-        const bracket = await buildBracket(state.open);
+        const bracket = await buildBracket(state.open, 12000);
         const me = await myLichessId();
         const session = (await db.auth.getSession()).data.session;
         const organiser = !!session && (state.open.created_by === session.user.id || await isStaff(session.user.id));
@@ -7841,7 +8419,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       root.dataset.shown = k.id;
       root.innerHTML = '<button type="button" class="ko-b ko-o" data-back>‹ All knockouts</button>' +
         "<h3>" + safe(k.name) + '</h3><span class="ko-sub">' + k.size + " players · " + timeName(k) + " · " +
-        (k.rated ? "Rated" : "Casual") + " · Tap a match for details</span>" +
+        (k.rated ? "Rated" : "Casual") + " · " + matchText(k) + '</span><span class="ko-sub">' + safe(startText(k)) + " · Tap a match for details</span>" +
         '<div class="ko-scroll"><div class="ko-cols">' + bracket.map((list, r) =>
           '<div class="ko-col"><div class="ko-round">' + roundName(r, bracket.length) + '</div><div class="ko-matches">' +
           list.map(m => '<div class="ko-match' + (m.key === state.selected ? " sel" : "") + '" data-match="' + m.key + '">' +
@@ -7852,7 +8430,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         '<div class="ko-acts"><button type="button" class="ko-b ko-o" data-refresh>↻ Refresh scores</button>' +
         '<button type="button" class="ko-b ko-o" data-share>Copy invitation</button>' +
         (organiser ? '<button type="button" class="ko-b ko-o" data-delete>Delete</button>' : "") +
-        '</div><p class="ko-note">Scores come from finished Lichess games between the two players with the same time control and rated setting, played after their match became ready.</p>';
+        '</div><p class="ko-note">Scores come from finished Lichess games between the two players with the same time control and rated setting, played after their match became ready.' + (k.starts_at ? " Players: keep Chessnet open and your phone awake. Your games start by themselves." : "") + "</p>";
 
       root.querySelector(".ko-scroll").scrollLeft = oldScroll;
       const $ = q => root.querySelector(q);
@@ -7862,13 +8440,21 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       if (!m.a || !m.b) {
         detail.textContent = "This match starts when both earlier matches have winners.";
       } else {
-        let text = "<b>" + safe(nameOf(m.a)) + " " + m.points[0] + " – " + m.points[1] + " " + safe(nameOf(m.b)) + "</b><br>";
-        text += m.games.map((g, i) => '<a class="ko-link" target="_blank" rel="noopener" href="' + API + "/" +
-          encodeURIComponent(g.id) + '">Game ' + (i + 1) + "</a>: " + safe(nameOf(g.white)) + " " + g.result + " " + safe(nameOf(g.black))).join("<br>");
+        let text = "<b>" + safe(nameOf(m.a)) + " " + m.points[0] + " – " + m.points[1] + " " + safe(nameOf(m.b)) + "</b> · " + m.total + (m.total === 1 ? " game" : " games") + "<br>";
+        text += m.games.map((g, i) => (g.id ? '<a class="ko-link" target="_blank" rel="noopener" href="' + API + "/" +
+          encodeURIComponent(g.id) + '">Game ' + (i + 1) + "</a>" : "Game " + (i + 1)) + ": " + safe(nameOf(g.white)) + " " + g.result + " " + safe(nameOf(g.black)) +
+          (g.note ? " <small>(" + g.note + ")</small>" : "")).join("<br>");
         if (m.winner) text += "<br><b>" + safe(nameOf(m.winner)) + " goes through" +
           (m.byOrganiser ? " (organiser's decision)" : "") + ".</b>";
-        else if (m.games.length >= 2) text += "<br>Level. The next game that breaks the tie decides.";
-        else if (!m.games.length) text += "No games counted yet.";
+        else {
+          if (m.games.length >= m.total) text += "<br>Level. The next game that breaks the tie decides.";
+          else if (!m.games.length) text += "No games counted yet.";
+          if (k.starts_at && m.deadline && !m.live) {
+            const there = [m.a, m.b].filter(id => m.ready[id]);
+            text += "<br>" + safe(there.map(nameOf).join(" and ")) + (there.length > 1 ? " are" : " is") + " here." +
+              (there.length === 1 ? " Opponent has " + Math.max(0, Math.ceil((m.deadline - Date.now()) / 1000)) + "s." : "");
+          }
+        }
         detail.innerHTML = text + '<div class="ko-acts" data-acts></div><div class="ko-sub" data-note></div>';
         const acts = detail.querySelector("[data-acts]");
         const add = (label, fn, outline) => {
@@ -7891,7 +8477,10 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         if (!m.winner && (m.a === me || m.b === me)) {
           const opp = m.a === me ? m.b : m.a;
           if (live[m.key]) add("Return to my game", () => resumeGame(opp, detail.querySelector("[data-note]")));
-          else {
+          else if (k.starts_at) {
+            add("Return to my game", () => resumeGame(opp, detail.querySelector("[data-note]")), true);
+            add("Resume auto-start", () => { agent.paused = false; agent.next = 0; detail.querySelector("[data-note]").textContent = "Auto-start is on."; });
+          } else {
             add("Play on Chessnet", () => playPopup(k, m, me, nameOf));
             add("Return to unfinished game", () => resumeGame(opp, detail.querySelector("[data-note]")), true);
           }
@@ -7903,6 +8492,14 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
             if (result.error) alert(result.error.message);
             else show();
           }, true));
+        }
+        if (organiser && k.starts_at && m.a && m.b) {
+          add("Reset no-show results", async () => {
+            if (!confirm("Remove the default wins and 'advance' decision for this match? Do this only if no later match has started.")) return;
+            const result = await db.rpc("chessnet_ko_reset", { p_id: k.id, p_match: m.key });
+            if (result.error) alert(result.error.message);
+            else show();
+          }, true);
         }
       }
 
@@ -7929,8 +8526,8 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
 
     const timer = setInterval(() => {
       if (!alive()) { clearInterval(timer); return; }
-      if (state.open && visible()) show();
-    }, 25000);
+      if (state.open && visible() && !window.chessnetBoardBusy?.()) show();
+    }, 15000);
 
     home();
     return { refresh: () => { if (!state.open && !root.hasAttribute("data-ko-busy")) home(); } };
