@@ -931,27 +931,84 @@ main .panel:not(.chess-game-panel),.v2 .v2-card,.hub-box{border-radius:6px!impor
 }
 @media(max-width:340px){header .main-nav a{font-size:10.5px}header .main-nav a[href="#quick-match"]{font-size:16px}main{padding:6px 14px 24px!important}:root{--nl-pad:14px}}
 
-/* ---------- HOME ---------- */
+/* ---------- HOME (lobby) ---------- */
 #nl-home{display:none}
 body.on-home #nl-home{display:block}
 body.on-home .home-hero,body.on-home .home-shortcuts,#home-ratings,#home-top5{display:none!important}
-.nl-hero h1{font-family:var(--nl-d);font-weight:400;font-size:clamp(32px,11vw,46px);line-height:1.04;letter-spacing:-1px;color:#fff;margin:6px 0 16px;overflow-wrap:anywhere}
-.nl-rt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--nl-line);border-bottom:1px solid var(--nl-line);padding:14px 0}
-.nl-rt b{display:block;font-family:var(--nl-d);font-weight:400;font-size:clamp(24px,8vw,34px);line-height:1.1;color:#fff}
-.nl-rt span{font-size:14px;color:var(--nl-dim)}
-.nl-tl{display:flex;flex-direction:column;gap:14px}
-.nl-row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:start}
-.nl-when{font-weight:800;font-size:13px;color:#f58ccb;padding-top:14px}
-.nl-card{background:var(--nl-card);border:1px solid var(--nl-line);border-radius:6px;padding:14px;min-width:0}
-.nl-card.hot{border:2px solid var(--nl-pk)}
-.nl-card h3{font-family:var(--nl-d);font-weight:400;font-size:20px;line-height:1.15;margin:0 0 4px;color:#fff;overflow-wrap:anywhere}
-.nl-card p{color:var(--nl-dim);font-size:14px;margin:0}
-.nl-card .nl-go{display:block;width:100%;margin-top:12px;padding:13px 8px;border:0;border-radius:6px;background:var(--nl-grad);color:#fff;font-family:var(--nl-d);font-size:15px;cursor:pointer;text-align:center;text-decoration:none}
-.nl-card a.nl-lk{display:inline-block;margin-top:6px;color:var(--nl-dim);font-size:14px;text-decoration:none}
+.nl-me{display:flex;align-items:center;gap:12px;margin:4px 0 4px}
+.nl-av{width:52px;height:52px;flex:none;border-radius:8px;background:var(--nl-grad);display:flex;align-items:center;justify-content:center;font-family:var(--nl-d);font-size:19px;position:relative}
+.nl-av i{position:absolute;right:-3px;bottom:-3px;width:14px;height:14px;border-radius:50%;background:#3ee089;border:3px solid var(--c-0f0a1d,#0f0a1d)}
+.nl-mw{min-width:0}.nl-nm{font-family:var(--nl-d);font-size:18px;line-height:1.15;overflow-wrap:anywhere}
+.nl-st{font-size:12.5px;color:#ffcf6b;font-weight:800;margin-top:3px}
+.nl-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0}
+.nl-chip{background:var(--nl-card);border:1px solid var(--nl-line);border-radius:8px;padding:9px 10px;min-width:0}
+.nl-chip small{font-size:10.5px;font-weight:800;letter-spacing:1.5px;color:var(--nl-dim)}
+.nl-chip b{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--nl-d);font-weight:400;font-size:20px;margin-top:2px}
+.nl-chip em{font-style:normal;font-family:var(--nl-b);font-weight:800;font-size:11px;color:#55dfa0}.nl-chip em.dn{color:#ff8a94}
+.nl-cta{margin-top:14px;border:1px solid var(--nl-line);border-radius:10px;overflow:hidden;background:var(--nl-card)}
+.nl-ct{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 14px 10px}
+.nl-ct h2{font-family:var(--nl-d);font-weight:400;font-size:19px;margin:0}.nl-ct span{font-size:12px;color:var(--nl-dim);font-weight:700;text-align:right}
+.nl-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--nl-line);border-top:1px solid var(--nl-line);border-bottom:1px solid var(--nl-line)}
+.nl-g3 button{border:0;border-radius:0;background:var(--c-241545,#241545);color:#fff;padding:13px 2px 11px;text-align:center;cursor:pointer;font-family:var(--nl-b);min-width:0}
+.nl-g3 b{display:block;font-family:var(--nl-d);font-weight:400;font-size:clamp(17px,5.6vw,21px)}
+.nl-g3 small{font-size:11.5px;color:var(--nl-dim);font-weight:700}
+.nl-g3 button.ot{background:var(--nl-card)}.nl-g3 button.ot b{font-size:14.5px;margin-top:4px}
+.nl-g3 button.on{background:var(--nl-grad)}.nl-g3 button.on small{color:#fff}
+.nl-seg{display:grid;grid-template-columns:1fr 1fr;margin:12px 12px 0;border:2px solid var(--nl-line);border-radius:6px;overflow:hidden}
+.nl-seg button{padding:10px;border:0;background:var(--nl-card);color:var(--nl-dim);font:700 14px var(--nl-b);cursor:pointer}.nl-seg button.on{background:#fff;color:#120b24}
+.nl-play{display:block;width:calc(100% - 24px);margin:12px;padding:15px 8px;border:0;border-radius:8px;background:var(--nl-grad);color:#fff;text-align:center;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.nl-play b{display:block;font-family:var(--nl-d);font-weight:400;font-size:clamp(17px,5.8vw,21px);letter-spacing:.8px}
+.nl-play small{display:block;font-size:11.5px;font-weight:700;opacity:.92;margin-top:3px}
+.nl-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:22px 0 10px}
+.nl-h b{font-family:var(--nl-d);font-weight:400;font-size:13px;letter-spacing:2.4px;text-transform:uppercase;color:#e8dcff}
+.nl-h a,.nl-h span{font-size:12px;color:#f58ccb;font-weight:800;text-decoration:none}
+.nl-tn{display:flex;border-radius:8px;overflow:hidden;background:var(--nl-card);border:1px solid var(--nl-line);cursor:pointer}
+.nl-tn .nl-d{width:62px;flex:none;background:#fff;color:#17102a;text-align:center;padding:9px 0;border-right:4px dotted var(--nl-pk)}
+.nl-tn .nl-d small{display:block;font-size:10px;letter-spacing:2px;font-weight:900}.nl-tn .nl-d b{display:block;font-family:var(--nl-d);font-weight:400;font-size:24px;line-height:1}.nl-tn .nl-d span{display:block;font-size:11px;font-weight:700}
+.nl-tn .nl-i{padding:10px 12px;flex:1;min-width:0}.nl-tn .nl-i b{font-family:var(--nl-d);font-weight:400;font-size:15px;display:block;line-height:1.2}
+.nl-tn .nl-i small{font-size:12px;color:var(--nl-dim);font-weight:600}
+.nl-live{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:900;color:#ff737d;letter-spacing:1px;margin-top:5px}.nl-live::before{content:"";width:7px;height:7px;border-radius:50%;background:#ff737d}
+.nl-go{margin-top:8px;padding:10px 14px;border:0;border-radius:6px;background:var(--nl-grad);color:#fff;font-family:var(--nl-d);font-size:13px;cursor:pointer}
+.nl-watch{display:grid;gap:8px}
+.nl-watch button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--nl-card);border:1px solid var(--nl-line);border-radius:8px;padding:12px;color:#fff;cursor:pointer;font-family:var(--nl-b)}
+.nl-watch i{flex:none;width:38px;height:38px;border-radius:6px;background:var(--nl-grad);position:relative}
+.nl-watch i::after{content:"";position:absolute;left:15px;top:11px;border-left:12px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.nl-watch b{display:block;font-family:var(--nl-d);font-weight:400;font-size:15px}.nl-watch small{font-size:12px;color:var(--nl-dim)}
+.nl-news{display:flex;gap:10px;overflow-x:auto;margin:0 calc(-1*var(--nl-pad));padding:0 var(--nl-pad) 4px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.nl-nc{flex:0 0 210px;scroll-snap-align:start;background:var(--nl-card);border:1px solid var(--nl-line);border-radius:8px;overflow:hidden;color:#fff;text-decoration:none;display:block}
+.nl-ni{display:block;height:104px;background:var(--c-2a1749,#2a1749) center/cover no-repeat;position:relative}
+.nl-ni em{position:absolute;left:8px;top:8px;background:#e5374a;color:#fff;font-style:normal;font-size:10px;font-weight:900;letter-spacing:1px;padding:3px 7px;border-radius:4px}
+.nl-nc b{display:block;font-family:var(--nl-d);font-weight:400;font-size:13.5px;line-height:1.25;padding:9px 10px 2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.nl-nc small{display:block;padding:0 10px 10px;font-size:12px;color:var(--nl-dim)}
+#nl-pz #daily-puzzle{margin:0!important;border-radius:8px!important}
+.nl-lb{background:var(--nl-card);border:1px solid var(--nl-line);border-radius:8px}
+.nl-r{display:grid;grid-template-columns:26px 1fr auto;align-items:center;padding:11px 12px;border-bottom:1px solid var(--c-2b1f45,#2b1f45);font-size:14px}.nl-r:last-child{border:0}
+.nl-r b{font-family:var(--nl-d);font-weight:400}.nl-r em{font-style:normal;font-family:var(--nl-d)}.nl-r.me{background:var(--c-2a1749,#2a1749)}
+.nl-r i{font-style:normal;font-size:11px;font-weight:800;margin-left:6px}.nl-r i.up{color:#55dfa0}.nl-r i.dn{color:#ff8a94}
+.nl-ins{margin-top:10px;display:grid;gap:8px}
+.nl-ins div{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.4;color:#eadfff;background:var(--c-1b1232,#1b1232);border:1px solid var(--nl-line);border-radius:8px;padding:10px 12px}
+.nl-ins i{color:var(--nl-pk);font-size:18px;margin-top:1px}
 .nl-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .nl-two button{padding:15px 6px;border-radius:6px;border:1px solid var(--nl-line);background:var(--c-281641,#281641);color:#fff;font:600 14px var(--nl-b);cursor:pointer}
-.nl-row #daily-puzzle{margin:0!important;border-radius:6px!important}
-#daily-puzzle h3{font-family:var(--nl-d);font-weight:400}
+/* watch overlay */
+#nl-watch{position:fixed;inset:0;z-index:3500;background:var(--c-0f0a1d,#0f0a1d);display:none;overflow-y:auto}
+#nl-watch.open{display:block}
+.nlw-in{max-width:520px;margin:0 auto;padding:14px 16px 40px}
+.nlw-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.nlw-top b{font-family:var(--nl-d);font-weight:400;font-size:19px}
+.nlw-top button{padding:9px 14px;border-radius:6px;border:1px solid var(--nl-line);background:var(--c-281641,#281641);color:#fff;font-weight:700;cursor:pointer}
+.nlw-b{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:4px;overflow:hidden}
+.nlw-b i{font-style:normal;display:flex;align-items:center;justify-content:center;font-size:clamp(20px,8vw,38px);line-height:1}
+.nlw-b i.l{background:#e8dcff}.nlw-b i.d{background:#7a5cc0}.nlw-b i.h{box-shadow:inset 0 0 0 100px rgba(255,214,77,.45)}
+.nlw-b i.w{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,0 1px 2px #000}.nlw-b i.k{color:#150d28;text-shadow:0 0 2px rgba(255,255,255,.7)}
+.nlw-p{display:flex;justify-content:space-between;align-items:center;padding:8px 2px;font-weight:800;font-size:14px}
+.nlw-p:not([data-c])::after{display:none}.nlw-p::after{content:attr(data-c);font-family:var(--nl-d);background:var(--c-241545,#241545);padding:4px 9px;border-radius:5px;font-size:14px}
+.nlw-bar{height:14px;background:#17102a;border:1px solid var(--nl-line);border-radius:7px;overflow:hidden;margin-top:6px}
+.nlw-bar div{height:100%;width:50%;background:#fff;transition:width .5s}
+.nlw-lbl{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0}.nlw-lbl b{font-family:var(--nl-d);font-weight:400;font-size:17px}.nlw-lbl span{font-size:11.5px;color:var(--nl-dim)}
+#nlw-g{width:100%;height:90px;background:var(--c-130b27,#130b27);border:1px solid var(--nl-line);border-radius:6px}
+.nlw-note{font-size:12.5px;color:var(--nl-dim);margin:8px 0}
+.nlw-open{display:block;text-align:center;margin-top:12px;padding:13px;border-radius:6px;border:1px solid var(--nl-line);color:#fff;text-decoration:none;font-weight:700}
+.nlw-li{display:block;width:100%;text-align:left;background:var(--nl-card);border:1px solid var(--nl-line);border-radius:8px;padding:13px;margin-bottom:8px;color:#fff;cursor:pointer}.nlw-li b{display:block;font-family:var(--nl-d);font-weight:400;font-size:16px}.nlw-li small{color:var(--nl-dim)}
 
 /* ---------- PLAY ---------- */
 #quick-match .v2:has(> .nl-clocks){display:flex;flex-direction:column}
@@ -1059,21 +1116,22 @@ body.on-home .home-hero,body.on-home .home-shortcuts,#home-ratings,#home-top5{di
 #player-profile .v2 > .v2-grid{margin-top:14px;gap:10px;grid-auto-flow:row;grid-template-columns:1fr 1fr}
 #player-profile .v2 > .v2-grid > *{padding:14px 6px!important}
 #player-profile .v2 > p.v2-dim{display:none}
-.nl-score{display:grid;grid-template-columns:minmax(0,.4fr) minmax(0,.6fr);margin:16px calc(-1*var(--nl-pad)) 0;border-top:2px solid var(--nl-pk);border-bottom:1px solid var(--nl-line);background:var(--nl-card)}
-.v2 .nl-score .pf-tiles{display:flex;flex-direction:column;gap:0}
-.v2 .nl-score .pf-tiles button{display:flex!important;justify-content:space-between;align-items:center;border:0!important;border-bottom:1px solid var(--nl-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:15px 12px!important;text-align:left;font-family:var(--nl-b)}
+.nl-score{display:block;margin:16px calc(-1*var(--nl-pad)) 0;border-top:2px solid var(--nl-pk);border-bottom:1px solid var(--nl-line);background:var(--nl-card)}
+.v2 .nl-score .pf-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.v2 .nl-score .pf-tiles button{display:flex!important;flex-direction:column;align-items:flex-start;gap:2px;border:0!important;border-right:1px solid var(--nl-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:12px 8px!important;text-align:left;font-family:var(--nl-b)}
 .v2 .nl-score .pf-tiles button.on{background:var(--nl-grad)!important}
 .v2 .nl-score .pf-tiles i{display:none!important}
-.v2 .nl-score .pf-tiles span{order:-1;font-size:13px;color:#fff;font-weight:600}
-.v2 .nl-score .pf-tiles b{font-family:var(--nl-d);font-weight:400;font-size:16px}
-.v2 .nl-score > .v2-card{margin:0!important;border:0!important;border-left:1px solid var(--nl-line)!important;border-radius:0!important;background:var(--c-130b27,#130b27)!important;padding:12px 10px!important;min-width:0}
+.v2 .nl-score .pf-tiles span{order:-1;font-size:11.5px;color:#fff;font-weight:700}
+.v2 .nl-score .pf-tiles b{font-family:var(--nl-d);font-weight:400;font-size:17px}
+.v2 .nl-score > .v2-card{margin:0!important;border:0!important;border-top:1px solid var(--nl-line)!important;border-radius:0!important;background:var(--c-130b27,#130b27)!important;padding:12px var(--nl-pad)!important;min-width:0}
+.nl-score .nl-ranges{margin:0;padding:12px var(--nl-pad) 4px;background:var(--c-130b27,#130b27);border-top:1px solid var(--nl-line)}
 .v2 .nl-score h3{font-size:13px;font-family:var(--nl-d);font-weight:400}
 .v2 .nl-score h3 i{display:none}
 .v2 .nl-score .pf-pills{display:none}
-.nl-ranges{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.nl-ranges{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .nl-ranges button{padding:12px 4px;border-radius:6px;border:1px solid var(--nl-line);background:var(--c-281641,#281641);color:#fff;font:700 14px var(--nl-b)}
 .nl-ranges button.on{background:#fff;color:#120b24}
-.v2 .nl-score .pf-three b{font-size:13px}.v2 .nl-score .pf-three span{font-size:10px}
+.v2 .nl-score .pf-three b{font-size:16px}.v2 .nl-score .pf-three span{font-size:11px}
 .v2 > .v2-card h3{font-family:var(--nl-d);font-weight:400;font-size:18px}
 .v2 > .v2-card h3 i{display:none}
 .v2 .v2-card .pf-pills .v2-pill{border-radius:6px;flex:1;padding:12px 4px!important;font-size:13px}
@@ -1106,6 +1164,42 @@ body.on-home .home-hero,body.on-home .home-shortcuts,#home-ratings,#home-top5{di
 #appearance-panel .ap-names span{font-size:10px;text-align:center;overflow:hidden;text-overflow:ellipsis}
 #appearance-panel .ap-sw[data-nl-copper]{display:block;margin:12px 0 4px}
 .nl-msgs{grid-column:1/-1}
+</style>
+
+<style>
+.pf-four{grid-template-columns:repeat(4,1fr)!important}
+.pf-sum{margin:8px 0 0;text-align:center;font-size:13px}
+.pf-note2{font-size:12.5px;color:#ffcf6b;margin:8px 0 0}
+.pf-miss,.pf-one{margin:12px 0 4px;padding:18px 14px;border:1px dashed var(--c-4a3470,#4a3470);border-radius:6px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.pf-one b{font-family:var(--nl-d);font-size:32px;font-weight:400}
+.pf-graph{touch-action:pan-y}
+</style>
+<style id="nl-css3">
+html{scroll-padding-top:76px}
+main>section{scroll-margin-top:76px}
+/* big words, but not too big */
+main h2.section-title{font-size:clamp(22px,7vw,27px)!important;margin:6px 0 12px!important}
+#quick-match .ply-title{font-size:clamp(22px,7vw,27px)!important;margin:4px 0 4px}
+.nl-sub{font-size:14px;margin:0 0 12px}
+.nl-clocks button{min-height:84px}
+.nl-clocks b{font-size:clamp(22px,7vw,27px)!important}
+.nl-clocks button:nth-child(4) b{font-size:16px!important}
+.nl-clocks small{font-size:13px}
+#quick-match .v2 .v2-main.v2-wide{font-size:16px!important;padding:15px!important}
+.ply-way b{font-size:17px!important}
+#quick-match .v2 button.ply-way{padding:16px 0!important}
+.nl-gt{font-size:clamp(20px,6.6vw,25px)!important;margin:0 0 4px!important}
+#chessnet-groups > h2.section-title{font-size:11.5px!important}
+.nl-pod .bk b{font-size:26px}.nl-pod .p1 .bk{height:104px}.nl-pod .p2 .bk{height:80px}.nl-pod .p3 .bk{height:66px}
+#zed-hub .rk-row .rk-name b,#zed-hub .rk-rating b{font-size:15px}
+.nl-lab,#zed-hub .rk-title{font-size:11.5px!important;letter-spacing:2.6px}
+header .main-nav a[href="#quick-match"]{font-size:15px}
+.nl-card h3{font-size:17px}.nl-hero h1{font-size:28px}
+#tournaments .hub-row .who strong{font-size:16px}
+#tournaments .cm-entry,.nl-rowbtn{font-size:15px!important;padding:15px 14px!important}
+.btn,.v2 .v2-main,.v2 .v2-wide{font-size:14.5px}
+.nl-date b{font-size:24px}
+.pf-name{font-size:19px!important}
 </style>
 
 </head>
@@ -5322,6 +5416,16 @@ body.online-lock{overflow:hidden}
       return;
     }
 
+    if (lobby && lobby.kind === "arena" && !G.berserked && G.moves.length < (G.myColor === "w" ? 1 : 2)) {
+      add('<i class="ti ti-bolt" aria-hidden="true"></i> Berserk', "btn", () => {
+        G.berserked = true;
+        post("/api/board/game/" + G.id + "/berserk")
+          .then(() => setStatus("Berserk! Your clock is halved and a win earns an extra point."))
+          .catch(() => { G.berserked = false; setStatus("Berserk is not allowed in this tournament."); });
+        renderActions();
+      });
+    }
+
     add("½ Offer draw", "btn btn-outline", () => {
       post("/api/board/game/" + G.id + "/draw/yes")
         .then(() => setStatus("Draw offered."))
@@ -5636,6 +5740,11 @@ body.online-lock{overflow:hidden}
     const colorName = G.myColor === "w" ? "white" : "black";
     const rated = G.rated;
 
+    // in an arena or swiss, go back to the waiting room by ourselves; the next pairing opens from there
+    if (lobby) setTimeout(() => {
+      if (G && G.id === gameId && G.over && lobby) { closePopup(); showLobby(); }
+    }, 7000);
+
     setTimeout(() => {
       if (!G || G.id !== gameId) return;
       beep("check");
@@ -5669,6 +5778,12 @@ body.online-lock{overflow:hidden}
       closePopup();
       startSearch();
     };
+    if (lobby) {
+      const again = popup.querySelector("#on-again");
+      again.textContent = "Back to tournament";
+      again.onclick = () => { closePopup(); showLobby(); };
+      popup.querySelector(".gameover-reason").textContent += " \u00B7 back to the tournament in a few seconds";
+    }
     popup.querySelector("#on-leave").onclick = () => {
       closePopup();
       closeOverlay();
@@ -8234,9 +8349,10 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
               safe(who(g.players?.white)) + " vs " + safe(who(g.players?.black)) + "</span><b>" +
               (g.status === "started" ? "Playing" : g.winner === "white" ? "1–0" : g.winner === "black" ? "0–1"
                 : ["aborted", "noStart"].includes(g.status) ? "–" : "½–½") + "</b></a>" +
-              (["started", "created", "aborted", "noStart"].includes(g.status) ? "" : '<button type="button" class="off" data-cm="' + safe(g.id) + '">Analyze</button>') +
+              (g.status === "started" ? '<button type="button" class="off" data-watch="' + safe(g.id) + '">Watch live</button>' : ["created", "aborted", "noStart"].includes(g.status) ? "" : '<button type="button" class="off" data-cm="' + safe(g.id) + '">Analyze</button>') +
               "</div>").join("");
           list.querySelectorAll("[data-cm]").forEach(b => b.onclick = () => window.chessnetCommentator?.game(b.dataset.cm));
+          list.querySelectorAll("[data-watch]").forEach(b => b.onclick = () => window.chessnetWatch?.game(b.dataset.watch));
         };
         out.querySelector("input").oninput = e => paint(e.target.value.trim().toLowerCase());
         paint("");
@@ -10571,6 +10687,17 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         : change < 0 ? ["trending-down", "warn", label + " is down " + -change + " points " + range[2] + "."]
         : ["minus", "", label + " has not changed " + range[2] + "."]);
     }
+    if (list.points.length >= 3) {
+      const vals = list.points.map(p => p.r), mx = Math.max(...vals), mn = Math.min(...vals), now = vals[vals.length - 1];
+      const pk = list.points[vals.lastIndexOf(mx)], lw = list.points[vals.indexOf(mn)];
+      const d = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+      if (mx - mn >= 15) tips.push(["chart-line", "", "Your " + label.toLowerCase() + " ranged from " + mn + " (" + d(lw.t) + ") to " + mx + " (" + d(pk.t) + "), a swing of " + (mx - mn) + " points."]);
+      if (mx - now >= 20) tips.push(["flag", "warn", "You are " + (mx - now) + " points below your peak of " + mx + ". Go back to the openings and habits you used in " + d(pk.t) + "."]);
+      else if (now >= mx && vals.length > 4) tips.push(["flame", "good", "You are at your highest " + label.toLowerCase() + " rating in this period. Keep playing at the same pace."]);
+      let run = 0, best = 0, bestEnd = 0;
+      for (let i = 1; i < vals.length; i++) { if (vals[i] > vals[i - 1]) { run += vals[i] - vals[i - 1]; if (run > best) { best = run; bestEnd = i; } } else run = 0; }
+      if (best >= 25) tips.push(["rocket", "good", "Your best climb was +" + best + " points, ending " + d(list.points[bestEnd].t) + "."]);
+    }
     const side = g => g.players?.white?.user?.id === myId ? "white" : "black";
     const losses = games.filter(g => g.winner && g.winner !== side(g));
     if (losses.length >= 3) {
@@ -10645,6 +10772,36 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       return true;
     }
 
+    // Lichess sometimes says "busy": try again a few times before giving up
+    async function getHistory(id) {
+      for (let i = 0; i < 3; i++) {
+        try { const h = await get("/api/user/" + id + "/rating-history"); if (Array.isArray(h)) return h; } catch (e) {}
+        await new Promise(r => setTimeout(r, 900 * (i + 1)));
+      }
+      return null;
+    }
+    function toPoints(history) {
+      const points = {};
+      TYPES.forEach(t => {
+        const row = (history || []).find(h => h.name === t[1]);
+        points[t[0]] = row ? row.points.map(p => ({ t: new Date(p[0], p[1], p[2]).getTime(), r: p[3] })) : [];
+      });
+      return points;
+    }
+    let histTimer = null;
+    function retryHistory() {
+      clearTimeout(histTimer);
+      if (!pf || !pf.historyFailed) return;
+      const mine = pf, id = pf.user.id;
+      histTimer = setTimeout(async () => {
+        if (pf !== mine || !pf.historyFailed) return;
+        const h = await getHistory(id);
+        if (pf !== mine) return;
+        if (h) { pf.points = toPoints(h); pf.historyFailed = false; pf.saved = false; drawGraph(); drawCoach(); remember(); }
+        else retryHistory();
+      }, 20000);
+    }
+
     async function whoAmI() {
       if (token()) {
         try { return (await get("/api/account")); } catch (e) { if (e.status !== 401) throw e; }
@@ -10671,27 +10828,27 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         }
         const user = await get("/api/user/" + account.id);
         const [history, teams, status] = await Promise.all([
-          get("/api/user/" + account.id + "/rating-history").catch(() => null),
+          getHistory(account.id),
           get("/api/team/of/" + account.id).catch(() => []),
           get("/api/users/status?ids=" + account.id).catch(() => [])
         ]);
         if (mine !== pfRun) return;
-        const points = {};
-        TYPES.forEach(t => {
-          const row = (history || []).find(h => h.name === t[1]);
-          points[t[0]] = row ? row.points.map(p => ({ t: new Date(p[0], p[1], p[2]).getTime(), r: p[3] })) : [];
-        });
+        let points = toPoints(history);
+        if (!history && pf && pf.user.id === user.id && pf.points) points = pf.points;
+        else if (!history) { const c = stored(); if (c && c.user.id === user.id) points = c.points; }
+        const hasSome = TYPES.some(t => points[t[0]].length);
         const latest = TYPES.map(t => t[0]).sort((a, b) =>
           (points[b].slice(-1)[0]?.t || 0) - (points[a].slice(-1)[0]?.t || 0))[0];
         const same = pf && pf.user.id === user.id;
-        pf = { uid: session.user.id, asked: {}, user: user, points: points, historyFailed: !history,
+        pf = { uid: session.user.id, asked: {}, user: user, points: points, historyFailed: !history, historyOld: !history && hasSome,
           team: (teams || []).some(t => t.id === TEAM), online: !!status[0]?.online || !!status[0]?.playing,
           followers: user.nbFollowers ?? account.nbFollowers,
           type: same ? pf.type : latest, range: same ? pf.range : "1M", listType: same ? pf.listType : latest,
           shown: same ? pf.shown : 4, games: same ? pf.games : {}, reports: same ? pf.reports : {} };
         pfAt = Date.now();
         drawProfile();
-        remember();
+        if (history) remember();
+        retryHistory();
       } catch (e) {
         if (!pf) message(navigator.onLine === false ? "You are offline. Your profile needs internet the first time." : e.message);
         else { pf.note = "Showing your saved profile. It could not update just now."; drawProfile(); }
@@ -10740,35 +10897,90 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       if (pf.listType !== pf.type) loadGames(pf.listType);
     }
 
-    function currentPoints() {
-      const range = RANGES.find(r => r[0] === pf.range);
-      return periodData(pf.points[pf.type], range[1], Date.now());
+    // the range you picked, or the next longer one that has enough points to draw
+    function effRange() {
+      const list = pf.points[pf.type] || [];
+      const i0 = Math.max(0, RANGES.findIndex(r => r[0] === pf.range));
+      for (let i = i0; i < RANGES.length; i++) {
+        if (periodData(list, RANGES[i][1], Date.now()).length >= 2) return { r: RANGES[i], widened: i !== i0, asked: RANGES[i0] };
+      }
+      const last = RANGES[RANGES.length - 1];
+      return { r: last, widened: last[0] !== pf.range, asked: RANGES[i0] };
     }
+    function currentPoints() {
+      return periodData(pf.points[pf.type] || [], effRange().r[1], Date.now());
+    }
+    const dFmt = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
     function drawGraph() {
       const box = root.querySelector("[data-graph]");
-      const list = currentPoints();
-      let inner = "<p class='v2-dim'>" + (pf.historyFailed ? "The rating graph could not load. Open your profile again in a minute."
-        : pf.points[pf.type].length ? "Not enough " + typeName(pf.type).toLowerCase() + " games in this period. Try a longer one."
-        : "No " + typeName(pf.type).toLowerCase() + " rating history yet.") + "</p>";
+      const eff = effRange(), list = currentPoints(), name = typeName(pf.type);
+      let inner = "", note = "";
       if (list.length >= 2) {
         const values = list.map(x => x.r), min = Math.min(...values), max = Math.max(...values);
+        const pad = Math.max(6, Math.round((max - min) * 0.12)), lo = min - pad, hi = max + pad;
         const t0 = list[0].t, span = list[list.length - 1].t - t0 || 1;
-        const x = v => 6 + (v - t0) / span * 308, y = v => 128 - (max === min ? 0.5 : (v - min) / (max - min)) * 100;
-        const line = list.map(v => x(v.t).toFixed(1) + "," + y(v.r).toFixed(1)).join(" ");
-        const top = list[values.lastIndexOf(max)], last = values[values.length - 1], change = last - values[0];
-        inner = '<svg class="pf-graph" viewBox="0 0 320 140" role="img" aria-label="' + typeName(pf.type) + ' rating graph">' +
-          '<polygon points="6,140 ' + line + ' 314,140" style="fill:var(--c-f044ad,#f044ad)" opacity=".16"/>' +
+        const X = v => 44 + (v - t0) / span * 274, Y = v => 22 + (hi - v) / (hi - lo) * 104;
+        const line = list.map(v => X(v.t).toFixed(1) + "," + Y(v.r).toFixed(1)).join(" ");
+        const top = list[values.lastIndexOf(max)], low = list[values.indexOf(min)], now = list[list.length - 1];
+        const change = now.r - list[0].r;
+        const grid = [min, Math.round((min + max) / 2), max].filter((v, i, a) => a.indexOf(v) === i).map(v =>
+          '<line x1="44" x2="322" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="#ffffff" stroke-opacity=".12" stroke-dasharray="3 4"/>' +
+          '<text x="38" y="' + (Y(v) + 4).toFixed(1) + '" font-size="10" fill="#9e89c1" text-anchor="end">' + v + "</text>").join("");
+        const ticks = [0, Math.floor((list.length - 1) / 2), list.length - 1].filter((v, i, a) => a.indexOf(v) === i).map((i, k, a) =>
+          '<text x="' + X(list[i].t).toFixed(1) + '" y="160" font-size="10" fill="#9e89c1" text-anchor="' + (k === 0 ? "start" : k === a.length - 1 ? "end" : "middle") + '">' + (i === list.length - 1 ? "Today" : dFmt(list[i].t)) + "</text>").join("");
+        const lab = (pt, txt, col, above) => '<circle cx="' + X(pt.t).toFixed(1) + '" cy="' + Y(pt.r).toFixed(1) + '" r="5" fill="' + col + '"/>' +
+          '<text x="' + Math.max(60, Math.min(282, X(pt.t))).toFixed(1) + '" y="' + (Y(pt.r) + (above ? -10 : 18)).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + col + '">' + txt + "</text>";
+        inner = '<svg class="pf-graph" viewBox="0 0 330 168" role="img" aria-label="' + name + ' rating graph from ' + min + ' to ' + max + '" data-g>' + grid +
+          '<polygon points="44,140 ' + line + " " + X(now.t).toFixed(1) + ',140" style="fill:var(--c-f044ad,#f044ad)" opacity=".15"/>' +
           '<polyline points="' + line + '" fill="none" style="stroke:var(--c-f044ad,#f044ad)" stroke-width="2.5" stroke-linejoin="round"/>' +
-          '<circle cx="' + x(top.t).toFixed(1) + '" cy="' + y(top.r).toFixed(1) + '" r="4" fill="#ffd34d"/>' +
-          '<text x="' + Math.max(36, Math.min(284, x(top.t))).toFixed(1) + '" y="16" text-anchor="middle" font-size="11" fill="#ffd34d">peak ' + max + "</text></svg>" +
-          '<div class="pf-three"><div><b class="' + (change < 0 ? "v2-down" : "v2-up") + '">' + signed(change) + '</b><span class="v2-dim">net change</span></div>' +
-          "<div><b>" + max + '</b><span class="v2-dim">peak</span></div>' +
-          '<div><b class="' + (last < max ? "v2-down" : "") + '">' + (last - max) + '</b><span class="v2-dim">from peak</span></div></div>';
+          (max !== min ? lab(top, "Peak " + max, "#ffd34d", true) + lab(low, "Lowest " + min, "#59b7ff", false) : "") +
+          '<circle cx="' + X(now.t).toFixed(1) + '" cy="' + Y(now.r).toFixed(1) + '" r="4" fill="#fff"/>' +
+          '<g data-tip style="display:none"><line y1="22" y2="140" stroke="#fff" stroke-opacity=".4"/><circle r="4.5" fill="#fff"/><rect rx="4" width="92" height="30" fill="#0b0716" stroke="#6a4aa8"/><text font-size="10.5" fill="#fff" font-weight="700"><tspan x="6" dy="13"></tspan><tspan x="6" dy="12" fill="#cbb5ff"></tspan></text></g>' +
+          ticks + "</svg>" +
+          '<div class="pf-three pf-four"><div><b style="color:#ffd34d">' + max + '</b><span class="v2-dim">Peak</span></div>' +
+          '<div><b style="color:#59b7ff">' + min + '</b><span class="v2-dim">Lowest</span></div>' +
+          '<div><b>' + now.r + '</b><span class="v2-dim">Now</span></div>' +
+          '<div><b>' + (max - min) + '</b><span class="v2-dim">Swing</span></div></div>' +
+          '<p class="v2-dim pf-sum"><b class="' + (change < 0 ? "v2-down" : "v2-up") + '">' + signed(change) + "</b> " + eff.r[2] + " \u00B7 " +
+          (now.r >= max ? "at your peak" : (max - now.r) + " below your peak (" + dFmt(top.t) + ")") + "</p>";
+        box._pts = { list: list, X: X, Y: Y };
+        if (eff.widened) note = "No " + name.toLowerCase() + " games " + eff.asked[2] + ", so this shows " + (eff.r[0] === "All" ? "all your history" : eff.r[0]) + ".";
+      } else if (list.length === 1) {
+        inner = '<div class="pf-one"><b>' + list[0].r + "</b><span class=\"v2-dim\">Your only " + name.toLowerCase() + " rating so far (" + dFmt(list[0].t) + "). The graph appears after your next game.</span></div>";
+      } else if (pf.historyFailed) {
+        inner = '<div class="pf-miss"><b>Lichess is busy</b><span class="v2-dim">Your rating history did not load. We try again by ourselves in about 20 seconds.</span><button type="button" class="v2-main" data-retry>Try now</button></div>';
+      } else {
+        inner = "<p class='v2-dim'>No " + name.toLowerCase() + " rating history yet. Play a rated game and it will appear here.</p>";
       }
-      box.innerHTML = "<h3>" + icon("trending-up") + typeName(pf.type) + " rating analytics</h3>" +
-        '<div class="pf-pills">' + RANGES.map(r => '<button type="button" class="v2-pill' + (pf.range === r[0] ? " on" : "") + '" data-range="' + r[0] + '">' + r[0] + "</button>").join("") + "</div>" + inner;
-      box.querySelectorAll("[data-range]").forEach(b => b.onclick = () => { pf.range = b.dataset.range; drawGraph(); drawCoach(); });
+      if (pf.historyFailed && list.length >= 2) note = "Showing your last saved graph. Lichess is busy, so we will update it soon.";
+      box.innerHTML = "<h3>" + icon("trending-up") + name + " rating analytics</h3>" +
+        '<div class="pf-pills">' + RANGES.map(r => '<button type="button" class="v2-pill' + (eff.r[0] === r[0] ? " on" : "") + '" data-range="' + r[0] + '">' + r[0] + "</button>").join("") + "</div>" +
+        (note ? '<p class="pf-note2">' + safe(note) + "</p>" : "") + inner;
+      box.querySelectorAll("[data-range]").forEach(b => b.onclick = () => { pf.range = b.dataset.range; drawGraph(); drawCoach(); remember(); });
+      const rt = box.querySelector("[data-retry]");
+      if (rt) rt.onclick = async () => { rt.disabled = true; rt.textContent = "Trying..."; const h = await getHistory(pf.user.id); if (h) { pf.points = toPoints(h); pf.historyFailed = false; remember(); } drawGraph(); drawCoach(); if (!h) retryHistory(); };
+      // touch or hover: show the date and rating of the nearest point
+      const svg = box.querySelector("svg[data-g]");
+      if (svg && box._pts) {
+        const tip = svg.querySelector("[data-tip]");
+        const show = ev => {
+          const r = svg.getBoundingClientRect(), cx = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) / r.width * 330;
+          let best = box._pts.list[0], d = 1e9;
+          box._pts.list.forEach(p => { const dd = Math.abs(box._pts.X(p.t) - cx); if (dd < d) { d = dd; best = p; } });
+          const x = box._pts.X(best.t), y = box._pts.Y(best.r);
+          tip.style.display = "";
+          tip.querySelector("line").setAttribute("x1", x); tip.querySelector("line").setAttribute("x2", x);
+          tip.querySelector("circle").setAttribute("cx", x); tip.querySelector("circle").setAttribute("cy", y);
+          const bx = Math.max(46, Math.min(228, x - 46)), by = y < 70 ? y + 12 : y - 42;
+          const rect = tip.querySelector("rect"); rect.setAttribute("x", bx); rect.setAttribute("y", by);
+          const ts = tip.querySelectorAll("tspan"); ts[0].setAttribute("x", bx + 6); ts[1].setAttribute("x", bx + 6);
+          tip.querySelector("text").setAttribute("y", by); ts[0].textContent = best.r; ts[1].textContent = new Date(best.t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+          ev.preventDefault && ev.type === "touchmove" && ev.preventDefault();
+        };
+        svg.addEventListener("pointermove", show); svg.addEventListener("pointerdown", show);
+        svg.addEventListener("pointerleave", () => { tip.style.display = "none"; });
+      }
     }
 
     function drawCoach() {
@@ -10781,7 +10993,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         const rated = who ? who.phases.filter(p => p.n >= 20).sort((a, b) => a.acc - b.acc) : [];
         if (rated.length >= 2 && rated[rated.length - 1].acc - rated[0].acc >= 5) phase = { name: rated[0].name, games: who.n };
       }
-      const tips = coachTips(typeName(pf.type), { points: currentPoints(), range: pf.range }, Array.isArray(games) ? games : [], pf.user.id, phase);
+      const tips = coachTips(typeName(pf.type), { points: currentPoints(), range: effRange().r[0] }, Array.isArray(games) ? games : [], pf.user.id, phase);
       box.innerHTML = "<h3>" + icon("sparkles") + "Coach summary</h3>" +
         (tips.length ? tips.map(t => '<div class="pf-tip"><i class="ti ti-' + t[0] + " " + t[1] + '" aria-hidden="true"></i><span>' + safe(t[2]) + "</span></div>").join("")
           : "<p class='v2-dim'>" + (games ? "Play a few more games to get advice." : "Reading your games...") + "</p>") +
@@ -11689,37 +11901,45 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   paintGear();
   if (gear) new MutationObserver(paintGear).observe(gear, { childList: true });
 
-  // ===================== HOME =====================
+  // ===================== HOME (Lobby layout) =====================
   const home = document.createElement("div");
   home.id = "nl-home";
   home.innerHTML =
-    '<div class="nl-hero"><h1>Welcome.</h1></div>' +
-    '<div class="nl-rt" id="nl-rt"></div>' +
-    '<div class="nl-lab">Today at the club</div>' +
-    '<div class="nl-tl">' +
-      '<div class="nl-row"><div class="nl-when" id="nl-tw">Next</div><div class="nl-card hot" id="nl-tc"><h3>Tournaments</h3><p>Looking for the next one...</p></div></div>' +
-      '<div class="nl-row"><div class="nl-when">Puzzle</div><div id="nl-pz"></div></div>' +
-      '<div class="nl-row"><div class="nl-when">League</div><div class="nl-card" id="nl-lg"><h3>Elite League</h3><a class="nl-lk" href="#chessnet-groups">Open the Elite League ›</a></div></div>' +
-      '<div class="nl-row"><div class="nl-when">Me</div><div class="nl-two"><button type="button" data-nl-share>Share Chessnet</button><button type="button" data-nl-prof>My profile</button></div></div>' +
-    "</div>";
+    '<div class="nl-me"><div class="nl-av"><span id="nl-ini">C</span><i></i></div><div class="nl-mw"><div class="nl-nm" id="nl-nm">Welcome</div><div class="nl-st" id="nl-st">Chessnet</div></div></div>' +
+    '<div class="nl-chips" id="nl-rt"></div>' +
+    '<div class="nl-cta"><div class="nl-ct"><h2>Play online</h2><span id="nl-cs">Finds a real opponent</span></div>' +
+      '<div class="nl-g3" id="nl-g3"></div>' +
+      '<div class="nl-seg" id="nl-seg"><button type="button" data-r="yes" class="on">Rated</button><button type="button" data-r="no">Casual</button></div>' +
+      '<button type="button" class="nl-play" id="nl-play"><b>PLAY 10+0</b><small>Rated · tap a square above to change</small></button></div>' +
+    '<div class="nl-h"><b>Live now</b><a href="#tournaments" data-go="#tournaments">All tournaments ›</a></div>' +
+    '<div id="nl-tc" class="nl-tn"><div class="nl-i"><b>Tournaments</b><small>Looking for the next one...</small></div></div>' +
+    '<div class="nl-h"><b>Watch live</b><span>See who is winning</span></div>' +
+    '<div class="nl-watch"><button type="button" data-w="tv"><i></i><span><b>Top game on Lichess TV</b><small>Live board with an advantage line</small></span></button>' +
+      '<button type="button" data-w="club"><i></i><span><b>Club games</b><small id="nl-wc">Players from ZED Chess who are playing now</small></span></button></div>' +
+    '<div id="nl-newsbox" style="display:none"><div class="nl-h"><b>Chess news</b><a href="https://lichess.org/broadcast" target="_blank" rel="noopener">Lichess ›</a></div><div class="nl-news" id="nl-news"></div></div>' +
+    '<div class="nl-h"><b>Puzzle of the day</b><span id="nl-pzs"></span></div><div id="nl-pz"></div>' +
+    '<div class="nl-h"><b>ZED Elite League</b><a href="#chessnet-groups" data-go="#chessnet-groups">Open ›</a></div>' +
+    '<div class="nl-lb" id="nl-lb"><div class="nl-r"><span></span><span>Loading...</span><em></em></div></div><div id="nl-ins" class="nl-ins"></div>' +
+    '<div class="nl-two" style="margin-top:18px"><button type="button" data-nl-share>Share Chessnet</button><button type="button" data-nl-prof>My profile</button></div>';
   const hero = $(".home-hero", main);
   (hero || main.firstElementChild).insertAdjacentElement("beforebegin", home);
   const pzSlot = $("#nl-pz", home);
-  const puzzle = () => $("#daily-puzzle");
-  const seat = () => { const p = puzzle(); if (p && p.parentElement !== pzSlot) pzSlot.appendChild(p); };
+  const seat = () => { const p = $("#daily-puzzle"); if (p && p.parentElement !== pzSlot) pzSlot.appendChild(p); };
   seat(); setInterval(seat, 1500);
+  $$("[data-go]", home).forEach(a => a.onclick = e => { e.preventDefault(); go(a.dataset.go); });
 
-  const h1 = $(".home-hero h1", main), heroTxt = $("h1", home);
+  const h1 = $(".home-hero h1", main);
+  let myName = "";
   const paintName = () => {
-    const t = (h1 && h1.textContent || "").trim();
-    const m = /^Welcome,\s*(.+)$/.exec(t);
-    heroTxt.innerHTML = m ? "Welcome,<br>" + safe(m[1]) + "." : "Welcome to<br>Chessnet.";
+    const t = (h1 && h1.textContent || "").trim(), m = /^Welcome,\s*(.+)$/.exec(t);
+    if (m) myName = m[1].replace(/[^\w\- .]/g, "").trim();
+    $("#nl-nm", home).textContent = myName || "Welcome to Chessnet";
+    $("#nl-ini", home).textContent = (myName || "C").slice(0, 2).toUpperCase();
   };
   paintName();
   if (h1) new MutationObserver(paintName).observe(h1, { childList: true, characterData: true, subtree: true });
 
   $("[data-nl-prof]", home).onclick = () => go("#player-profile");
-  $(".nl-lk", home).onclick = e => { e.preventDefault(); go("#chessnet-groups"); };
   $("[data-nl-share]", home).onclick = async () => {
     const item = $$("#profile-dropdown a,#profile-dropdown button").find(b => /share/i.test(b.textContent));
     if (item) { item.click(); return; }
@@ -11731,51 +11951,253 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
     if (token()) h.Authorization = "Bearer " + token();
     const r = await fetch(API + path, { headers: h });
     if (!r.ok) throw new Error(String(r.status));
-    return ndjson ? (await r.text()).split("\n").filter(l => l.trim()).map(l => JSON.parse(l)) : r.json();
+    return ndjson ? (await r.text()).split("\n").filter(l => l.trim()).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean) : r.json();
   }
+  const status = {};   // small facts shown under your name
+  const paintStatus = () => { $("#nl-st", home).textContent = [status.streak, status.rank, status.online].filter(Boolean).join(" · ") || "Chessnet"; };
+  try { const pr = JSON.parse(store.get("chessnet_puzzle_progress") || "{}"); const day = o => { const d = new Date(Date.now() - o * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }; if ((pr.last === day(0) || pr.last === day(1)) && pr.streak) status.streak = pr.streak + "-day streak"; } catch (e) {}
+  paintStatus();
+
+  // ----- ratings with trend -----
   function paintRatings(perfs) {
-    const box = $("#nl-rt");
-    box.innerHTML = [["Rapid", "rapid"], ["Blitz", "blitz"], ["Bullet", "bullet"]].map(p =>
-      "<div><b>" + (perfs && perfs[p[1]] ? safe(perfs[p[1]].rating) : "–") + "</b><span>" + p[0] + "</span></div>").join("");
+    $("#nl-rt", home).innerHTML = [["Rapid", "rapid"], ["Blitz", "blitz"], ["Bullet", "bullet"]].map(p => {
+      const x = perfs && perfs[p[1]], d = x && typeof x.prog === "number" ? x.prog : null;
+      return '<div class="nl-chip"><small>' + p[0].toUpperCase() + "</small><b>" + (x ? safe(x.rating) : "–") + (d ? "<em class=\"" + (d < 0 ? "dn" : "") + "\">" + (d > 0 ? "+" : "") + d + "</em>" : "") + "</b></div>";
+    }).join("");
   }
-  (async function ratings() {
-    try { const c = JSON.parse(store.get("nl_ratings") || "null"); if (c) paintRatings(c); else paintRatings(null); } catch (e) { paintRatings(null); }
+  try { paintRatings(JSON.parse(store.get("nl_ratings") || "null")); } catch (e) { paintRatings(null); }
+  (async () => {
     if (!token()) return;
     try { const me = await jget("/api/account"); store.set("nl_ratings", JSON.stringify(me.perfs || {})); paintRatings(me.perfs || {}); window.__nlMe = me; } catch (e) {}
   })();
 
+  // ----- Play online card -----
+  const TILES = [["10+0", "Rapid", "app", 0], ["15+10", "Rapid", "app", 1], ["30+0", "Classical", "app", 2], ["3+2", "Blitz", "web"], ["5+0", "Blitz", "web"], ["1+0", "Bullet", "web"],
+    ["Friend", "", "friend"], ["Bots", "Levels 1–8", "bots"], ["Custom", "Your clock", "custom"]];
+  let sel = 0, rated = "yes";
+  const g3 = $("#nl-g3", home);
+  function paintPlay() {
+    const t = TILES[sel];
+    g3.innerHTML = TILES.map((x, i) => '<button type="button" data-i="' + i + '" class="' + (i === sel ? "on" : "") + (i > 5 ? " ot" : "") + '"><b>' + x[0] + "</b><small>" + safe(i === 6 ? (status.friends ? status.friends + " online" : "Challenge") : x[2] === "web" ? x[1] + " ↗" : x[1]) + "</small></button>").join("");
+    const btn = $("#nl-play", home);
+    const word = t[2] === "app" ? "PLAY " + t[0] : t[2] === "web" ? "PLAY " + t[0] + " ON LICHESS" : t[2] === "friend" ? "PLAY A FRIEND" : t[2] === "bots" ? "PLAY A BOT" : "CHOOSE A CLOCK";
+    $("b", btn).textContent = word;
+    $("small", btn).textContent = t[2] === "app" ? (rated === "yes" ? "Rated" : "Casual") + " · tap a square above to change" : t[2] === "web" ? "Chessnet plays Rapid and slower. This one opens Lichess." : "Opens the Play screen";
+    $("#nl-seg", home).style.display = t[2] === "app" ? "" : "none";
+  }
+  g3.onclick = e => { const b = e.target.closest("button[data-i]"); if (b) { sel = +b.dataset.i; paintPlay(); } };
+  $("#nl-seg", home).onclick = e => { const b = e.target.closest("button[data-r]"); if (!b) return; rated = b.dataset.r; $$("#nl-seg button", home).forEach(x => tag(x, "on", x === b)); paintPlay(); };
+  $("#nl-play", home).onclick = () => {
+    const t = TILES[sel];
+    if (t[2] === "web") { window.open(API + "/", "_blank", "noopener"); return; }
+    go("#quick-match");
+    const P = window.chessnetPlay;
+    if (t[2] === "friend") { setTimeout(() => P && P.show("friend"), 80); return; }
+    if (t[2] === "bots") { setTimeout(() => P && P.show("bots"), 80); return; }
+    if (t[2] === "custom") { setTimeout(() => P && P.show("home"), 80); return; }
+    setTimeout(() => {
+      if (P) P.show("home");
+      setTimeout(() => {
+        const v = $("#quick-match .v2"), s = v && $(":scope > select", v);
+        if (!s) return;
+        s.selectedIndex = t[3]; s.dispatchEvent(new Event("change", { bubbles: true }));
+        const opt = $$("#quick-match .v2 .v2-opt").find(o => new RegExp("^" + (rated === "yes" ? "Rated" : "Casual"), "i").test(o.textContent.trim()));
+        if (opt && !opt.classList.contains("on")) opt.click();
+        setTimeout(() => { const st = $("#quick-match .v2 .v2-main.v2-wide"); st && st.click(); }, 120);
+      }, 120);
+    }, 120);
+  };
+  paintPlay();
+
+  // ----- next tournament -----
   (async function club() {
-    const card = $("#nl-tc"), when = $("#nl-tw");
+    const card = $("#nl-tc", home);
     try {
       let list = [];
-      for (const kind of ["arena", "swiss"]) {
-        try { (await jget("/api/team/" + TEAM + "/" + kind + "?max=10", true)).forEach(t => list.push({ kind: kind, t: t })); } catch (e) {}
-      }
+      for (const kind of ["arena", "swiss"]) { try { (await jget("/api/team/" + TEAM + "/" + kind + "?max=10", true)).forEach(t => list.push({ kind: kind, t: t })); } catch (e) {} }
       const now = Date.now();
-      list = list.filter(x => { const s = new Date(x.t.startsAt).getTime(); return x.t.status === 20 || s > now - 3600e3 && x.t.status !== 30; })
-        .sort((a, b) => new Date(a.t.startsAt) - new Date(b.t.startsAt));
-      if (!list.length) { when.textContent = "Next"; card.innerHTML = '<h3>Nothing scheduled</h3><p>No team tournament is coming up yet.</p><button type="button" class="nl-go">See tournaments</button>'; }
+      list = list.filter(x => x.t.status === 20 || (new Date(x.t.startsAt).getTime() > now - 3600e3 && x.t.status !== 30)).sort((a, b) => new Date(a.t.startsAt) - new Date(b.t.startsAt));
+      if (!list.length) { card.innerHTML = '<div class="nl-i"><b>Nothing scheduled</b><small>No team tournament is coming up yet.</small><br><button type="button" class="nl-go">See tournaments</button></div>'; }
       else {
-        const x = list[0], t = x.t, s = new Date(t.startsAt);
-        when.textContent = String(s.getHours()).padStart(2, "0") + ":" + String(s.getMinutes()).padStart(2, "0");
-        const clock = x.kind === "swiss" ? (t.clock ? Math.round(t.clock.limit / 60) + "+" + t.clock.increment : "") : (t.clock ? Math.round(t.clock.limit / 60) + "+" + t.clock.increment : "");
-        card.innerHTML = "<h3>" + safe(t.fullName || t.name) + "</h3><p>" + safe((clock ? clock + " · " : "") + (t.status === 20 ? "Playing now" : x.kind === "swiss" ? "Swiss" : "Arena") + " · ZED Chess of the Elites") + '</p><button type="button" class="nl-go">See the tournament</button>';
+        const x = list[0], t = x.t, s = new Date(t.startsAt), min = Math.round((s - now) / 60000);
+        const clock = t.clock ? Math.round(t.clock.limit / 60) + "+" + t.clock.increment : "";
+        const when = t.status === 20 ? "PLAYING NOW" : min <= 0 ? "STARTING" : min < 90 ? "STARTS IN " + (min >= 60 ? "1H " + (min - 60) + "M" : min + " MIN") : "";
+        card.innerHTML = '<div class="nl-d"><small>' + s.toLocaleDateString("en", { month: "short" }).toUpperCase() + "</small><b>" + s.getDate() + "</b><span>" + String(s.getHours()).padStart(2, "0") + ":" + String(s.getMinutes()).padStart(2, "0") + "</span></div>" +
+          '<div class="nl-i"><b>' + safe(t.fullName || t.name) + "</b><small>" + safe((clock ? clock + " · " : "") + (x.kind === "swiss" ? "Swiss" : "Arena") + (t.nbPlayers ? " · " + t.nbPlayers + " joined" : "")) + "</small>" + (when ? '<br><span class="nl-live">' + when + "</span>" : "") + "</div>";
       }
-    } catch (e) { card.innerHTML = '<h3>Tournaments</h3><p>Could not check the schedule.</p><button type="button" class="nl-go">See tournaments</button>'; }
-    $(".nl-go", card).onclick = () => go("#tournaments");
+    } catch (e) { card.innerHTML = '<div class="nl-i"><b>Tournaments</b><small>Could not check the schedule.</small><br><button type="button" class="nl-go">See tournaments</button></div>'; }
+    card.onclick = () => go("#tournaments");
   })();
 
-  (async function league() {
-    const card = $("#nl-lg");
+  // ===================== CHESS NEWS (Lichess broadcasts) =====================
+  (async function news() {
     try {
-      const members = await jget("/api/team/" + TEAM + "/users?full=false", true);
-      const me = (window.__nlMe && window.__nlMe.id) || (members.find(m => m.id === (store.get("chessnet_lichess_name") || "").toLowerCase()) || {}).id;
-      const list = members.filter(m => m.perfs && m.perfs.rapid && m.perfs.rapid.games > 0).sort((a, b) => b.perfs.rapid.rating - a.perfs.rapid.rating);
-      const at = list.findIndex(m => m.id === me);
-      if (at >= 0) card.innerHTML = "<h3>You are #" + (at + 1) + " in Rapid</h3><p>" + (at ? list[at - 1].perfs.rapid.rating - list[at].perfs.rapid.rating + 1 + " points to pass " + safe(list[at - 1].username) : "You lead the club.") + '</p><a class="nl-lk" href="#chessnet-groups">Open the Elite League ›</a>';
-      $(".nl-lk", card).onclick = e => { e.preventDefault(); go("#chessnet-groups"); };
+      const rows = await jget("/api/broadcast?nb=12", true);
+      const items = rows.filter(r => r.tour && r.round).sort((a, b) => (b.round.ongoing ? 1 : 0) - (a.round.ongoing ? 1 : 0) || (b.round.startsAt || 0) - (a.round.startsAt || 0)).slice(0, 8);
+      if (!items.length) return;
+      $("#nl-news", home).innerHTML = items.map(r => {
+        const live = r.round.ongoing, when = r.round.startsAt ? new Date(r.round.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+        return '<a class="nl-nc" target="_blank" rel="noopener" href="' + safe(r.round.url || r.tour.url) + '"><span class="nl-ni" style="background-image:url(\'' + safe(r.tour.image || "") + '\')">' + (live ? '<em>LIVE</em>' : "") + "</span><b>" + safe(r.tour.name) + "</b><small>" + safe(r.round.name || "") + (when && !live ? " · " + when : "") + "</small></a>";
+      }).join("");
+      $("#nl-newsbox", home).style.display = "";
     } catch (e) {}
   })();
+
+  // ===================== CLUB LEAGUE (podium, form, who to pass) =====================
+  let membersAt = 0, membersList = null;
+  async function members() {
+    if (membersList && Date.now() - membersAt < 300000) return membersList;
+    membersList = await jget("/api/team/" + TEAM + "/users", true); membersAt = Date.now();
+    return membersList;
+  }
+  const arrow = d => d > 0 ? '<i class="up">▲ ' + d + "</i>" : d < 0 ? '<i class="dn">▼ ' + -d + "</i>" : "";
+  (async function league() {
+    const box = $("#nl-lb", home), ins = $("#nl-ins", home);
+    try {
+      const all = await members();
+      const me = ((window.__nlMe && window.__nlMe.id) || (store.get("chessnet_lichess_name") || "")).toLowerCase();
+      const list = all.filter(m => m.perfs && m.perfs.rapid && m.perfs.rapid.games > 0 && !m.closed).sort((a, b) => b.perfs.rapid.rating - a.perfs.rapid.rating);
+      if (!list.length) { box.innerHTML = ""; return; }
+      const at = list.findIndex(m => m.id === me), R = m => m.perfs.rapid, prog = m => typeof R(m).prog === "number" ? R(m).prog : 0;
+      if (at >= 0) { status.rank = "#" + (at + 1) + " in ZED Rapid"; paintStatus(); }
+      const shown = list.slice(0, 3); if (at > 2) shown.push(list[at]);
+      box.innerHTML = shown.map(m => '<div class="nl-r' + (m.id === me ? " me" : "") + '"><b>' + (list.indexOf(m) + 1) + "</b><span>" + safe(m.username) + " " + arrow(prog(m)) + "</span><em>" + R(m).rating + "</em></div>").join("");
+      // who leads, who is in form, who to pass
+      const lines = [];
+      const lead = list[0], key = "nl_lead";
+      let rec = null; try { rec = JSON.parse(store.get(key) || "null"); } catch (e) {}
+      if (!rec || rec.id !== lead.id) { rec = { id: lead.id, t: Date.now() }; store.set(key, JSON.stringify(rec)); }
+      const dd = Math.floor((Date.now() - rec.t) / 864e5);
+      lines.push(["crown", safe(lead.username) + (lead.id === me ? " (you)" : "") + " leads the club" + (dd >= 1 ? " and has been on top for " + dd + (dd === 1 ? " day" : " days") + " as seen on this phone" : "") + "."]);
+      const hot = list.slice().sort((a, b) => prog(b) - prog(a))[0];
+      if (prog(hot) >= 10) lines.push(["flame", safe(hot.username) + " is in the best form: " + prog(hot) + " rating points gained over their recent games."]);
+      if (at > 0) {
+        const above = list.slice(Math.max(0, at - 5), at), cold = above.slice().sort((a, b) => prog(a) - prog(b))[0], next = list[at - 1];
+        const gap = R(next).rating - R(list[at]).rating;
+        lines.push(["target", "Next to pass: " + safe(next.username) + " is " + gap + " points ahead of you" + (prog(next) < 0 ? " and has lost " + -prog(next) + " lately." : ".")]);
+        if (cold && prog(cold) <= -8 && cold.id !== next.id) lines.push(["snowflake", safe(cold.username) + " (#" + (list.indexOf(cold) + 1) + ") is in their weakest form, down " + -prog(cold) + ". A good moment to catch them."]);
+      } else if (at === 0 && list[1]) lines.push(["shield", "You lead " + safe(list[1].username) + " by " + (R(list[0]).rating - R(list[1]).rating) + " points." + (prog(list[1]) > 5 ? " They are in form (+" + prog(list[1]) + "), so keep playing." : "")]);
+      ins.innerHTML = lines.map(l => '<div><i class="ti ti-' + l[0] + '"></i><span>' + l[1] + "</span></div>").join("");
+      // friends online (club) + club games
+      const ids = all.map(m => m.id).slice(0, 100);
+      try {
+        const st = await jget("/api/users/status?withGameIds=true&ids=" + ids.join(","));
+        const online = st.filter(s => s.online);
+        status.online = online.length + " online"; paintStatus();
+        status.friends = online.filter(s => s.id !== me).length; paintPlay();
+        const playing = st.filter(s => s.playingId);
+        $("#nl-wc", home).textContent = playing.length ? playing.length + " club " + (playing.length === 1 ? "game" : "games") + " being played now" : "No club game right now";
+        home._club = { all: all, playing: playing };
+      } catch (e) {}
+    } catch (e) { box.innerHTML = '<div class="nl-r"><span></span><span>League unavailable right now</span><em></em></div>'; }
+  })();
+
+  // ===================== WATCH LIVE (board + advantage line) =====================
+  const glyph = { K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+  const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  const W = document.createElement("div");
+  W.id = "nl-watch";
+  W.innerHTML = '<div class="nlw-in"><div class="nlw-top"><b id="nlw-title">Watch live</b><button type="button" data-x>Close</button></div><div id="nlw-body"></div></div>';
+  document.body.appendChild(W);
+  let wCtrl = null, wSeq = 0;
+  const wClose = () => { wSeq++; if (wCtrl) { try { wCtrl.abort(); } catch (e) {} wCtrl = null; } W.classList.remove("open"); document.body.style.overflow = ""; };
+  $("[data-x]", W).onclick = wClose;
+  const matVal = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+  function material(fen) {
+    let s = 0; (fen.split(" ")[0] || "").split("").forEach(c => { const v = matVal[c.toLowerCase()]; if (v) s += c === c.toLowerCase() ? -v : v; }); return s;
+  }
+  function wBoard(fen, lm) {
+    const rows = (fen.split(" ")[0] || "").split("/"); let html = "";
+    const hl = lm ? [lm.slice(0, 2), lm.slice(2, 4)] : [];
+    rows.forEach((row, ri) => { let f = 0; row.split("").forEach(c => { const n = parseInt(c, 10); const put = ch => { const sq = "abcdefgh"[f] + (8 - ri); html += '<i class="' + ((f + ri) % 2 ? "d" : "l") + (hl.indexOf(sq) >= 0 ? " h" : "") + (ch && ch === ch.toUpperCase() ? " w" : " k") + '">' + (ch ? glyph[ch] : "") + "</i>"; f++; }; if (n) for (let k = 0; k < n; k++) put(""); else put(c); }); });
+    return html;
+  }
+  const clk = s => { if (s == null) return ""; s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  function wView(info) {
+    const body = $("#nlw-body", W);
+    body.innerHTML =
+      '<div class="nlw-p" id="nlw-bp"></div><div class="nlw-b" id="nlw-b"></div><div class="nlw-p" id="nlw-wp"></div>' +
+      '<div class="nlw-bar"><div id="nlw-w"></div></div><div class="nlw-lbl"><b id="nlw-ev">Even</b><span id="nlw-src"></span></div>' +
+      '<svg id="nlw-g" viewBox="0 0 320 90" preserveAspectRatio="none"><line x1="0" x2="320" y1="45" y2="45" stroke="#fff" stroke-opacity=".25" stroke-dasharray="3 4"/><polyline id="nlw-l" fill="none" stroke="#f044ad" stroke-width="2.2"/></svg>' +
+      '<p class="nlw-note">The line shows who is ahead after each move. Above the middle line is good for White.</p>' +
+      '<a class="nlw-open" id="nlw-open" target="_blank" rel="noopener">Open this game on Lichess</a>';
+    $("#nlw-open", W).href = API + "/" + (info.id || "tv");
+  }
+  const hist = [];
+  const paintEval = (v, src) => {
+    const c = Math.max(-6, Math.min(6, v)), pct = 50 + c / 6 * 50;
+    $("#nlw-w", W).style.width = pct + "%";
+    $("#nlw-ev", W).textContent = Math.abs(v) < 0.25 ? "Even" : (v > 0 ? "White" : "Black") + " +" + Math.abs(v).toFixed(1);
+    $("#nlw-src", W).textContent = src;
+    const pts = hist.slice(-60), n = Math.max(pts.length - 1, 1);
+    $("#nlw-l", W).setAttribute("points", pts.map((x, i) => (i / n * 320).toFixed(1) + "," + (45 - Math.max(-6, Math.min(6, x)) / 6 * 42).toFixed(1)).join(" "));
+  };
+  async function evalFen(fen, seq) {
+    let v = null, src = "Material count";
+    try {
+      const r = await fetch(API + "/api/cloud-eval?fen=" + encodeURIComponent(fen));
+      if (r.ok) { const j = await r.json(), pv = j.pvs && j.pvs[0]; if (pv) { v = typeof pv.mate === "number" ? (pv.mate > 0 ? 6 : -6) : pv.cp / 100; src = "Lichess computer evaluation"; } }
+    } catch (e) {}
+    if (v == null) v = material(fen);
+    if (seq !== wSeq) return;
+    hist.push(v); paintEval(v, src);
+  }
+  let lastFen = "";
+  function wUpdate(d, seq) {
+    if (!d || !d.fen || seq !== wSeq) return;
+    const fen = d.fen.split(" ").length < 2 ? d.fen + " w - - 0 1" : d.fen;
+    $("#nlw-b", W).innerHTML = wBoard(fen, d.lm);
+    if (d.wc != null) $("#nlw-wp", W).dataset.c = clk(d.wc);
+    if (d.bc != null) $("#nlw-bp", W).dataset.c = clk(d.bc);
+    if (fen !== lastFen) { lastFen = fen; evalFen(fen, seq); }
+  }
+  function wPlayers(players) {
+    const nm = c => { const p = players && players.find ? players.find(x => x.color === c) : players && players[c]; if (!p) return c === "white" ? "White" : "Black"; const u = p.user || {}; return (u.title ? u.title + " " : "") + (u.name || u.id || p.name || (c === "white" ? "White" : "Black")) + (p.rating ? " (" + p.rating + ")" : ""); };
+    $("#nlw-wp", W).innerHTML = "<span>" + safe(nm("white")) + "</span>"; $("#nlw-bp", W).innerHTML = "<span>" + safe(nm("black")) + "</span>";
+  }
+  async function readLines(url, seq, fn) {
+    wCtrl = new AbortController();
+    const r = await fetch(API + url, { signal: wCtrl.signal, headers: { Accept: "application/x-ndjson" } });
+    if (!r.ok) throw new Error(r.status);
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) { const { done, value } = await rd.read(); if (done || seq !== wSeq) break; buf += dec.decode(value, { stream: true }); let i; while ((i = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line) { try { fn(JSON.parse(line)); } catch (e) {} } } }
+  }
+  async function watchTV() {
+    const seq = ++wSeq; hist.length = 0; lastFen = "";
+    $("#nlw-title", W).textContent = "Lichess TV";
+    wView({ id: "tv" }); wPlayers(null); wUpdate({ fen: START }, seq);
+    try {
+      await readLines("/api/tv/feed", seq, ev => {
+        if (ev.t === "featured") { hist.length = 0; lastFen = ""; wPlayers(ev.d.players); $("#nlw-open", W).href = API + "/" + ev.d.id; wUpdate(ev.d, seq); }
+        else if (ev.t === "fen") wUpdate(ev.d, seq);
+      });
+    } catch (e) { if (seq === wSeq) $("#nlw-body", W).insertAdjacentHTML("afterbegin", '<p class="nlw-note">Could not reach Lichess TV right now. Try again in a minute.</p>'); }
+  }
+  async function watchGame(id) {
+    const seq = ++wSeq; hist.length = 0; lastFen = "";
+    $("#nlw-title", W).textContent = "Club game";
+    wView({ id: id }); wUpdate({ fen: START }, seq);
+    try {
+      await readLines("/api/stream/game/" + id, seq, ev => {
+        if (ev.players) { wPlayers([{ color: "white", user: ev.players.white.user, rating: ev.players.white.rating }, { color: "black", user: ev.players.black.user, rating: ev.players.black.rating }]); }
+        if (ev.fen) wUpdate(ev, seq);
+      });
+    } catch (e) { if (seq === wSeq) $("#nlw-body", W).insertAdjacentHTML("afterbegin", '<p class="nlw-note">Could not load this game. It may have just ended.</p>'); }
+  }
+  async function watchClub() {
+    wSeq++; if (wCtrl) { try { wCtrl.abort(); } catch (e) {} }
+    $("#nlw-title", W).textContent = "Club games";
+    const body = $("#nlw-body", W);
+    body.innerHTML = '<p class="nlw-note">Looking for games...</p>';
+    const c = home._club, names = {}; (c ? c.all : []).forEach(m => names[m.id] = m);
+    const playing = c ? c.playing : [];
+    if (!playing.length) { body.innerHTML = '<p class="nlw-note">No ZED Chess player is in a game right now. Try the top game on Lichess TV instead.</p><button type="button" class="nl-go" data-tv>Watch Lichess TV</button>'; $("[data-tv]", body).onclick = watchTV; return; }
+    body.innerHTML = playing.map(p => '<button type="button" class="nlw-li" data-g="' + safe(p.playingId) + '"><b>' + safe((names[p.id] || {}).username || p.name || p.id) + '</b><small>is playing now · tap to watch</small></button>').join("");
+    $$("[data-g]", body).forEach(b => b.onclick = () => watchGame(b.dataset.g));
+  }
+  const wOpen = fn => { W.classList.add("open"); document.body.style.overflow = "hidden"; fn(); };
+  $$("[data-w]", home).forEach(b => b.onclick = () => wOpen(b.dataset.w === "tv" ? watchTV : watchClub));
+  window.chessnetWatch = { tv: () => wOpen(watchTV), game: id => wOpen(() => watchGame(id)), club: () => wOpen(watchClub) };
 
   // ===================== DECORATE (runs after any screen redraws) =====================
   const SHORT = { "8 levels, from Beginner to Master": "Levels 1–8", "Arena, Swiss and knockout": "Arena, Swiss, knockout", "Your original board on this phone": "On this phone", "ZED Chess players": "ZED players" };
@@ -11918,8 +12340,8 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
         if (pills) {
           const rg = document.createElement("div"); rg.className = "nl-ranges";
           const sync = () => { $$("button", rg).forEach((b, i) => tag(b, "on", pills.children[i] && pills.children[i].classList.contains("on"))); };
-          Array.from(pills.children).forEach((p, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = p.textContent; b.onclick = () => p.click(); rg.appendChild(b); });
-          w.insertAdjacentElement("afterend", rg); sync();
+          Array.from(pills.children).forEach((p, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = p.textContent; b.onclick = () => { const pl = $(".nl-score .pf-pills", v); if (pl && pl.children[i]) pl.children[i].click(); }; rg.appendChild(b); });
+          w.insertBefore(rg, card); sync();
         }
       }
     }
