@@ -881,6 +881,233 @@ body.on-home #daily-puzzle{display:block}
 @keyframes cnSpin{to{transform:rotate(360deg)}}
 @keyframes cnSplashGiveUp{to{visibility:hidden;pointer-events:none}}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+#toast-stack{position:fixed;left:0;right:0;top:calc(10px + env(safe-area-inset-top));z-index:3700;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;padding:0 12px}
+.toast{pointer-events:auto;width:100%;max-width:420px;background:var(--c-211136,#211136);border:1px solid var(--c-f044ad,#f044ad);border-radius:16px;padding:12px 14px;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:toastin .25s ease-out}
+@keyframes toastin{from{transform:translateY(-14px);opacity:0}}
+.toast-t{display:flex;justify-content:space-between;align-items:center;gap:10px}.toast-t b{font-size:15px}
+.toast-x{background:transparent;border:0;color:var(--c-cbb5ff,#cbb5ff);font-size:16px;cursor:pointer;padding:2px 6px}
+.toast p{margin:4px 0 0;font-size:13px;color:var(--c-cbb5ff,#cbb5ff);line-height:1.4}
+.toast-a{display:flex;gap:8px;margin-top:10px}
+.toast-a button{flex:1;padding:9px;border:0;border-radius:10px;font-weight:800;font-size:13px;color:#fff;cursor:pointer;background:linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2))}
+.toast-a button.quiet{background:var(--c-281641,#281641);color:var(--c-cbb5ff,#cbb5ff)}
+.dm-badge{display:none;min-width:20px;height:20px;line-height:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--c-f044ad,#f044ad);color:#fff;font-size:11px;font-weight:800;font-style:normal;text-align:center;vertical-align:middle}
+.dm-th{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-3d2a63,#3d2a63);border-radius:16px;padding:11px 12px;margin-bottom:8px;color:#fff;cursor:pointer}
+.dm-n{flex:1;min-width:0}.dm-n b{display:block;font-size:15px}.dm-n small{display:block;font-size:12.5px;color:var(--c-cbb5ff,#cbb5ff);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-r{display:flex;flex-direction:column;align-items:flex-end;gap:5px}.dm-r small{font-size:11px;color:var(--c-9e89c1,#9e89c1)}
+.dm-back{background:transparent;border:0;color:#fff;padding:4px;cursor:pointer;flex:none}.dm-back svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dm-block{margin-left:auto;background:transparent;border:1px solid var(--c-4a3470,#4a3470);color:var(--c-cbb5ff,#cbb5ff);border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer}
+#dm-over .cc-title{display:flex;align-items:center;gap:11px}
+</style>
+<style id="nl-css">
+/* ===== CHESSNET NEW LOOK (delete this block and the NEW LOOK script to undo) ===== */
+:root{--nl-pad:20px;--nl-d:"Archivo Black","Arial Black",Impact,Arial,sans-serif;--nl-b:"Archivo",Arial,sans-serif;--nl-pk:var(--c-f044ad,#f044ad);--nl-pu:var(--c-922de2,#922de2);--nl-grad:linear-gradient(120deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2));--nl-card:var(--c-1b1232,#1b1232);--nl-line:var(--c-3d2a63,#3d2a63);--nl-dim:var(--c-cbb5ff,#cbb5ff)}
+body{font-family:var(--nl-b)}
+.nl-lab{font-family:var(--nl-d);font-size:13px;letter-spacing:3px;text-transform:uppercase;color:var(--c-c9b3f0,#c9b3f0);margin:22px 0 12px}
+.nl-d{font-family:var(--nl-d);font-weight:400}
+main h2.section-title{font-family:var(--nl-d)!important;font-weight:400!important;font-size:clamp(28px,9vw,36px)!important;letter-spacing:-.5px;line-height:1.05!important;margin:8px 0 14px!important}
+main h2.section-title i{display:none!important}
+main .panel:not(.chess-game-panel),.v2 .v2-card,.hub-box{border-radius:6px!important}
+.btn,.v2 .v2-main,.v2 .v2-line,.ko button.ko-b,#tournaments #zed-free button,#chessnet-groups #zed-hub button{border-radius:6px!important}
+.btn,.v2 .v2-main,.v2 .v2-wide{font-family:var(--nl-d)!important;font-weight:400!important;letter-spacing:.1px}
+.setting-row strong{font-family:var(--nl-b)}
+@media(max-width:899px){
+ body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+ header{background:var(--c-0f0a1d,#0f0a1d)!important;border:0!important;padding:14px 20px 6px!important}
+ header .logo{font-family:var(--nl-d)!important;font-weight:400;font-size:22px!important;letter-spacing:4px;color:var(--nl-pk)!important}
+ header .logo span{color:#fff!important}
+ header .profile{width:44px;height:44px;padding:0!important;border-radius:6px!important;background:var(--nl-grad)!important;border:0!important;color:#fff;display:flex!important;align-items:center;justify-content:center;font-size:22px!important}
+ header .main-nav{padding:0 0 env(safe-area-inset-bottom,0px)!important;height:calc(62px + env(safe-area-inset-bottom,0px));gap:0!important;background:var(--c-130b27,#130b27)!important;border-top:1px solid var(--nl-line)!important;align-items:stretch!important;justify-content:stretch!important}
+ header .main-nav a{position:relative;flex:1 1 0;min-width:0;padding:0 1px!important;border-radius:0!important;font-size:11.5px;font-weight:600;white-space:nowrap;letter-spacing:-.1px;color:#cdbbf3!important;justify-content:center;align-items:center;text-align:center}
+ header .main-nav a span{display:none!important}
+ header .main-nav a.active{color:var(--nl-pk)!important;font-weight:800}
+ header .main-nav a.active::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--nl-pk)}
+ header .main-nav a[href="#tournaments"]{flex:1.45 1 0}
+ header .main-nav a[href="#quick-match"]{flex:1.25 1 0;background:var(--nl-grad);color:#fff!important;font-family:var(--nl-d);font-weight:400;font-size:19px;text-transform:uppercase;letter-spacing:.5px}
+ header .main-nav a[href="#quick-match"].active{background:#fff;color:#120b24!important}
+ header .main-nav a[href="#quick-match"].active::before{display:none}
+ main{padding:6px 20px 24px!important}
+}
+@media(max-width:340px){header .main-nav a{font-size:10.5px}header .main-nav a[href="#quick-match"]{font-size:16px}main{padding:6px 14px 24px!important}:root{--nl-pad:14px}}
+
+/* ---------- HOME ---------- */
+#nl-home{display:none}
+body.on-home #nl-home{display:block}
+body.on-home .home-hero,body.on-home .home-shortcuts,#home-ratings,#home-top5{display:none!important}
+.nl-hero h1{font-family:var(--nl-d);font-weight:400;font-size:clamp(32px,11vw,46px);line-height:1.04;letter-spacing:-1px;color:#fff;margin:6px 0 16px;overflow-wrap:anywhere}
+.nl-rt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--nl-line);border-bottom:1px solid var(--nl-line);padding:14px 0}
+.nl-rt b{display:block;font-family:var(--nl-d);font-weight:400;font-size:clamp(24px,8vw,34px);line-height:1.1;color:#fff}
+.nl-rt span{font-size:14px;color:var(--nl-dim)}
+.nl-tl{display:flex;flex-direction:column;gap:14px}
+.nl-row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:start}
+.nl-when{font-weight:800;font-size:13px;color:#f58ccb;padding-top:14px}
+.nl-card{background:var(--nl-card);border:1px solid var(--nl-line);border-radius:6px;padding:14px;min-width:0}
+.nl-card.hot{border:2px solid var(--nl-pk)}
+.nl-card h3{font-family:var(--nl-d);font-weight:400;font-size:20px;line-height:1.15;margin:0 0 4px;color:#fff;overflow-wrap:anywhere}
+.nl-card p{color:var(--nl-dim);font-size:14px;margin:0}
+.nl-card .nl-go{display:block;width:100%;margin-top:12px;padding:13px 8px;border:0;border-radius:6px;background:var(--nl-grad);color:#fff;font-family:var(--nl-d);font-size:15px;cursor:pointer;text-align:center;text-decoration:none}
+.nl-card a.nl-lk{display:inline-block;margin-top:6px;color:var(--nl-dim);font-size:14px;text-decoration:none}
+.nl-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nl-two button{padding:15px 6px;border-radius:6px;border:1px solid var(--nl-line);background:var(--c-281641,#281641);color:#fff;font:600 14px var(--nl-b);cursor:pointer}
+.nl-row #daily-puzzle{margin:0!important;border-radius:6px!important}
+#daily-puzzle h3{font-family:var(--nl-d);font-weight:400}
+
+/* ---------- PLAY ---------- */
+#quick-match .v2:has(> .nl-clocks){display:flex;flex-direction:column}
+#quick-match .ply-title{font-family:var(--nl-d);font-weight:400;font-size:clamp(30px,10vw,42px);line-height:1.05;letter-spacing:-.8px;margin:6px 0 4px;display:block}
+#quick-match .ply-title i{display:none}
+.nl-sub{color:var(--nl-dim);font-size:16px;margin:0 0 16px}
+.nl-clocks{display:grid;grid-template-columns:1fr 1fr;margin:0 calc(-1*var(--nl-pad));border-top:2px solid var(--nl-line);border-bottom:2px solid var(--nl-line)}
+.nl-clocks button{border:0!important;border-radius:0!important;min-height:104px;padding:10px 6px!important;background:var(--c-2a1749,#2a1749)!important;color:#fff!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font-family:var(--nl-b)}
+.nl-clocks button:nth-child(4){background:var(--nl-card)!important}
+.nl-clocks b{font-family:var(--nl-d);font-weight:400;font-size:clamp(28px,9.5vw,38px);line-height:1.05}
+.nl-clocks small{font-size:14px;color:var(--nl-dim)}
+.nl-clocks button.on{background:var(--nl-grad)!important}
+.nl-clocks button.on small{color:#fff}
+.nl-clocks button:nth-child(4) b{font-size:20px}
+.nl-clocks ~ select{display:none!important}
+#quick-match .v2 .v2-grid{margin-top:16px;border:2px solid var(--nl-line);border-radius:6px;gap:0;overflow:hidden}
+#quick-match .v2 .v2-opt{border:0!important;border-radius:0!important;background:var(--nl-card)!important;padding:14px 6px!important}
+#quick-match .v2 .v2-opt.on{background:#fff!important;color:#120b24!important;box-shadow:none!important}
+#quick-match .v2 .v2-main.v2-wide{padding:16px!important;font-size:18px;margin-top:12px}
+#quick-match .v2 .v2-dim{text-align:center;margin:10px 0 0}
+#quick-match .v2:has(> .nl-clocks) .nl-lab{order:4;margin-top:24px}
+#quick-match .v2:has(> .nl-clocks) .ply-way{order:5}
+#quick-match .v2 button.ply-way{background:transparent!important;border:0!important;border-bottom:1px solid var(--nl-line)!important;border-radius:0!important;padding:20px 0!important;margin:0!important;gap:10px}
+.ply-way > i{display:none!important}
+.ply-way > span{display:flex!important;justify-content:space-between;align-items:center;gap:10px;width:100%}
+.ply-way b{font-family:var(--nl-d);font-weight:400;font-size:21px}
+.ply-way small{font-size:14px!important;text-align:right;color:var(--nl-dim)!important}
+.ply-way small::after{content:"  \203A"}
+.ply-way.nl-w1{order:6!important}.ply-way.nl-w2{order:7!important}.ply-way.nl-w3{order:8!important}.ply-way.nl-w4{order:9!important}.ply-way.nl-w5{order:10!important}
+.nl-w4 small{color:#ffcf6b!important}
+
+/* ---------- TOURNAMENTS ---------- */
+#tournaments.page-active{display:block}
+#tournaments > h2.section-title:first-of-type{margin:0 calc(-1*var(--nl-pad)) 0!important;padding:18px var(--nl-pad) 6px!important;background:var(--nl-grad);color:#fff!important}
+.nl-thead{margin:0 calc(-1*var(--nl-pad)) 18px;padding:0 var(--nl-pad) 18px;background:var(--nl-grad)}
+.nl-thead .nl-two button{background:#fff;color:#120b24;border:0;font-family:var(--nl-d);font-weight:400;font-size:15px;padding:14px 4px}
+.nl-thead p{color:#fff;font-size:13.5px;margin:10px 0 0;opacity:.95}
+.nl-thead .nl-grp{display:block;width:100%;margin-top:10px;padding:13px;border-radius:6px;background:transparent;border:2px solid #fff;color:#fff;font-family:var(--nl-d);font-size:15px;cursor:pointer}
+#tournaments #t-toggle,#tournaments .ko > button.ko-b:not(.ko-o):first-of-type{display:none!important}
+#tournaments .nl-hide{display:none!important}
+#tournaments .panel{padding:0!important;background:transparent!important;border:0!important}
+#tournaments #zed-free h3,#tournaments .ko h3{display:none}
+#tournaments #zed-free .hub-row{padding:0;gap:0;border-radius:6px;overflow:hidden;background:var(--nl-card);border:1px solid var(--nl-line);margin-bottom:14px;align-items:stretch}
+.nl-date{flex:0 0 74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#c9b3f0;color:#17102a;text-align:center;border-right:4px dotted var(--nl-pk);padding:8px 2px}
+.nl-date.nx{background:#fff}
+.nl-date small{font-size:11px;letter-spacing:2px;font-weight:700}
+.nl-date b{font-family:var(--nl-d);font-weight:400;font-size:28px;line-height:1}
+.nl-date span{font-size:12px}
+#tournaments .hub-row .who{padding:12px}
+#tournaments .hub-row .who strong{display:block;font-family:var(--nl-d);font-weight:400;font-size:19px;line-height:1.15}
+#tournaments .hub-row .who > small{color:var(--nl-dim);font-size:13px;display:block;margin-top:3px}
+#tournaments .hub-row [data-view]{width:100%;padding:12px;font-family:var(--nl-d)!important;font-weight:400!important;font-size:14px!important}
+#tournaments .hub-row .hub-tabs{margin:8px 0}
+#tournaments .hub-row .hub-tabs + .th-panel + .hub-tabs button,#tournaments .hub-row .hub-tabs .off,#tournaments .hub-row .hub-tabs .hub-btn{background:var(--c-281641,#281641)!important;border:1px solid var(--nl-line)!important;font-size:13px!important;padding:9px 12px!important}
+#tournaments .ko{background:var(--nl-card);border:1px solid var(--nl-line);border-radius:6px;padding:14px;margin-top:6px}
+#tournaments .cm-entry,.nl-rowbtn{display:flex!important;justify-content:space-between;align-items:center;width:100%!important;margin:0!important;padding:18px 14px!important;text-align:left;background:var(--nl-card)!important;border:1px solid var(--nl-line)!important;border-radius:6px!important;color:#fff!important;font-family:var(--nl-d)!important;font-size:18px!important}
+#tournaments .cm-entry::after,.nl-rowbtn::after{content:"\203A";color:var(--nl-dim)}
+#tournaments h2.section-title ~ h2.section-title{font-size:20px!important;margin:22px 0 10px!important}
+
+/* ---------- GROUPS ---------- */
+#chessnet-groups.page-active{display:flex!important;flex-wrap:wrap;gap:10px;align-content:flex-start}
+#chessnet-groups > *{width:100%;margin:0!important}
+#chessnet-groups > p.muted{display:none}
+#chessnet-groups > h2.section-title{font-family:var(--nl-d)!important;font-size:13px!important;letter-spacing:3px;color:var(--c-c9b3f0,#c9b3f0)!important;text-transform:uppercase;margin:6px 0 0!important}
+.nl-gt{font-family:var(--nl-d);font-size:clamp(28px,9.5vw,38px);line-height:1.05;letter-spacing:-.6px;margin:0 0 6px!important}
+#chessnet-groups .hub-open{display:none!important}
+#chessnet-groups #zed-hub .hub-box{background:transparent!important;border:0!important;padding:0!important;margin:0!important}
+#chessnet-groups #zed-hub .hub-tabs#hub-main{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:6px 0 4px}
+#chessnet-groups #hub-main button{padding:12px 4px!important;font-size:13px!important;border-radius:6px!important;background:var(--nl-grad)!important;border:2px solid transparent!important}
+#chessnet-groups #hub-main button.off{background:transparent!important;border:2px solid var(--nl-pk)!important}
+#zed-hub .rk-title{font-family:var(--nl-d);font-size:13px;letter-spacing:3px;text-transform:uppercase;color:var(--c-c9b3f0,#c9b3f0);margin:12px 0 10px}
+#zed-hub #hub-perf{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;border:2px solid var(--nl-line);border-radius:6px;overflow:hidden}
+#zed-hub #hub-perf button{border-radius:0!important;border:0!important;background:#fff!important;color:#120b24!important;padding:13px 4px!important}
+#zed-hub #hub-perf button.off{background:var(--nl-card)!important;color:var(--nl-dim)!important}
+.nl-pod{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:end;gap:0;margin:18px 0 0}
+.nl-pod > div{text-align:center;cursor:pointer;min-width:0}
+.nl-pod .nm{font-weight:800;font-size:14px;padding:0 2px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nl-pod .bk{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#17102a;padding:8px 2px}
+.nl-pod .bk b{font-family:var(--nl-d);font-weight:400;font-size:34px;line-height:1}
+.nl-pod .bk span{font-size:15px}
+.nl-pod .p1 .bk{height:128px;background:var(--nl-grad);color:#fff}
+.nl-pod .p2 .bk{height:96px;background:#c9b3f0}
+.nl-pod .p3 .bk{height:80px;background:#9a86b6}
+#zed-hub .rk-row.nl-top{display:none}
+#zed-hub .rk-row{border-left:0!important;padding:12px 4px 12px 0}
+#zed-hub .rk-row .rk-name b{font-family:var(--nl-d);font-weight:400;font-size:17px}
+#zed-hub .rk-rating b{font-family:var(--nl-d);font-weight:400;font-size:17px}
+#zed-hub .rk-sum{border-radius:0!important;margin:14px calc(-1*var(--nl-pad)) 0!important;padding:14px var(--nl-pad)!important;background:var(--c-2a1749,#2a1749)!important;border:0!important}
+#chessnet-groups .zed-toggle{order:1;flex:1 1 calc(50% - 5px);width:auto!important;margin:0!important;padding:14px 6px;border-radius:6px!important;font-family:var(--nl-d);font-size:14px;background:transparent;border:2px solid var(--nl-pk)!important;color:#fff}
+#chessnet-groups .zed-toggle:first-of-type{background:var(--nl-grad)}
+#chessnet-groups .zed-toggle i{display:none}
+#chessnet-groups > .panel{order:2;background:var(--nl-card)}
+#chessnet-groups > .nl-lab{order:0;margin:18px 0 0}
+#chessnet-groups > .panel h3{font-family:var(--nl-d);font-weight:400;font-size:18px}
+
+/* ---------- PROFILE ---------- */
+#player-profile .v2{margin:0}
+.nl-over{font-family:var(--nl-d);font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#f58ccb;margin:0 0 8px}
+.pf-head .pf-av{border-radius:6px;flex:0 0 76px;height:76px}
+.pf-name{font-family:var(--nl-d);font-weight:400!important;font-size:21px!important;line-height:1.1}
+.v2 .pf-stats{gap:0;margin:16px 0 0;border-top:1px solid var(--nl-line);border-bottom:1px solid var(--nl-line)}
+.v2 .pf-stats div{background:transparent!important;border:0!important;border-radius:0!important;padding:12px 2px}
+.v2 .pf-stats b{font-family:var(--nl-d);font-weight:400;font-size:14px}
+.v2 .pf-stats span{font-size:11px}
+#player-profile .v2 > .v2-grid{margin-top:14px;gap:10px;grid-auto-flow:row;grid-template-columns:1fr 1fr}
+#player-profile .v2 > .v2-grid > *{padding:14px 6px!important}
+#player-profile .v2 > p.v2-dim{display:none}
+.nl-score{display:grid;grid-template-columns:minmax(0,.4fr) minmax(0,.6fr);margin:16px calc(-1*var(--nl-pad)) 0;border-top:2px solid var(--nl-pk);border-bottom:1px solid var(--nl-line);background:var(--nl-card)}
+.v2 .nl-score .pf-tiles{display:flex;flex-direction:column;gap:0}
+.v2 .nl-score .pf-tiles button{display:flex!important;justify-content:space-between;align-items:center;border:0!important;border-bottom:1px solid var(--nl-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:15px 12px!important;text-align:left;font-family:var(--nl-b)}
+.v2 .nl-score .pf-tiles button.on{background:var(--nl-grad)!important}
+.v2 .nl-score .pf-tiles i{display:none!important}
+.v2 .nl-score .pf-tiles span{order:-1;font-size:13px;color:#fff;font-weight:600}
+.v2 .nl-score .pf-tiles b{font-family:var(--nl-d);font-weight:400;font-size:16px}
+.v2 .nl-score > .v2-card{margin:0!important;border:0!important;border-left:1px solid var(--nl-line)!important;border-radius:0!important;background:var(--c-130b27,#130b27)!important;padding:12px 10px!important;min-width:0}
+.v2 .nl-score h3{font-size:13px;font-family:var(--nl-d);font-weight:400}
+.v2 .nl-score h3 i{display:none}
+.v2 .nl-score .pf-pills{display:none}
+.nl-ranges{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.nl-ranges button{padding:12px 4px;border-radius:6px;border:1px solid var(--nl-line);background:var(--c-281641,#281641);color:#fff;font:700 14px var(--nl-b)}
+.nl-ranges button.on{background:#fff;color:#120b24}
+.v2 .nl-score .pf-three b{font-size:13px}.v2 .nl-score .pf-three span{font-size:10px}
+.v2 > .v2-card h3{font-family:var(--nl-d);font-weight:400;font-size:18px}
+.v2 > .v2-card h3 i{display:none}
+.v2 .v2-card .pf-pills .v2-pill{border-radius:6px;flex:1;padding:12px 4px!important;font-size:13px}
+.v2 .v2-card .pf-pills .v2-pill.on{background:#fff!important;color:#120b24!important}
+.nl-form{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;font-family:var(--nl-d);font-size:13px;letter-spacing:2px;color:#e8dcff}
+.nl-form span{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}
+.nl-form i{font-style:normal;font-family:var(--nl-b);font-weight:800;letter-spacing:0;font-size:12px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:3px;background:#4b3d69;color:#fff}
+.nl-form i.W{background:#1f6b4a}.nl-form i.L{background:#7c2334}
+.pf-res{border-radius:4px!important;flex-basis:32px!important;height:32px!important}
+.v2 button.pf-game b{font-family:var(--nl-b)}
+
+/* ---------- SETTINGS ---------- */
+#settings > h2.section-title{display:flex!important;justify-content:space-between;align-items:center}
+.nl-close{font:700 16px var(--nl-b);color:#f58ccb;text-decoration:underline;background:none;border:0;cursor:pointer}
+#settings .panel > h3{font-family:var(--nl-d);font-weight:400}
+.nl-acc > h3{display:flex!important;justify-content:space-between;align-items:center;cursor:pointer;margin:0!important;padding:6px 0}
+.nl-acc > h3::after{content:"\203A";font-family:var(--nl-b);color:var(--nl-dim);transition:transform .15s}
+.nl-acc.open > h3::after{transform:rotate(90deg)}
+.nl-acc:not(.open) > *:not(h3){display:none!important}
+.nl-lst{background:var(--nl-card);border:1px solid var(--nl-line);border-radius:6px;margin-top:14px;padding:0 16px}
+.nl-lst button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--nl-line);color:#fff;font-family:var(--nl-d);font-size:17px;text-align:left;padding:18px 0;cursor:pointer}
+.nl-lst button:last-child{border:0}
+.nl-lst button::after{content:"\203A";color:var(--nl-dim)}
+.nl-lst button.out{color:#ff7b86}.nl-lst button.out::after{display:none}
+#appearance-panel .ap-sw[data-nl-copper]{width:100%;height:auto;padding:14px 8px;background:linear-gradient(120deg,#12362a,#8a4b17);font:700 15px var(--nl-d);color:#fff;border-radius:6px}
+</style>
+<style id="nl-css2">
+#appearance-panel .ap-row,#appearance-panel .ap-names{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px!important;justify-content:stretch}
+#appearance-panel .ap-row .ap-sw:not([data-nl-copper]){width:100%;height:48px}
+#appearance-panel .ap-names span{font-size:10px;text-align:center;overflow:hidden;text-overflow:ellipsis}
+#appearance-panel .ap-sw[data-nl-copper]{display:block;margin:12px 0 4px}
+.nl-msgs{grid-column:1/-1}
+</style>
+
 </head>
 
 <body>
@@ -6245,7 +6472,7 @@ main .home-shortcuts small{display:block}
       } else {
         acts += '<button type="button" class="btn" disabled style="opacity:.45">Challenge (offline)</button>';
       }
-      acts += '<a class="btn btn-outline" target="_blank" rel="noopener" href="' + API + "/inbox/" + enc + '">Message</a>';
+      acts += '<button type="button" class="btn btn-outline" data-pc-msg>Message</button>';
     }
     acts += '<a class="btn btn-outline" target="_blank" rel="noopener" href="' + API + "/@/" + enc + '">View on Lichess</a>';
 
@@ -6260,6 +6487,11 @@ main .home-shortcuts small{display:block}
       graph + '<div class="pc-acts">' + acts + "</div>";
     const ch = box.querySelector("[data-pc-ch]");
     if (ch) ch.onclick = () => challenge(user.username);
+    const mg = box.querySelector("[data-pc-msg]");
+    if (mg) mg.onclick = () => {
+      if (window.chessnetMessages) window.chessnetMessages.openWith(user.username);
+      else window.open(API + "/inbox/" + enc, "_blank", "noopener");
+    };
   }
 
   function challenge(name) {
@@ -6498,7 +6730,7 @@ main .home-shortcuts small{display:block}
     const limit = Number(el.dataset.limit || 10);
     el.innerHTML = (problem ? "<p>" + safe(problem) + "</p>" : "") + (all.length ? all.slice(0, limit).map(t => {
       const link = API + (t.kind === "swiss" ? "/swiss/" : "/tournament/") + encodeURIComponent(t.id);
-      return '<div class="hub-row"><div class="who"><strong>' + safe(t.name) + "</strong><small>" +
+      return '<div class="hub-row"><div class="who" data-at="' + safe(t.startsAt) + '"><strong>' + safe(t.name) + "</strong><small>" +
         (t.kind === "swiss" ? "Swiss" : "Arena") + (t.open ? " · Open" : "") + " · " +
         safe(new Date(t.startsAt).toLocaleString()) + "</small>" +
         '<div class="hub-tabs"><button type="button" data-view="' + safe(t.id) + '" data-kind="' + (t.kind === "swiss" ? "swiss" : "tournament") +
@@ -11140,5 +11372,625 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
 })();
 </script>
 <!-- ===== CHESSNET APP FEEL END ===== -->
+<script>
+// CHESSNET MESSAGES + ALERTS (private messages, challenge and tournament alerts)
+(function () {
+  const db = window.chessnetSupabase;
+  const API = "https://lichess.org";
+  const TEAM = "zedchess-of-the-elites";
+  const safe = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const initials = n => String(n || "?").trim().slice(0, 2).toUpperCase();
+  const tint = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) % 360; return "linear-gradient(135deg,hsl(" + h + ",70%,55%),hsl(" + ((h + 50) % 360) + ",65%,42%))"; };
+  const SEND = '<svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z"/></svg>';
+  const rpc = async (name, args) => { const r = await db.rpc(name, args || {}); if (r.error) throw r.error; return r.data; };
+  const signedIn = async () => { try { const r = await db.auth.getSession(); return !!(r.data && r.data.session); } catch (e) { return false; } };
+  const getToken = () => { try { return localStorage.getItem("chessnet_lichess_token") || ""; } catch (e) { return ""; } };
+  const wantsGame = () => { const el = document.getElementById("game-notifications"); return !el || el.checked; };
+  const wantsTour = () => { const el = document.getElementById("tournament-notifications"); return !el || el.checked; };
+  const go = href => { const a = document.querySelector('a[href="' + href + '"]'); if (a) a.click(); };
+
+  // ---------- toasts + system alerts ----------
+  const stack = document.createElement("div");
+  stack.id = "toast-stack";
+  document.body.appendChild(stack);
+
+  function toast(title, text, actions, ttl) {
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.innerHTML = '<div class="toast-t"><b>' + safe(title) + "</b><button type=\"button\" class=\"toast-x\" aria-label=\"Dismiss\">✕</button></div>" +
+      (text ? "<p>" + safe(text) + "</p>" : "") + '<div class="toast-a"></div>';
+    const bar = el.querySelector(".toast-a");
+    (actions || []).forEach(a => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = a.quiet ? "quiet" : "";
+      b.textContent = a.label;
+      b.onclick = () => { el.remove(); a.run && a.run(); };
+      bar.appendChild(b);
+    });
+    if (!(actions || []).length) bar.remove();
+    el.querySelector(".toast-x").onclick = () => el.remove();
+    stack.appendChild(el);
+    while (stack.children.length > 3) stack.firstChild.remove();
+    setTimeout(() => el.remove(), ttl || 12000);
+  }
+
+  function systemAlert(title, body, tag) {
+    try {
+      if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+        new Notification(title, { body: body, tag: tag, icon: undefined });
+      }
+    } catch (e) {}
+  }
+  function alertUser(title, text, actions, tag) {
+    toast(title, text, actions);
+    systemAlert(title, text, tag);
+  }
+
+  // ---------- settings: turn on phone alerts ----------
+  (function () {
+    const row = document.getElementById("tournament-notifications");
+    const host = row && row.closest(".setting-row");
+    if (!host || !("Notification" in window)) return;
+    const box = document.createElement("div");
+    box.className = "setting-row";
+    box.innerHTML = '<span><strong>Phone alerts</strong><br><small class="muted" id="al-state"></small></span><button type="button" class="btn btn-outline" id="al-btn" style="width:auto;padding:8px 14px"></button>';
+    host.insertAdjacentElement("afterend", box);
+    const paint = () => {
+      const p = Notification.permission;
+      box.querySelector("#al-state").textContent = p === "granted" ? "On. You get alerts while Chessnet is open or in the background." : p === "denied" ? "Blocked in your browser settings." : "Off";
+      const b = box.querySelector("#al-btn");
+      b.textContent = p === "granted" ? "Test" : "Turn on";
+      b.disabled = p === "denied";
+    };
+    box.querySelector("#al-btn").onclick = async () => {
+      if (Notification.permission === "granted") { toast("Alerts are working", "You will see messages like this."); return; }
+      try { await Notification.requestPermission(); } catch (e) {}
+      paint();
+    };
+    paint();
+  })();
+
+  if (!db) return;
+
+  // ---------- badge ----------
+  let unread = 0;
+  function paintBadge() {
+    document.querySelectorAll("[data-dm-badge]").forEach(b => { b.textContent = unread > 0 ? String(unread) : ""; b.style.display = unread > 0 ? "inline-block" : "none"; });
+  }
+
+  // ---------- messages screen (reuses the chat styling) ----------
+  const over = document.createElement("div");
+  over.className = "cc-over";
+  over.id = "dm-over";
+  over.innerHTML = '<div class="cc-in"><div class="cc-top"><div class="cc-title"></div><button type="button" class="cc-b o" data-close>Close</button></div>' +
+    '<div class="cc-body"></div>' +
+    '<div class="cc-foot" style="display:none"><form><textarea rows="1" maxlength="500" placeholder="Write a message..."></textarea>' +
+    '<button type="submit" class="cc-b cc-send" aria-label="Send">' + SEND + '</button></form><div class="cc-err"></div></div></div>';
+  document.body.appendChild(over);
+  const titleEl = over.querySelector(".cc-title"), bodyEl = over.querySelector(".cc-body"),
+    footEl = over.querySelector(".cc-foot"), form = footEl.querySelector("form"),
+    input = form.querySelector("textarea"), errEl = footEl.querySelector(".cc-err");
+  let view = "inbox", peer = null, msgs = [], timer = null, busy = false;
+
+  const clock = v => new Date(v).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const dayName = v => {
+    const d = new Date(v), t = new Date(), k = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((k(t) - k(d)) / 864e5);
+    return diff === 0 ? "Today" : diff === 1 ? "Yesterday" : d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "short" });
+  };
+  const short = v => { const d = new Date(v); return Date.now() - d < 864e5 ? clock(v) : d.toLocaleDateString([], { day: "numeric", month: "short" }); };
+
+  function stop() { clearInterval(timer); timer = null; }
+  function close() { stop(); over.classList.remove("open"); view = "inbox"; peer = null; refresh(); }
+  over.querySelector("[data-close]").onclick = close;
+
+  async function inbox() {
+    stop(); view = "inbox"; peer = null; footEl.style.display = "none";
+    titleEl.innerHTML = '<span class="cc-av" style="width:42px;height:42px;font-size:16px;background:linear-gradient(135deg,var(--c-f044ad,#f044ad),var(--c-922de2,#922de2))">' +
+      '<svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 5h16v11H8l-4 4z"/></svg></span><div><strong>Messages</strong><small>Private chats with players</small></div>';
+    bodyEl.innerHTML = '<p class="cc-note">Loading...</p>';
+    if (!(await signedIn())) { bodyEl.innerHTML = '<div class="cc-empty">Log in to send and read messages.</div>'; return; }
+    try {
+      const rows = await rpc("chessnet_dm_threads");
+      unread = rows.reduce((n, r) => n + (r.unread || 0), 0); paintBadge();
+      if (!rows.length) { bodyEl.innerHTML = '<div class="cc-empty">No messages yet.<br>Open a player\'s card in Rankings or Play a friend and tap Message.</div>'; return; }
+      bodyEl.innerHTML = rows.map(r => '<button type="button" class="dm-th" data-id="' + r.other_id + '" data-name="' + safe(r.other_name) + '">' +
+        '<span class="cc-av" style="width:44px;height:44px;font-size:15px;background:' + tint(r.other_name) + '">' + safe(initials(r.other_name)) + "</span>" +
+        '<span class="dm-n"><b>' + safe(r.other_name) + "</b><small>" + safe(r.last_body) + "</small></span>" +
+        '<span class="dm-r"><small>' + safe(short(r.last_at)) + "</small>" + (r.unread ? '<i class="dm-badge" style="display:inline-block">' + r.unread + "</i>" : "") + "</span></button>").join("");
+      bodyEl.querySelectorAll(".dm-th").forEach(b => b.onclick = () => thread(b.dataset.id, b.dataset.name));
+    } catch (e) {
+      bodyEl.innerHTML = '<div class="cc-empty">Messages are not set up yet.<br><small>(The Supabase messages script has not been run.)</small></div>';
+    }
+  }
+
+  function draw() {
+    let lastDay = "", lastSide = null, html = "";
+    msgs.forEach(m => {
+      const day = dayName(m.sent_at);
+      if (day !== lastDay) { html += '<div class="cc-day"><span>' + safe(day) + "</span></div>"; lastDay = day; lastSide = null; }
+      const side = m.is_mine ? "me" : "them";
+      html += '<div class="cc-row' + (m.is_mine ? " mine" : "") + (side !== lastSide ? " first" : "") + '"><div class="cc-col"><div class="cc-msg' + (m.is_mine ? " mine" : "") + '" style="cursor:default">' +
+        safe(m.msg_body) + "<small>" + safe(clock(m.sent_at)) + "</small></div></div></div>";
+      lastSide = side;
+    });
+    const atEnd = bodyEl.scrollHeight - bodyEl.scrollTop - bodyEl.clientHeight < 80;
+    bodyEl.innerHTML = html || '<div class="cc-empty">Say hello!</div>';
+    if (atEnd) bodyEl.scrollTop = bodyEl.scrollHeight;
+  }
+
+  async function pull(first) {
+    if (!peer) return;
+    try {
+      const after = msgs.length ? msgs[msgs.length - 1].msg_id : 0;
+      const rows = await rpc("chessnet_dm_fetch", { p_with: peer.id, p_after: after });
+      if (rows.length) { msgs = msgs.concat(rows); draw(); if (first) bodyEl.scrollTop = bodyEl.scrollHeight; }
+      else if (first) draw();
+    } catch (e) {}
+  }
+
+  function thread(id, name) {
+    stop(); view = "thread"; peer = { id: id, name: name }; msgs = [];
+    titleEl.innerHTML = '<button type="button" class="dm-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>' +
+      '<span class="cc-av" style="width:42px;height:42px;font-size:16px;background:' + tint(name) + '">' + safe(initials(name)) + '</span><div><strong>' + safe(name) + '</strong><small>Private chat</small></div>' +
+      '<button type="button" class="dm-block" title="Block this player">Block</button>';
+    titleEl.querySelector(".dm-back").onclick = inbox;
+    titleEl.querySelector(".dm-block").onclick = async () => {
+      if (!confirm("Block " + name + "? They will not be able to message you.")) return;
+      try { await rpc("chessnet_dm_block", { p_user: id }); toast("Blocked", name + " can no longer message you."); inbox(); } catch (e) {}
+    };
+    footEl.style.display = "block"; errEl.textContent = "";
+    bodyEl.innerHTML = '<p class="cc-note">Loading...</p>';
+    pull(true);
+    timer = setInterval(() => pull(false), 4000);
+    setTimeout(() => input.focus(), 50);
+  }
+
+  input.oninput = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 120) + "px"; };
+  input.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text || !peer || busy) return;
+    busy = true; errEl.textContent = "";
+    try {
+      await rpc("chessnet_dm_send", { p_to: peer.id, p_body: text });
+      input.value = ""; input.style.height = "auto";
+      await pull(false);
+      bodyEl.scrollTop = bodyEl.scrollHeight;
+    } catch (err) { errEl.textContent = (err && err.message) || "Could not send."; }
+    busy = false;
+  };
+
+  async function openWith(username) {
+    if (!(await signedIn())) { toast("Log in first", "Messages need a Chessnet account."); return; }
+    try {
+      const rows = await rpc("chessnet_dm_find", { p_username: username });
+      if (rows && rows.length) {
+        over.classList.add("open");
+        thread(rows[0].found_id, rows[0].found_name);
+      } else {
+        toast(username + " is not on Chessnet yet", "You can message them on Lichess instead.",
+          [{ label: "Open Lichess inbox", run: () => window.open(API + "/inbox/" + encodeURIComponent(username), "_blank", "noopener") }]);
+      }
+    } catch (e) {
+      toast("Messages are not ready", "Ask the admin to run the messages setup script.");
+    }
+  }
+
+  async function openInbox() { over.classList.add("open"); inbox(); }
+
+  async function refresh() {
+    if (!(await signedIn())) { unread = 0; paintBadge(); return 0; }
+    try {
+      const n = await rpc("chessnet_dm_unread");
+      const before = unread;
+      unread = Number(n) || 0; paintBadge();
+      return unread - before;
+    } catch (e) { return 0; }
+  }
+
+  window.chessnetMessages = { openWith: openWith, openInbox: openInbox, paintBadge: paintBadge };
+
+  // ---------- background checks ----------
+  const seen = new Set();
+  let first = true;
+
+  async function checkMessages() {
+    const gain = await refresh();
+    if (!first && gain > 0 && !(over.classList.contains("open") && view === "thread")) {
+      alertUser("New message", "You have " + unread + " unread " + (unread === 1 ? "message" : "messages") + ".",
+        [{ label: "Open", run: openInbox }, { label: "Later", quiet: true }], "dm");
+    }
+  }
+
+  async function checkChallenges() {
+    const token = getToken();
+    if (!token || !wantsGame()) return;
+    try {
+      const res = await fetch(API + "/api/challenge", { headers: { Authorization: "Bearer " + token } });
+      if (!res.ok) return;
+      const data = await res.json();
+      (data.in || []).forEach(c => {
+        if (seen.has(c.id)) return;
+        seen.add(c.id);
+        if (first) return;
+        const who = c.challenger && (c.challenger.name || c.challenger.id) || "Someone";
+        const rating = c.challenger && c.challenger.rating ? " (" + c.challenger.rating + ")" : "";
+        const tc = c.timeControl && c.timeControl.show ? c.timeControl.show : "";
+        const color = c.finalColor === "white" ? "black" : "white";
+        alertUser("Challenge from " + who + rating, (tc ? tc + " · " : "") + (c.rated ? "Rated" : "Casual"), [
+          { label: "Accept", run: async () => {
+            try {
+              const r = await fetch(API + "/api/challenge/" + encodeURIComponent(c.id) + "/accept", { method: "POST", headers: { Authorization: "Bearer " + token } });
+              if (r.ok && window.chessnetOpenGame) window.chessnetOpenGame(c.id, color, !!c.rated, null, true);
+              else toast("Could not accept", "The challenge may have expired.");
+            } catch (e) {}
+          } },
+          { label: "Decline", quiet: true, run: () => fetch(API + "/api/challenge/" + encodeURIComponent(c.id) + "/decline", { method: "POST", headers: { Authorization: "Bearer " + token } }).catch(() => {}) }
+        ], "ch-" + c.id);
+      });
+    } catch (e) {}
+  }
+
+  async function checkTournaments() {
+    if (!wantsTour()) return;
+    const kinds = [["arena", "/tournament/"], ["swiss", "/swiss/"]];
+    for (const k of kinds) {
+      try {
+        const res = await fetch(API + "/api/team/" + TEAM + "/" + k[0] + "?max=8&status=created");
+        if (!res.ok) continue;
+        const rows = (await res.text()).trim().split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+        rows.forEach(t => {
+          const at = new Date(t.startsAt).getTime();
+          const mins = Math.round((at - Date.now()) / 60000);
+          if (!(mins > 0 && mins <= 15)) return;
+          const key = "chessnet_tn_" + t.id;
+          try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch (e) { if (seen.has(key)) return; seen.add(key); }
+          alertUser("Tournament starts soon", (t.fullName || t.name || "Tournament") + " starts in " + mins + (mins === 1 ? " minute." : " minutes."),
+            [{ label: "Open", run: () => go("#tournaments") }, { label: "Later", quiet: true }], key);
+        });
+      } catch (e) {}
+    }
+  }
+
+  async function tick() {
+    if (!(await signedIn())) { unread = 0; paintBadge(); first = false; return; }
+    await Promise.all([checkMessages(), checkChallenges(), checkTournaments()]);
+    first = false;
+  }
+  tick();
+  setInterval(tick, 45000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  try { db.auth.onAuthStateChange(() => setTimeout(() => { first = true; tick(); }, 0)); } catch (e) {}
+})();
+</script>
+</script>
+<script>
+// CHESSNET NEW LOOK: builds the new Home, clock squares, podium, tickets and Settings list
+(function () {
+  const API = "https://lichess.org", TEAM = "zedchess-of-the-elites";
+  const $ = (q, r) => (r || document).querySelector(q);
+  const $$ = (q, r) => Array.from((r || document).querySelectorAll(q));
+  const safe = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const token = () => store.get("chessnet_lichess_token");
+  const go = href => { const a = $('.main-nav a[href="' + href + '"]'); if (a) a.click(); else location.hash = href; };
+  const main = $("#home");
+  const tag = (el, cls, on) => { if (el.classList.contains(cls) !== !!on) el.classList.toggle(cls, !!on); };
+  if (!main) return;
+
+  // ----- small fixes to the top bar -----
+  const logo = $("header .logo");
+  if (logo) logo.innerHTML = "CHESS<span>NET</span>";
+  const gear = $("#profile-menu-button");
+  const paintGear = () => { if (gear && !gear.querySelector(".ti-menu-2")) gear.innerHTML = '<i class="ti ti-menu-2" aria-hidden="true"></i><span class="gear-label"> Settings</span>'; };
+  paintGear();
+  if (gear) new MutationObserver(paintGear).observe(gear, { childList: true });
+
+  // ===================== HOME =====================
+  const home = document.createElement("div");
+  home.id = "nl-home";
+  home.innerHTML =
+    '<div class="nl-hero"><h1>Welcome.</h1></div>' +
+    '<div class="nl-rt" id="nl-rt"></div>' +
+    '<div class="nl-lab">Today at the club</div>' +
+    '<div class="nl-tl">' +
+      '<div class="nl-row"><div class="nl-when" id="nl-tw">Next</div><div class="nl-card hot" id="nl-tc"><h3>Tournaments</h3><p>Looking for the next one...</p></div></div>' +
+      '<div class="nl-row"><div class="nl-when">Puzzle</div><div id="nl-pz"></div></div>' +
+      '<div class="nl-row"><div class="nl-when">League</div><div class="nl-card" id="nl-lg"><h3>Elite League</h3><a class="nl-lk" href="#chessnet-groups">Open the Elite League ›</a></div></div>' +
+      '<div class="nl-row"><div class="nl-when">Me</div><div class="nl-two"><button type="button" data-nl-share>Share Chessnet</button><button type="button" data-nl-prof>My profile</button></div></div>' +
+    "</div>";
+  const hero = $(".home-hero", main);
+  (hero || main.firstElementChild).insertAdjacentElement("beforebegin", home);
+  const pzSlot = $("#nl-pz", home);
+  const puzzle = () => $("#daily-puzzle");
+  const seat = () => { const p = puzzle(); if (p && p.parentElement !== pzSlot) pzSlot.appendChild(p); };
+  seat(); setInterval(seat, 1500);
+
+  const h1 = $(".home-hero h1", main), heroTxt = $("h1", home);
+  const paintName = () => {
+    const t = (h1 && h1.textContent || "").trim();
+    const m = /^Welcome,\s*(.+)$/.exec(t);
+    heroTxt.innerHTML = m ? "Welcome,<br>" + safe(m[1]) + "." : "Welcome to<br>Chessnet.";
+  };
+  paintName();
+  if (h1) new MutationObserver(paintName).observe(h1, { childList: true, characterData: true, subtree: true });
+
+  $("[data-nl-prof]", home).onclick = () => go("#player-profile");
+  $(".nl-lk", home).onclick = e => { e.preventDefault(); go("#chessnet-groups"); };
+  $("[data-nl-share]", home).onclick = async () => {
+    const item = $$("#profile-dropdown a,#profile-dropdown button").find(b => /share/i.test(b.textContent));
+    if (item) { item.click(); return; }
+    try { if (navigator.share) await navigator.share({ title: "Chessnet", url: location.origin }); else await navigator.clipboard.writeText(location.origin); } catch (e) {}
+  };
+
+  async function jget(path, ndjson) {
+    const h = { Accept: ndjson ? "application/x-ndjson" : "application/json" };
+    if (token()) h.Authorization = "Bearer " + token();
+    const r = await fetch(API + path, { headers: h });
+    if (!r.ok) throw new Error(String(r.status));
+    return ndjson ? (await r.text()).split("\n").filter(l => l.trim()).map(l => JSON.parse(l)) : r.json();
+  }
+  function paintRatings(perfs) {
+    const box = $("#nl-rt");
+    box.innerHTML = [["Rapid", "rapid"], ["Blitz", "blitz"], ["Bullet", "bullet"]].map(p =>
+      "<div><b>" + (perfs && perfs[p[1]] ? safe(perfs[p[1]].rating) : "–") + "</b><span>" + p[0] + "</span></div>").join("");
+  }
+  (async function ratings() {
+    try { const c = JSON.parse(store.get("nl_ratings") || "null"); if (c) paintRatings(c); else paintRatings(null); } catch (e) { paintRatings(null); }
+    if (!token()) return;
+    try { const me = await jget("/api/account"); store.set("nl_ratings", JSON.stringify(me.perfs || {})); paintRatings(me.perfs || {}); window.__nlMe = me; } catch (e) {}
+  })();
+
+  (async function club() {
+    const card = $("#nl-tc"), when = $("#nl-tw");
+    try {
+      let list = [];
+      for (const kind of ["arena", "swiss"]) {
+        try { (await jget("/api/team/" + TEAM + "/" + kind + "?max=10", true)).forEach(t => list.push({ kind: kind, t: t })); } catch (e) {}
+      }
+      const now = Date.now();
+      list = list.filter(x => { const s = new Date(x.t.startsAt).getTime(); return x.t.status === 20 || s > now - 3600e3 && x.t.status !== 30; })
+        .sort((a, b) => new Date(a.t.startsAt) - new Date(b.t.startsAt));
+      if (!list.length) { when.textContent = "Next"; card.innerHTML = '<h3>Nothing scheduled</h3><p>No team tournament is coming up yet.</p><button type="button" class="nl-go">See tournaments</button>'; }
+      else {
+        const x = list[0], t = x.t, s = new Date(t.startsAt);
+        when.textContent = String(s.getHours()).padStart(2, "0") + ":" + String(s.getMinutes()).padStart(2, "0");
+        const clock = x.kind === "swiss" ? (t.clock ? Math.round(t.clock.limit / 60) + "+" + t.clock.increment : "") : (t.clock ? Math.round(t.clock.limit / 60) + "+" + t.clock.increment : "");
+        card.innerHTML = "<h3>" + safe(t.fullName || t.name) + "</h3><p>" + safe((clock ? clock + " · " : "") + (t.status === 20 ? "Playing now" : x.kind === "swiss" ? "Swiss" : "Arena") + " · ZED Chess of the Elites") + '</p><button type="button" class="nl-go">See the tournament</button>';
+      }
+    } catch (e) { card.innerHTML = '<h3>Tournaments</h3><p>Could not check the schedule.</p><button type="button" class="nl-go">See tournaments</button>'; }
+    $(".nl-go", card).onclick = () => go("#tournaments");
+  })();
+
+  (async function league() {
+    const card = $("#nl-lg");
+    try {
+      const members = await jget("/api/team/" + TEAM + "/users?full=false", true);
+      const me = (window.__nlMe && window.__nlMe.id) || (members.find(m => m.id === (store.get("chessnet_lichess_name") || "").toLowerCase()) || {}).id;
+      const list = members.filter(m => m.perfs && m.perfs.rapid && m.perfs.rapid.games > 0).sort((a, b) => b.perfs.rapid.rating - a.perfs.rapid.rating);
+      const at = list.findIndex(m => m.id === me);
+      if (at >= 0) card.innerHTML = "<h3>You are #" + (at + 1) + " in Rapid</h3><p>" + (at ? list[at - 1].perfs.rapid.rating - list[at].perfs.rapid.rating + 1 + " points to pass " + safe(list[at - 1].username) : "You lead the club.") + '</p><a class="nl-lk" href="#chessnet-groups">Open the Elite League ›</a>';
+      $(".nl-lk", card).onclick = e => { e.preventDefault(); go("#chessnet-groups"); };
+    } catch (e) {}
+  })();
+
+  // ===================== DECORATE (runs after any screen redraws) =====================
+  const SHORT = { "8 levels, from Beginner to Master": "Levels 1–8", "Arena, Swiss and knockout": "Arena, Swiss, knockout", "Your original board on this phone": "On this phone", "ZED Chess players": "ZED players" };
+  const ORDER = { "Play a friend": 1, "Play bots": 2, "Tournaments": 3, "Daily puzzle": 4, "Practice board": 5 };
+  const CLOCKS = [["10+0", "Rapid", 0], ["15+10", "Rapid", 1], ["30+0", "Classical", 2]];
+
+  function decoratePlay() {
+    const v = $("#quick-match .v2");
+    if (!v) return;
+    const title = $(".ply-title", v), sel = $(":scope > select", v), main_ = $(":scope > .v2-main.v2-wide", v);
+    const mainScreen = title && sel && main_ && $(":scope > .ply-way", v);
+    const old = $(":scope > .nl-clocks", v);
+    if (!mainScreen) { if (old) { old.remove(); $$(".nl-sub,.nl-lab", v).forEach(e => e.remove()); } return; }
+    if (title.firstChild && title.lastChild.nodeType === 3 && title.lastChild.textContent.trim() === "Play") title.lastChild.textContent = "Pick your clock.";
+    if (!$(":scope > .nl-sub", v)) { const s = document.createElement("p"); s.className = "nl-sub"; s.textContent = "Tap a square."; title.insertAdjacentElement("afterend", s); }
+    let c = old;
+    if (!c) {
+      c = document.createElement("div"); c.className = "nl-clocks";
+      c.innerHTML = CLOCKS.map(x => '<button type="button" data-i="' + x[2] + '"><b>' + x[0] + "</b><small>" + x[1] + '</small></button>').join("") +
+        '<button type="button" data-lich><b>Bullet &amp; Blitz</b><small>Opens Lichess</small></button>';
+      $(":scope > .nl-sub", v).insertAdjacentElement("afterend", c);
+      c.onclick = e => {
+        const b = e.target.closest("button"); if (!b) return;
+        if (b.hasAttribute("data-lich")) { window.open(API + "/", "_blank", "noopener"); return; }
+        const s = $(":scope > select", v); s.selectedIndex = +b.dataset.i;
+        s.dispatchEvent(new Event("change", { bubbles: true })); s.dispatchEvent(new Event("input", { bubbles: true }));
+        paintClocks();
+      };
+    }
+    function paintClocks() {
+      const s = $(":scope > select", v), i = s ? s.selectedIndex : 0;
+      $$("button[data-i]", c).forEach(b => { const on = +b.dataset.i === i; tag(b, "on", on); const sm = $("small", b); const base = CLOCKS[+b.dataset.i][1]; const t = base + (on ? " · selected" : ""); if (sm.textContent !== t) sm.textContent = t; });
+    }
+    paintClocks();
+    const ways = $$(":scope > .ply-way", v);
+    if (ways.length && !$(":scope > .nl-lab", v)) { const l = document.createElement("div"); l.className = "nl-lab"; l.textContent = "Or play"; ways[0].insertAdjacentElement("beforebegin", l); }
+    ways.forEach(w => {
+      const b = $("b", w), sm = $("small", w);
+      if (b && ORDER[b.textContent.trim()]) { const k = "nl-w" + ORDER[b.textContent.trim()]; tag(w, k, true); }
+      if (sm && SHORT[sm.textContent.trim()]) sm.textContent = SHORT[sm.textContent.trim()];
+    });
+    if (!sel.dataset.nl) { sel.dataset.nl = 1; sel.addEventListener("change", paintClocks); }
+  }
+
+  function decorateTournaments() {
+    const page = $("#tournaments");
+    if (!page) return;
+    // ticket date blocks
+    $$("#t-list .hub-row", page).forEach((row, i) => {
+      if ($(".nl-date", row)) return;
+      const who = $(".who", row), at = who && who.getAttribute("data-at") || row.getAttribute("data-at");
+      const d = at ? new Date(at) : null;
+      if (!d || isNaN(d)) return;
+      const mo = d.toLocaleDateString("en", { month: "short" }).toUpperCase();
+      const blk = document.createElement("div");
+      blk.className = "nl-date" + (new Date(d) >= new Date() ? "" : "");
+      blk.innerHTML = "<small>" + mo + "</small><b>" + d.getDate() + "</b><span>" + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + "</span>";
+      row.insertBefore(blk, row.firstChild);
+    });
+    const first = $$("#t-list .hub-row .nl-date", page).sort((a, b) => 0)[0];
+    $$("#t-list .hub-row .nl-date", page).forEach((b, i) => tag(b, "nx", i === 0));
+    // header buttons
+    const title = $("h2.section-title", page);
+    let head = $(".nl-thead", page);
+    if (!head && title) { head = document.createElement("div"); head.className = "nl-thead"; title.insertAdjacentElement("afterend", head); }
+    if (head) {
+      const free = $("#t-toggle", page), ko = $$(".ko button.ko-b", page).find(b => /create|\+/i.test(b.textContent) && !b.classList.contains("ko-o"));
+      const hub = $("#hub-private");
+      const wantGrp = hub && getComputedStyle(hub).display !== "none";
+      const sig = [!!free, !!ko, !!wantGrp].join();
+      if (head.dataset.sig !== sig) {
+        head.dataset.sig = sig;
+        head.innerHTML = (free || ko ? '<div class="nl-two">' + (free ? '<button type="button" data-f>+ Free arena</button>' : "") + (ko ? '<button type="button" data-k>+ Knockout</button>' : "") + "</div>" : "") +
+          (wantGrp ? '<p>Group Arena and Swiss are for the owner and admins.</p><button type="button" class="nl-grp" data-g>+ Group Arena or Swiss</button>' : "") ;
+        const f = $("[data-f]", head), k = $("[data-k]", head), g = $("[data-g]", head);
+        if (f) f.onclick = () => { const t = $("#t-toggle", page); t && t.click(); setTimeout(() => $("#t-form", page) && $("#t-form", page).scrollIntoView({ behavior: "smooth", block: "center" }), 80); };
+        if (k) k.onclick = () => { const t = $$(".ko button.ko-b", page).find(b => /create|\+/i.test(b.textContent) && !b.classList.contains("ko-o")); t && t.click(); };
+        if (g) g.onclick = () => { go("#chessnet-groups"); setTimeout(() => { const b = $$("#hub-main button").find(x => /tournaments/i.test(x.textContent)); b && b.click(); }, 400); };
+      }
+    }
+    // list rows at the bottom
+    const cm = $(".cm-entry", page), kopanel = $(".ko", page) && $(".ko", page).closest(".panel");
+    if (cm && kopanel && cm.previousElementSibling !== kopanel) kopanel.insertAdjacentElement("afterend", cm);
+    $$(":scope > .panel", page).forEach(p => { const h = $("h3", p); if (h && /Tournament Arena/i.test(h.textContent)) tag(p, "nl-hide", true); });
+    const team = $("#load-lichess-members", page);
+    if (team && !team.dataset.nl) { team.dataset.nl = 1; team.classList.add("nl-rowbtn"); team.textContent = "ZED team members"; }
+  }
+
+  function decorateGroups() {
+    const page = $("#chessnet-groups");
+    if (!page) return;
+    const priv = $("#hub-private"), member = priv && getComputedStyle(priv).display !== "none";
+    let t = $(".nl-gt", page);
+    const h2 = $("h2.section-title", page);
+    if (member && !t && h2) { t = document.createElement("div"); t.className = "nl-gt"; t.textContent = "ZED Chess of the Elites"; h2.insertAdjacentElement("afterend", t); }
+    if (t && t.style.display !== (member ? "" : "none")) t.style.display = member ? "" : "none";
+    if (h2 && h2.firstChild) { const tx = member ? "Groups" : "Groups"; const n = Array.from(h2.childNodes).find(x => x.nodeType === 3); if (n && n.textContent.trim() !== tx) n.textContent = tx; }
+    // keep the club open
+    const box = $("#zed-hub .hub-box");
+    if (member && box && box.style.display === "none" && !page.dataset.opened) { page.dataset.opened = 1; const o = $("#zed-hub .hub-open"); o && o.click(); }
+    // my other groups label
+    const tog = $(".zed-toggle", page);
+    if (tog) {
+      let l = $(":scope > .nl-lab", page);
+      if (!l) { l = document.createElement("div"); l.className = "nl-lab"; tog.insertAdjacentElement("beforebegin", l); }
+      const tx = member ? "My other groups" : "Your groups";
+      if (l.textContent !== tx) l.textContent = tx;
+    }
+    // podium
+    const list = $("#hub-list");
+    if (list) {
+      const rows = $$(".rk-row.t1,.rk-row.t2,.rk-row.t3", list);
+      let pod = $("#nl-pod");
+      if (rows.length === 3 && rows.every(r => r.querySelector(".rk-name b"))) {
+        const key = rows.map(r => r.dataset.row + $(".rk-rating b", r).textContent).join("|");
+        if (!pod) { pod = document.createElement("div"); pod.id = "nl-pod"; pod.className = "nl-pod"; list.insertAdjacentElement("beforebegin", pod); }
+        if (pod.dataset.key !== key) {
+          pod.dataset.key = key;
+          const mk = (r, n) => '<div class="p' + n + '" data-row="' + safe(r.dataset.row) + '"><div class="nm">' + safe($(".rk-name b", r).textContent) + '</div><div class="bk"><b>' + n + "</b><span>" + safe($(".rk-rating b", r).textContent) + "</span></div></div>";
+          pod.innerHTML = mk(rows[1], 2) + mk(rows[0], 1) + mk(rows[2], 3);
+          pod.onclick = e => { const d = e.target.closest("[data-row]"); const r = d && $('.rk-row[data-row="' + d.dataset.row + '"]', list); r && r.click(); };
+        }
+        rows.forEach(r => tag(r, "nl-top", true));
+      } else if (pod) pod.remove();
+    }
+  }
+
+  function decorateProfile() {
+    const v = $("#player-profile .v2");
+    if (!v) return;
+    const head = $(":scope > .pf-head", v);
+    if (head && !$(":scope > .nl-over", v)) { const o = document.createElement("div"); o.className = "nl-over"; o.textContent = "Player scorecard · " + ($(".pf-badge", head) ? "ZED" : "Chessnet"); head.insertAdjacentElement("beforebegin", o); }
+    const tiles = $(":scope > .pf-tiles", v);
+    if (tiles && !$(":scope > .nl-score", v)) {
+      const card = tiles.nextElementSibling;
+      if (card && card.classList.contains("v2-card")) {
+        const w = document.createElement("div"); w.className = "nl-score";
+        tiles.insertAdjacentElement("beforebegin", w); w.appendChild(tiles); w.appendChild(card);
+        const pills = $(".pf-pills", card);
+        if (pills) {
+          const rg = document.createElement("div"); rg.className = "nl-ranges";
+          const sync = () => { $$("button", rg).forEach((b, i) => tag(b, "on", pills.children[i] && pills.children[i].classList.contains("on"))); };
+          Array.from(pills.children).forEach((p, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = p.textContent; b.onclick = () => p.click(); rg.appendChild(b); });
+          w.insertAdjacentElement("afterend", rg); sync();
+        }
+      }
+    }
+    // keep the range buttons in step
+    const rg = $(":scope > .nl-ranges", v), pl = $(".nl-score .pf-pills", v);
+    if (rg && pl) $$("button", rg).forEach((b, i) => tag(b, "on", !!pl.children[i] && pl.children[i].classList.contains("on")));
+    // form strip from the games shown
+    const hist = $$(":scope > .v2-card", v).find(c => $(".pf-game", c));
+    let strip = $(":scope > .nl-form", v);
+    if (hist) {
+      const letters = $$(".pf-res", hist).map(x => x.textContent.trim()).filter(Boolean);
+      const sig = letters.join("");
+      if (!strip) { strip = document.createElement("div"); strip.className = "nl-form"; hist.insertAdjacentElement("beforebegin", strip); }
+      if (strip.dataset.sig !== sig) { strip.dataset.sig = sig; strip.innerHTML = "<div>LAST " + letters.length + "</div><span>" + letters.map(l => "<i class=\"" + safe(l) + "\">" + safe(l) + "</i>").join("") + "</span>"; }
+    } else if (strip) strip.remove();
+    // messages button
+    const g = $(":scope > .v2-grid", v);
+    if (g && !$(".nl-msgs", g) && window.chessnetMessages) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "v2-line nl-msgs"; b.innerHTML = 'Messages<span class="dm-badge" data-dm-badge></span>';
+      b.onclick = () => window.chessnetMessages.openInbox();
+      g.appendChild(b); window.chessnetMessages.paintBadge();
+    }
+  }
+
+  function decorateSettings() {
+    const page = $("#settings");
+    if (!page) return;
+    const h2 = $("h2.section-title", page);
+    if (h2 && !$(".nl-close", h2)) { const c = document.createElement("button"); c.type = "button"; c.className = "nl-close"; c.textContent = "Close"; c.onclick = () => go("#home"); h2.appendChild(c); }
+    $$(":scope > .panel", page).forEach(p => {
+      if (p.id === "appearance-panel") return;
+      if (!p.dataset.acc) { p.dataset.acc = 1; p.classList.add("nl-acc"); const h = $("h3", p); if (h) h.onclick = () => p.classList.toggle("open"); }
+    });
+    // copper theme
+    const ap = $("#appearance-panel");
+    if (ap && !$("[data-nl-copper]", ap)) {
+      const row = $$(".ap-row", ap)[0];
+      if (row) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "ap-sw"; b.setAttribute("data-nl-copper", "1"); b.textContent = "New: Green & Copper";
+        b.onclick = () => { const T = window.chessnetTheme; if (!T) return; const cur = T.read(); const t = { bg: "forest", accent: "copper", wall: cur.wall }; T.save(t); T.apply(t); $$(".ap-sw.on", ap).forEach(x => x.classList.remove("on")); };
+        row.parentNode.insertBefore(b, $$(".ap-names", ap)[0].nextSibling);
+      }
+    }
+    // list of shortcuts
+    if (!$(".nl-lst", page)) {
+      const lst = document.createElement("div"); lst.className = "nl-lst";
+      const items = [["My profile", () => go("#player-profile")], ["Lichess account", () => { location.hash = "#chess-accounts"; const a = document.createElement("a"); a.href = "#chess-accounts"; document.body.appendChild(a); a.click(); a.remove(); }]];
+      const proxy = (label, re) => { const t = $$("#profile-dropdown a,#profile-dropdown button").find(b => re.test(b.textContent)); return t ? [label, () => t.click()] : null; };
+      [proxy("Share Chessnet", /share/i), proxy("Install app", /install/i)].forEach(x => x && items.push(x));
+      items.forEach(it => { const b = document.createElement("button"); b.type = "button"; b.textContent = it[0]; b.onclick = it[1]; lst.appendChild(b); });
+      const out = $("#profile-logout"); if (out) { const b = document.createElement("button"); b.type = "button"; b.className = "out"; b.textContent = "Log out"; b.onclick = () => out.click(); lst.appendChild(b); }
+      page.appendChild(lst);
+    }
+  }
+
+  let queued = false;
+  function run() {
+    queued = false;
+    try { decoratePlay(); decorateTournaments(); decorateGroups(); decorateProfile(); decorateSettings(); } catch (e) { console.warn("new look", e); }
+  }
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(run); } };
+  new MutationObserver(queue).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+  run(); setTimeout(run, 800); setTimeout(run, 2500);
+
+  // copper accent for the theme engine
+  if (window.chessnetTheme && window.chessnetTheme.ACC && !window.chessnetTheme.ACC.copper) {
+    window.chessnetTheme.ACC.copper = ["#c9782e", "#8f4a14"];
+    try { window.chessnetTheme.apply(window.chessnetTheme.read()); } catch (e) {}
+  }
+})();
+</script>
+
 </body>
 </html>
