@@ -1202,6 +1202,7 @@ header .main-nav a[href="#quick-match"]{font-size:15px}
 .pf-name{font-size:19px!important}
 </style>
 
+<script>window.cnClean=function(t,n){t=String(t||"");if(/^\s*</.test(t)||/<html/i.test(t))return"that did not work (Lichess sent a web page, not an answer). Reconnect Lichess and try again.";try{var j=JSON.parse(t);t=j.error||j.message||(j.errors&&JSON.stringify(j.errors))||t}catch(e){}return String(t).slice(0,n||160)};</script>
 </head>
 
 <body>
@@ -4942,7 +4943,7 @@ body.online-lock{overflow:hidden}
     } else if (err.status === 429) {
       msg = "Lichess is limiting requests. Wait a minute and try again.";
     } else if (err.message) {
-      msg = "Lichess says: " + err.message;
+      msg = "Lichess says: " + window.cnClean(err.message, 200);
     }
 
     renderSetup(msg, true);
@@ -5543,7 +5544,7 @@ body.online-lock{overflow:hidden}
       const res = await fetch(API + "/api/challenge/" + encodeURIComponent(g.opp.id), {
         method: "POST", headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded" }, auth()), body: body
       });
-      if (!res.ok) throw new Error((await res.text()).slice(0, 120));
+      if (!res.ok) throw new Error(window.cnClean(await res.text(), 120));
       const ch = await res.json();
       const cid = ch.challenge ? ch.challenge.id : ch.id;
       setTimeout(() => {
@@ -6848,8 +6849,7 @@ main .home-shortcuts small{display:block}
       return "Lichess refused (" + res.status + "). Reconnect Lichess, and check that your account has permission for this.";
     }
     if (res.status === 429) return "Too many requests. Wait a minute and try again.";
-    const text = await res.text();
-    return "Lichess says: " + text.slice(0, 250);
+    return "Lichess says: " + window.cnClean(await res.text(), 250);
   }
 
   // ---------- TOURNAMENTS ----------
@@ -8424,7 +8424,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     if (panel.innerHTML) { panel.innerHTML = ""; button.textContent = "Open on Chessnet"; return; }
     button.textContent = "Close";
     panel.textContent = "Loading from Lichess...";
-    const base = API + "/api/" + kind + "/" + encodeURIComponent(id);
+    const base = API + "/api/" + (kind === "swiss" ? "swiss" : "tournament") + "/" + encodeURIComponent(id);
     const get = async (url, many) => {
       const res = await fetch(url, { headers: headers({ Accept: many ? "application/x-ndjson" : "application/json" }) });
       if (!res.ok) throw new Error(res.status === 429 ? "Lichess is limiting requests. Wait a minute." : "Lichess error " + res.status);
@@ -8849,7 +8849,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
             rated: String(!!k.rated), color: myColor, variant: "standard", keepAliveStream: "true"
           })
         });
-        if (!res.ok) throw new Error("Lichess says: " + (await res.text()).slice(0, 200));
+        if (!res.ok) throw new Error("Lichess says: " + window.cnClean(await res.text(), 200));
         await readLines(res, data => {
           const info = data.challenge || data;
           if (info.id) {
@@ -11006,8 +11006,9 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     function toPoints(history) {
       const points = {};
       TYPES.forEach(t => {
-        const row = (history || []).find(h => h.name === t[1]);
-        points[t[0]] = row ? row.points.map(p => ({ t: new Date(p[0], p[1], p[2]).getTime(), r: p[3] })) : [];
+        const row = (history || []).find(h => String((h && h.name) || (Array.isArray(h) ? h[0] : "")).trim().toLowerCase() === t[0]);
+        const raw = row ? (Array.isArray(row) ? row[1] : row.points) : null;
+        points[t[0]] = Array.isArray(raw) ? raw.filter(p => Array.isArray(p) && Number.isFinite(Number(p[3]))).map(p => ({ t: new Date(p[0], p[1], p[2]).getTime(), r: Number(p[3]) })) : [];
       });
       return points;
     }
@@ -11302,7 +11303,20 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       } catch (e) {
         if (!Array.isArray(mine.games[type])) mine.games[type] = { error: e.message };
       }
-      if (pf === mine) { drawCoach(); drawHistory(); remember(); }
+      // if Lichess gave no usable rating history, rebuild a graph from the games we did load
+      try {
+        const gl = Array.isArray(mine.games[type]) ? mine.games[type] : [];
+        const types = type === "all" ? ["rapid", "blitz", "bullet", "classical"] : [type];
+        types.forEach(k => {
+          if ((mine.points[k] || []).length >= 2) return;
+          const pts = gl.filter(g => g.speed === k && g.rated !== false).map(g => {
+            const me = [g.players.white, g.players.black].find(x => x && x.user && x.user.id === mine.user.id);
+            return me && Number.isFinite(me.rating) ? { t: g.createdAt, r: me.rating + (me.ratingDiff || 0) } : null;
+          }).filter(Boolean).sort((a, b) => a.t - b.t);
+          if (pts.length >= 2) { mine.points[k] = pts; mine.derived = true; }
+        });
+      } catch (e) {}
+      if (pf === mine) { drawGraph(); drawAll(); drawCoach(); drawHistory(); remember(); }
     }
 
     function drawHistory() {
@@ -11546,7 +11560,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     try {
       const res = await fetch(API + "/api/challenge/ai", { method: "POST", headers: headers(),
         body: new URLSearchParams({ level: choice.level, "clock.limit": limit, "clock.increment": inc, color: colour, variant: "standard" }) });
-      if (!res.ok) throw new Error(reconnect(res.status) || "Lichess says: " + (await res.text()).slice(0, 180));
+      if (!res.ok) throw new Error(reconnect(res.status) || "Lichess says: " + window.cnClean(await res.text(), 180));
       const game = await res.json();
       if (!game.id) throw new Error("Lichess did not start the game.");
       note.textContent = "";
@@ -11583,7 +11597,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       const res = await fetch(API + "/api/challenge/" + encodeURIComponent(person.id), { method: "POST", signal: stop.signal,
         headers: headers("application/x-ndjson"),
         body: new URLSearchParams({ "clock.limit": limit, "clock.increment": inc, rated: String(rated), color: colour, variant: "standard", keepAliveStream: "true" }) });
-      if (!res.ok) throw new Error(reconnect(res.status) || "Lichess says: " + (await res.text()).slice(0, 180));
+      if (!res.ok) throw new Error(reconnect(res.status) || "Lichess says: " + window.cnClean(await res.text(), 180));
       const reader = res.body.getReader(), decoder = new TextDecoder();
       let buffer = "";
       const line = text => {
@@ -12822,6 +12836,16 @@ body{-webkit-tap-highlight-color:transparent}
 .cn-ev-card .im{height:84px;border-radius:12px;background:#2a1749 center/cover;position:relative;margin-bottom:6px}
 .cn-ev-card .cn-live{position:absolute;top:6px;left:6px}
 .cn-ev-card b{display:block;font-size:12.5px;line-height:1.25}.cn-ev-card small{color:#cbb5ff;font-size:11px}
+.cn-hero{height:150px;border-radius:14px;background:#2a1749 center/cover;margin-bottom:10px}
+.cn-score{background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-radius:14px;padding:10px;margin-bottom:10px}
+.cn-sw{overflow-x:auto}.cn-score table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px}
+.cn-score th{text-align:left;padding:4px 6px;white-space:nowrap}.cn-score td{text-align:center;padding:4px 6px;border:1px solid #34264f;min-width:26px}
+.cn-score td.g{color:#cbb5ff;border:0;font-size:10.5px}.cn-score td.t{font-weight:900;background:#2a1749}
+.cn-clim{display:flex;align-items:center;justify-content:center;padding:6px}.cn-clim .cn-mb{width:72px}
+.cn-cl{flex:0 0 170px}.cn-cl small{display:block;color:#cbb5ff;font-size:11px}
+.cn-cn{display:flex;gap:6px;justify-content:center;margin:12px 0}
+.cn-vid{display:flex;gap:12px;align-items:center;background:var(--c-1b1232,#1b1232);border:1px solid #34264f;border-radius:14px;padding:12px;color:#fff;text-decoration:none}
+.cn-vid i{font-size:30px;color:#ff4d4d}.cn-vid small{display:block;color:#cbb5ff}
 .cn-rg{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer}
 .cn-res{display:inline-block;font-weight:900;font-size:12px;background:#2a1749;border-radius:6px;padding:2px 8px;margin:4px 0}
 .cn-qa{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
@@ -13097,8 +13121,8 @@ body{-webkit-tap-highlight-color:transparent}
         b.disabled = true; b.textContent = "Joining...";
         try {
           if (!token()) throw new Error("Connect Lichess in Chess Accounts first.");
-          const res = await fetch(API + "/api/" + kind + "/" + encodeURIComponent(t.id) + "/join", { method: "POST", headers: H() });
-          if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Reconnect Lichess in Chess Accounts, then try again." : "Lichess says: " + (await res.text()).slice(0, 140));
+          const res = await fetch(API + "/api/" + (kind === "swiss" ? "swiss" : "tournament") + "/" + encodeURIComponent(t.id) + "/join", { method: "POST", headers: H() });
+          if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Reconnect Lichess in Chess Accounts, then try again." : "Lichess says: " + window.cnClean(await res.text(), 140));
           toast("Joined. Your games open here by themselves.");
           window.chessnetTournamentLobby({ id: t.id, kind: kind, name: t.fullName || t.name, startsAt: startsAt });
         } catch (e) { toast(e.message); }
@@ -13377,7 +13401,8 @@ function ensureLive() {
   if (!nb) return null;
   if (homeBox && homeBox.isConnected) return homeBox;
   homeBox = document.createElement("div"); homeBox.id = "cn-live";
-  homeBox.innerHTML = '<div class="nl-h"><b>Live games</b><a href="#" data-more>Watch more ›</a></div><div class="cn-lscroll" data-g><div class="cn-msg">Finding live games...</div></div><div class="nl-h" style="margin-top:14px"><b>Live events</b><a href="https://lichess.org/broadcast" target="_blank" rel="noopener">Lichess ›</a></div><div class="cn-lscroll" data-e><div class="cn-msg">Checking events...</div></div>';
+  homeBox.innerHTML = '<div class="nl-h"><b>Live games</b><a href="#" data-more>Watch more ›</a></div><div class="cn-lscroll" data-g><div class="cn-msg">Finding live games...</div></div><div class="nl-h" style="margin-top:14px"><b>Live events</b><a href="https://lichess.org/broadcast" target="_blank" rel="noopener">Lichess ›</a></div><div class="cn-lscroll" data-e><div class="cn-msg">Checking events...</div></div><div class="nl-h" style="margin-top:14px"><b>Classic games</b><small style="color:#cbb5ff">Replay the greats</small></div><div class="cn-lscroll" data-c></div><div class="nl-h" style="margin-top:14px"><b>Learn from the best</b></div><a class="cn-vid" href="https://www.youtube.com/@GothamChess" target="_blank" rel="noopener"><i class="ti ti-brand-youtube"></i><span><b>GothamChess</b><small>Latest game breakdowns on YouTube</small></span></a>';
+  setTimeout(() => fillClassics(homeBox), 0);
   nb.insertAdjacentElement("beforebegin", homeBox);
   $("[data-more]", homeBox).onclick = e => { e.preventDefault(); window.chessnetWatch && window.chessnetWatch.tv(); };
   return homeBox;
@@ -13422,10 +13447,70 @@ async function fillEvents() {
     items.forEach(r => {
       const el = document.createElement("div"); el.className = "cn-ev-card";
       el.innerHTML = '<div class="im" style="background-image:url(\'' + safe(r.tour.image || "") + '\')">' + (r.round.ongoing ? '<span class="cn-live"><i></i>LIVE</span>' : "") + "</div><b>" + safe(r.tour.name) + "</b><small>" + safe(r.round.name || "") + (r.round.startsAt ? " · " + new Date(r.round.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "") + "</small>";
-      el.onclick = () => openRound(r.round.id, r.tour.name + " · " + (r.round.name || ""), r.round.url);
+      el.onclick = () => openRound(r.round.id, r.tour.name + " · " + (r.round.name || ""), r.round.url, r.tour.id, r.tour.image);
       e.appendChild(el);
     });
   } catch (err) { e.innerHTML = '<div class="cn-msg">' + (navigator.onLine === false ? "You are offline." : "Events could not load.") + "</div>"; }
+}
+
+// head-to-head match scoreboard (G1..Gn and total) built from the real round results
+async function matchScore(tourId, h0, box, closed) {
+  try {
+    const data = await jget("/api/broadcast/" + encodeURIComponent(tourId));
+    const rounds = (data.rounds || []).slice().sort((a, b) => (a.startsAt || 0) - (b.startsAt || 0));
+    if (!rounds.length || rounds.length > 24) return;
+    const A = h0.White, B = h0.Black;
+    const res = await Promise.all(rounds.map(async r => {
+      try {
+        const rs = await fetch(API + "/api/broadcast/round/" + encodeURIComponent(r.id) + ".pgn", { headers: HD("application/x-chess-pgn") });
+        if (!rs.ok) return null;
+        const g = parsePgn(await rs.text()).find(x => [x.h.White, x.h.Black].includes(A) && [x.h.White, x.h.Black].includes(B));
+        if (!g || g.h.Result === "*") return null;
+        const r0 = g.h.Result, aw = g.h.White === A;
+        return r0 === "1/2-1/2" ? [0.5, 0.5] : r0 === "1-0" ? (aw ? [1, 0] : [0, 1]) : r0 === "0-1" ? (aw ? [0, 1] : [1, 0]) : null;
+      } catch (e) { return null; }
+    }));
+    if (closed() || !box) return;
+    const f = v => v === 0.5 ? "½" : String(v);
+    const tot = i => res.reduce((t, x) => t + (x ? x[i] : 0), 0);
+    const row = (n, i) => "<tr><th>" + safe(n) + "</th>" + res.map(x => "<td>" + (x ? f(x[i]) : "") + "</td>").join("") + "<td class=\"t\">" + tot(i) + "</td></tr>";
+    box.innerHTML = '<div class="cn-score"><b>Match score</b><div class="cn-sw"><table><tr><th></th>' + res.map((x, i) => "<td class=\"g\">G" + (i + 1) + "</td>").join("") + '<td class="g">Total</td></tr>' + row(A, 0) + row(B, 1) + "</table></div></div>";
+  } catch (e) {}
+}
+// ===== CLASSIC GAMES (famous public-domain games, replayed in the app) =====
+const CLASSICS = [
+  { t: "The Opera Game", s: "Morphy vs Duke of Brunswick & Count Isouard, Paris 1858", r: "1-0", p: "e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#" },
+  { t: "The Immortal Game", s: "Anderssen vs Kieseritzky, London 1851", r: "1-0", p: "e4 e5 f4 exf4 Bc4 Qh4+ Kf1 b5 Bxb5 Nf6 Nf3 Qh6 d3 Nh5 Nh4 Qg5 Nf5 c6 g4 Nf6 Rg1 cxb5 h4 Qg6 h5 Qg5 Qf3 Ng8 Bxf4 Qf6 Nc3 Bc5 Nd5 Qxb2 Bd6 Bxg1 e5 Qxa1+ Ke2 Na6 Nxg7+ Kd8 Qf6+ Nxf6 Be7#" },
+  { t: "The Game of the Century", s: "Donald Byrne vs Bobby Fischer, New York 1956", r: "0-1", p: "Nf3 Nf6 c4 g6 Nc3 Bg7 d4 O-O Bf4 d5 Qb3 dxc4 Qxc4 c6 e4 Nbd7 Rd1 Nb6 Qc5 Bg4 Bg5 Na4 Qa3 Nxc3 bxc3 Nxe4 Bxe7 Qb6 Bc4 Nxc3 Bc5 Rfe8+ Kf1 Be6 Bxb6 Bxc4+ Kg1 Ne2+ Kf1 Nxd4+ Kg1 Ne2+ Kf1 Nc3+ Kg1 axb6 Qb4 Ra4 Qxb6 Nxd1 h3 Rxa2 Kh2 Nxf2 Re1 Rxe1 Qd8+ Bf8 Nxe1 Bd5 Nf3 Ne4 Qb8 b5 h4 h5 Ne5 Kg7 Kg1 Bc5+ Kf1 Ng3+ Ke1 Bb4+ Kd1 Bb3+ Kc1 Ne2+ Kb1 Nc3+ Kc1 Rc2#" }
+];
+function fillClassics(box) {
+  const c = box && $("[data-c]", box); if (!c) return;
+  c.innerHTML = "";
+  CLASSICS.forEach(g => {
+    const el = document.createElement("div"); el.className = "cn-ev-card cn-cl";
+    el.innerHTML = '<div class="im cn-clim">' + miniBoard(null) + "</div><b>" + safe(g.t) + "</b><small>" + safe(g.s) + "</small>";
+    el.onclick = () => openClassic(g);
+    c.appendChild(el);
+  });
+}
+function openClassic(g) {
+  const o = overlay(g.t);
+  const ch = new Chess(), fens = [ch.fen()], sans = [];
+  for (const m of g.p.split(" ")) { const x = ch.move(m, { sloppy: true }); if (!x) break; sans.push(x.san); fens.push(ch.fen()); }
+  let i = 0, timer = null;
+  o.body.innerHTML = '<p class="cn-sub">' + safe(g.s) + " · " + safe(g.r) + '</p><div data-bd></div><div class="cn-cn"><button type="button" class="cn-btn o" data-a="s">⏮</button><button type="button" class="cn-btn o" data-a="p">‹</button><button type="button" class="cn-btn" data-a="auto">▶ Play</button><button type="button" class="cn-btn o" data-a="n">›</button><button type="button" class="cn-btn o" data-a="e">⏭</button></div><p class="cn-sub" data-mv></p>' +
+    (sans.length < g.p.split(" ").length ? '<p class="cn-sub">Replay stops at move ' + sans.length + ".</p>" : "");
+  const draw = () => {
+    $("[data-bd]", o.body).innerHTML = miniBoard(fens[i]);
+    $("[data-mv]", o.body).textContent = i ? "Move " + Math.ceil(i / 2) + (i % 2 ? ". " : "... ") + sans[i - 1] + "  (" + i + "/" + sans.length + ")" : "Start position";
+  };
+  const stop = () => { clearInterval(timer); timer = null; const b = $('[data-a="auto"]', o.body); if (b) b.textContent = "▶ Play"; };
+  o.body.addEventListener("click", e => {
+    const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a;
+    if (a === "auto") { if (timer) { stop(); return; } if (i >= sans.length) i = 0; b.textContent = "⏸ Pause"; timer = setInterval(() => { if (i >= sans.length || o._closed) { stop(); return; } i++; draw(); window.chessnetSound && window.chessnetSound.move && window.chessnetSound.move(); }, 900); return; }
+    stop(); if (a === "s") i = 0; if (a === "e") i = sans.length; if (a === "p") i = Math.max(0, i - 1); if (a === "n") i = Math.min(sans.length, i + 1); draw();
+  });
+  const c0 = o.close; o.close = () => { stop(); c0(); }; $("[data-x]", o).onclick = o.close; draw();
 }
 // round view: every game of a Lichess broadcast round, with advantage bars
 function parsePgn(text) {
@@ -13437,9 +13522,11 @@ function parsePgn(text) {
     return { h: h, fen: fen };
   }).filter(Boolean);
 }
-function openRound(id, title, url) {
+window.chessnetOpenRound = (...a) => openRound(...a);
+function openRound(id, title, url, tourId, image) {
   const o = overlay(title || "Live event");
-  o.body.innerHTML = '<div class="cn-sub" data-s>Loading games...</div><div data-l></div>';
+  o.body.innerHTML = (image && /^https:\/\//.test(image) ? '<div class="cn-hero" style="background-image:url(\'' + safe(image) + '\')"></div>' : "") + '<div data-sc></div><div class="cn-sub" data-s>Loading games...</div><div data-l></div>';
+  let scDone = false;
   let timer = null;
   const load = async () => {
     if (o._closed) return;
@@ -13453,6 +13540,7 @@ function openRound(id, title, url) {
       const evs = [];
       for (let i = 0; i < games.length; i += 3) evs.push(...await Promise.all(games.slice(i, i + 3).map(g => g.fen ? cloudEval(g.fen) : Promise.resolve({ cp: 0, src: "material" }))));
       if (o._closed) return;
+      if (games.length === 1 && tourId && !scDone) { scDone = true; matchScore(tourId, games[0].h, $("[data-sc]", o.body), () => o._closed); }
       l.innerHTML = "";
       games.sort((a, b) => (b.h.Result === "*") - (a.h.Result === "*")).forEach((g, i) => {
         const ev = evs[games.indexOf(g)] || { cp: 0, src: "material" }, h = g.h, live = h.Result === "*";
@@ -13471,8 +13559,8 @@ function openRound(id, title, url) {
 document.addEventListener("click", e => {
   const a = e.target.closest && e.target.closest(".nl-nc");
   if (!a) return;
-  const m = (a.getAttribute("href") || "").match(/broadcast\/[^/]+\/[^/]+\/([A-Za-z0-9]{8})/);
-  if (m) { e.preventDefault(); e.stopPropagation(); openRound(m[1], (a.querySelector("b") || {}).textContent || "Live event", a.href); }
+  const m = (a.getAttribute("href") || "").match(/broadcast\/[^/]+\/([A-Za-z0-9]{8})\/([A-Za-z0-9]{8})/);
+  if (m) { e.preventDefault(); e.stopPropagation(); openRound(m[2], (a.querySelector("b") || {}).textContent || "Live event", a.href, m[1]); }
 }, true);
 new MutationObserver(() => { if (document.getElementById("nl-newsbox") && !(homeBox && homeBox.isConnected)) { ensureLive(); fillGames(); fillEvents(); } }).observe(document.body, { childList: true, subtree: true });
 setInterval(() => { if (!document.hidden && homeBox && homeBox.isConnected && homeBox.offsetParent && !window.chessnetBoardBusy?.()) { fillGames(); fillEvents(); } }, 45000);
