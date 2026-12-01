@@ -2915,7 +2915,7 @@ async function loadWeaknessAnalysis(username) {
       response_type: "code",
       client_id: lichessClientId,
       redirect_uri: lichessRedirect,
-      scope: "board:play team:read challenge:write tournament:write",
+      scope: "board:play team:read team:lead challenge:write tournament:write follow:read follow:write",
       code_challenge_method: "S256",
       code_challenge: challenge,
       state: state
@@ -4707,32 +4707,33 @@ body.online-lock{overflow:hidden}
   let audio = null;
 
   function beep(kind) {
+    try { window.chessnetSound && window.chessnetSound.play(kind); } catch (e) {}
+  }
+  function sfx(m, check) {
+    if (check) return "check";
+    if (!m) return "move";
+    if (m.promotion) return "promote";
+    if (m.captured) return "capture";
+    if (m.flags && /[kq]/.test(m.flags)) return "castle";
+    return "move";
+  }
+  const OPT_KEY = "chessnet_game_opts";
+  const OPT_DEFAULT = { zen: false, coords: true, legal: true, last: true, autoq: false, confirmResign: true, confirmDraw: true, sound: true, vibrate: true, tenths: true };
+  let opts = Object.assign({}, OPT_DEFAULT);
+  try { opts = Object.assign(opts, JSON.parse(localStorage.getItem(OPT_KEY) || "{}")); } catch (e) {}
+  function saveOpts() { try { localStorage.setItem(OPT_KEY, JSON.stringify(opts)); } catch (e) {} applyOpts(); }
+  function applyOpts() {
+    const o = overlay.classList;
+    o.toggle("zen", !!opts.zen);
+    o.toggle("nocoord", !opts.coords);
+    o.toggle("nolegal", !opts.legal);
+    o.toggle("nolast", !opts.last);
     try {
-      if (localStorage.getItem("chessnet_sound") === "off") return;
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      audio = audio || new AC();
-      if (audio.state === "suspended") audio.resume();
-
-      const notes = kind === "check" ? [880, 1175] : kind === "capture" ? [340] : [520];
-      const peak = kind === "capture" ? 0.45 : 0.7;
-
-      notes.forEach((hz, i) => {
-        const osc = audio.createOscillator();
-        const gain = audio.createGain();
-        const t = audio.currentTime + i * 0.1;
-        osc.type = kind === "capture" ? "square" : "triangle";
-        osc.frequency.value = hz;
-        gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.exponentialRampToValueAtTime(peak, t + 0.005);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-        osc.connect(gain);
-        gain.connect(audio.destination);
-        osc.start(t);
-        osc.stop(t + 0.15);
-      });
+      localStorage.setItem("chessnet_sound", opts.sound ? "on" : "off");
+      localStorage.setItem("chessnet_vibrate", opts.vibrate ? "on" : "off");
     } catch (e) {}
   }
+  window.chessnetGameOpts = { get: () => opts, set: (k, v) => { opts[k] = v; saveOpts(); } };
 
   // ---------- HELPERS ----------
   const auth = () => ({ Authorization: "Bearer " + token });
@@ -4828,6 +4829,10 @@ body.online-lock{overflow:hidden}
 
   function formatClock(ms) {
     if (ms === null || ms === undefined) return "--:--";
+    if (opts.tenths && ms < 10000) {
+      const t = Math.floor(ms / 100);
+      return "0:" + String(Math.floor(t / 10)).padStart(2, "0") + "." + (t % 10);
+    }
     const total = Math.ceil(ms / 1000);
     const m = Math.floor(total / 60);
     const s = total % 60;
@@ -4841,6 +4846,7 @@ body.online-lock{overflow:hidden}
 
     overlay.classList.add("open");
     document.body.classList.add("online-lock");
+    applyOpts();
 
     token = getToken();
 
@@ -5068,13 +5074,14 @@ body.online-lock{overflow:hidden}
       const el = inner.querySelector("#lb-time");
       if (!el) return;
       const left = Math.floor((t.startsAt - Date.now()) / 1000);
-      el.textContent = left > 0
+      const txt = left > 0
         ? "Starts in " + (left >= 3600 ? Math.floor(left / 3600) + "h " : "") +
           Math.floor(left % 3600 / 60) + "m " + (left % 60) + "s"
         : "In progress · waiting for your next pairing";
+      if (el._t !== txt) { el.textContent = txt; el._t = txt; }
     };
     tick();
-    tickTimer = setInterval(tick, 1000);
+    tickTimer = setInterval(tick, 200);
     if (!eventCtrl) watchTournament();
   }
 
@@ -5153,7 +5160,13 @@ body.online-lock{overflow:hidden}
 
     renderGame();
     openGameStream(id);
-    tickTimer = setInterval(updateBars, 250);
+    const mine = G;
+    const loop = () => {
+      if (G !== mine) return;
+      updateBars();
+      mine.raf = requestAnimationFrame(loop);
+    };
+    mine.raf = requestAnimationFrame(loop);
   }
 
   function openGameStream(id) {
@@ -5187,6 +5200,9 @@ body.online-lock{overflow:hidden}
       G.rated = !!line.rated;
       G.createdAt = line.createdAt || Date.now();
 
+      G.tc = line.clock ? { limit: Math.round(line.clock.initial / 1000), inc: Math.round(line.clock.increment / 1000) } : null;
+      G.opp = (line[G.myColor === "w" ? "black" : "white"] || {});
+      if (G.ready === false || !G.started) { G.started = true; beep("start"); }
       ["white", "black"].forEach(side => {
         const p = line[side] || {};
         G.players[side === "white" ? "w" : "b"] = {
@@ -5210,7 +5226,9 @@ body.online-lock{overflow:hidden}
       applyState(line);
     } else if (line.type === "opponentGone") {
       G.oppGone = !!line.gone;
+      G.goneAt = line.gone ? Date.now() + (line.claimWinInSeconds != null ? line.claimWinInSeconds : 20) * 1000 : 0;
       refreshStatus();
+      renderActions();
     }
   }
 
@@ -5260,12 +5278,10 @@ body.online-lock{overflow:hidden}
     G.status = state.status;
     G.winner = state.winner || null;
     G.drawOffered = (G.myColor === "w" ? state.bdraw : state.wdraw) === true;
+    G.takebackOffered = (G.myColor === "w" ? state.btakeback : state.wtakeback) === true;
 
     if (G.ready && moves.length > previous) {
-      beep(
-        G.chess.in_check() ? "check" :
-        (G.lastVerbose && G.lastVerbose.captured) ? "capture" : "move"
-      );
+      beep(sfx(G.lastVerbose, G.chess.in_check()));
     }
     G.ready = true;
 
@@ -5294,7 +5310,7 @@ body.online-lock{overflow:hidden}
 
   function renderGame() {
     inner.innerHTML =
-      '<div class="online-top"><span id="on-title">♟ Online game</span></div>' +
+      '<div class="online-top"><span id="on-title">♟ Online game</span><span class="on-tools"><button type="button" class="on-ico" id="on-snd" aria-label="Sound"></button><button type="button" class="on-ico" id="on-zen" aria-label="Zen mode">ZEN</button><button type="button" class="on-ico" id="on-set" aria-label="Game options"><i class="ti ti-settings"></i></button></span></div>' +
       '<div class="online-bar" id="on-top"><div><span class="nm"></span><span class="rt"></span></div><span class="ck">--:--</span></div>' +
       '<div id="on-board-holder"></div>' +
       '<div class="online-bar" id="on-bottom"><div><span class="nm"></span><span class="rt"></span></div><span class="ck">--:--</span></div>' +
@@ -5323,6 +5339,43 @@ body.online-lock{overflow:hidden}
     updateBars();
     refreshStatus();
     renderActions();
+    wireTools();
+  }
+
+  function wireTools() {
+    const snd = inner.querySelector("#on-snd"), zen = inner.querySelector("#on-zen"), set = inner.querySelector("#on-set");
+    if (!snd) return;
+    const paint = () => {
+      snd.innerHTML = '<i class="ti ti-volume' + (opts.sound ? "" : "-off") + '"></i>';
+      zen.classList.toggle("on", !!opts.zen);
+    };
+    snd.onclick = () => { opts.sound = !opts.sound; saveOpts(); paint(); };
+    zen.onclick = () => { opts.zen = !opts.zen; saveOpts(); paint(); };
+    set.onclick = openOptions;
+    paint();
+  }
+
+  function openOptions() {
+    document.querySelector(".on-opt-over")?.remove();
+    const rows = [
+      ["zen", "Zen mode", "Hide ratings and chat so you can focus"],
+      ["sound", "Sounds", "Move, capture, check and low-time sounds"],
+      ["vibrate", "Vibration", "Short buzz on moves and when time is low"],
+      ["coords", "Coordinates", "Show a–h and 1–8 on the board"],
+      ["legal", "Legal move dots", "Show where the selected piece can go"],
+      ["last", "Highlight last move", "Colour the squares of the last move"],
+      ["tenths", "Tenths of a second", "Show 0:09.4 when under 10 seconds"],
+      ["autoq", "Auto-queen", "Promote to a queen without asking"],
+      ["confirmResign", "Confirm resign", "Ask before you resign"],
+      ["confirmDraw", "Confirm draw offer", "Ask before offering a draw"]
+    ];
+    const box = document.createElement("div");
+    box.className = "on-opt-over";
+    box.innerHTML = '<div class="on-opt"><div class="on-opt-h"><b>Game options</b><button type="button" class="btn btn-outline" data-x>Done</button></div>' +
+      rows.map(r => '<label class="on-opt-row"><span><b>' + r[1] + '</b><small>' + r[2] + '</small></span><input type="checkbox" data-k="' + r[0] + '"' + (opts[r[0]] ? " checked" : "") + '><i></i></label>').join("") + "</div>";
+    box.onclick = e => { if (e.target === box || e.target.hasAttribute("data-x")) { box.remove(); wireTools(); } };
+    box.querySelectorAll("input").forEach(i => i.onchange = () => { opts[i.dataset.k] = i.checked; saveOpts(); });
+    document.body.appendChild(box);
   }
 
   function fillBar(el, color) {
@@ -5331,18 +5384,29 @@ body.online-lock{overflow:hidden}
     const active = !G.over && G.status === "started" && G.chess.turn() === color;
 
     el.classList.toggle("active", active);
-    el.querySelector(".nm").textContent =
-      p.name || (color === G.myColor ? "You" : "Opponent");
-    el.querySelector(".rt").textContent =
-      p.rating ? "(" + p.rating + (p.provisional ? "?" : "") + ")" : "";
+    const nm = el.querySelector(".nm"), rt = el.querySelector(".rt");
+    const nmT = p.name || (color === G.myColor ? "You" : "Opponent");
+    const rtT = p.rating ? "(" + p.rating + (p.provisional ? "?" : "") + ")" : "";
+    if (nm._t !== nmT) { nm.textContent = nmT; nm._t = nmT; }
+    if (rt._t !== rtT) { rt.textContent = rtT; rt._t = rtT; }
 
     const ck = el.querySelector(".ck");
-    ck.textContent = formatClock(ms);
-    ck.classList.toggle("low", ms !== null && ms <= 10000 && !G.over);
+    const txt = formatClock(ms);
+    if (ck._t !== txt) { ck.textContent = txt; ck._t = txt; }
+    const low = ms !== null && ms <= 10000 && !G.over;
+    if (ck._low !== low) { ck.classList.toggle("low", low); ck._low = low; }
+    if (active && color === G.myColor && ms !== null && ms <= 10000 && G.moves.length >= 2) {
+      const sec = Math.ceil(ms / 1000);
+      if (G.lastTick !== sec) { G.lastTick = sec; beep("tick"); }
+    }
   }
 
   function updateBars() {
     if (!G || !G.refs.top) return;
+    if (G.oppGone && !G.over) {
+      const left = Math.max(0, Math.ceil((G.goneAt - Date.now()) / 1000));
+      if (G.goneShown !== left) { G.goneShown = left; refreshStatus(); if (left === 0) renderActions(); }
+    }
     const oppColor = G.myColor === "w" ? "b" : "w";
     fillBar(G.refs.top, oppColor);
     fillBar(G.refs.bottom, G.myColor);
@@ -5356,12 +5420,13 @@ body.online-lock{overflow:hidden}
     let end = null;
     if (waiting && G.knockout && G.turnSince) end = G.turnSince + 60000;
     else if (waiting && G.expire) end = G.expire;
-    if (!end) { el.textContent = ""; return; }
+    if (!end) { if (el._t) { el.textContent = ""; el._t = ""; } return; }
 
     const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
     const mine = G.chess.turn() === G.myColor;
-    el.textContent = (mine ? "Make your first move: " : "Opponent's first move: ") + left + "s" +
+    const ft = (mine ? "Make your first move: " : "Opponent's first move: ") + left + "s" +
       (mine && G.knockout ? " or you lose this game" : "");
+    if (el._t !== ft) { el.textContent = ft; el._t = ft; }
 
     // knockout 1-minute rule: the waiting player's app reports it, then stops the game
     if (!left && G.knockout && !mine && !G.claimed) {
@@ -5384,7 +5449,10 @@ body.online-lock{overflow:hidden}
     const side = G.myColor === "w" ? "White" : "Black";
     let text;
 
-    if (G.oppGone) text = "Your opponent disconnected. Waiting for them to return…";
+    if (G.oppGone) {
+      const left = Math.max(0, Math.ceil((G.goneAt - Date.now()) / 1000));
+      text = left > 0 ? "Opponent left. You can claim the win in " + left + "s" : "Opponent left. Claim your win now";
+    }
     else if (G.moves.length === 0 && myTurn) text = "You are White. Make your first move.";
     else if (G.moves.length === 0) text = "You are Black. Waiting for White to move…";
     else if (myTurn) text = G.chess.in_check() ? "Your move. You are in check!" : "Your move (" + side + ")";
@@ -5408,8 +5476,12 @@ body.online-lock{overflow:hidden}
 
     if (G.over) {
       if (lobby) add("↩ Back to tournament (next game opens by itself)", "btn", showLobby);
-      else if (!G.knockout && !G.direct) add("↻ New game", "btn", startSearch);
+      else if (!G.knockout && !G.direct) {
+        add("↻ New opponent", "btn", startSearch);
+        if (G.opp && G.opp.id && G.tc && !G.opp.aiLevel) add("⇄ Rematch", "btn btn-outline", rematch);
+      }
       const finishedId = G.id;
+      if (G.moves.length >= 4) add('<i class="ti ti-chart-line"></i> Review game', "btn btn-outline", () => window.chessnetReview?.open(finishedId, G.myColor === "w" ? "white" : "black"));
       // tournament games only (knockout); arena/swiss games are analysed from the tournament page once it has finished
       if (!lobby && (G.knockout || G.direct) && G.moves.length >= 6) add("Analyze game", "btn", () => window.chessnetCommentator?.game(finishedId));
       add("✕ Exit", "btn btn-outline", closeOverlay);
@@ -5426,26 +5498,94 @@ body.online-lock{overflow:hidden}
       });
     }
 
+    if (G.oppGone && Date.now() >= G.goneAt && G.moves.length >= 2) {
+      add('<i class="ti ti-trophy"></i> Claim victory', "btn", () => {
+        post("/api/board/game/" + G.id + "/claim-victory").catch(() => setStatus("Not yet. Lichess lets you claim when the timer ends."));
+      });
+    }
     add("½ Offer draw", "btn btn-outline", () => {
+      if (opts.confirmDraw && !confirm("Offer a draw?")) return;
       post("/api/board/game/" + G.id + "/draw/yes")
         .then(() => setStatus("Draw offered."))
         .catch(() => setStatus("Could not offer a draw right now."));
     });
 
+    if (G.moves.length >= 2 && !G.knockout && !lobby) {
+      add("↶ Takeback", "btn btn-outline", () => {
+        post("/api/board/game/" + G.id + "/takeback/yes")
+          .then(() => setStatus("Takeback requested."))
+          .catch(() => setStatus("Takeback is not available now."));
+      });
+    }
     if (G.moves.length < 2 && (G.knockout || lobby)) return;
 
     add(G.moves.length < 2 ? "✕ Abort" : '<i class="ti ti-flag" aria-hidden="true"></i> Resign', "btn btn-outline", () => {
       if (G.moves.length < 2) {
         post("/api/board/game/" + G.id + "/abort").catch(() => {});
-      } else if (confirm("Resign this game?")) {
+      } else if (!opts.confirmResign || confirm("Resign this game?")) {
         post("/api/board/game/" + G.id + "/resign").catch(() => {});
       }
     });
   }
 
+  async function rematch() {
+    const g = G;
+    if (!g || !g.opp || !g.tc) return;
+    token = getToken();
+    setStatus("Asking " + (g.opp.name || g.opp.id) + " for a rematch…");
+    closePopup();
+    try {
+      connectEventsOnce();
+      const body = new URLSearchParams({
+        "clock.limit": String(g.tc.limit), "clock.increment": String(g.tc.inc),
+        rated: g.rated ? "true" : "false", color: g.myColor === "w" ? "black" : "white", variant: "standard"
+      });
+      const res = await fetch(API + "/api/challenge/" + encodeURIComponent(g.opp.id), {
+        method: "POST", headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded" }, auth()), body: body
+      });
+      if (!res.ok) throw new Error((await res.text()).slice(0, 120));
+      const ch = await res.json();
+      const cid = ch.challenge ? ch.challenge.id : ch.id;
+      setTimeout(() => {
+        if (G === g && g.over) {
+          setStatus("No answer to the rematch. Start a new game instead.");
+          if (cid) post("/api/challenge/" + cid + "/cancel").catch(() => {});
+        }
+      }, 30000);
+    } catch (e) { setStatus("Rematch failed: " + (e.message || "try again")); }
+  }
+  function connectEventsOnce() { if (!eventCtrl) connectEvents(); }
+
+  // ---------- RESUME AN UNFINISHED GAME ----------
+  async function resumeCheck() {
+    try {
+      const t = getToken();
+      if (!t || overlay.classList.contains("open") || document.hidden) return;
+      const res = await fetch(API + "/api/account/playing", { headers: { Authorization: "Bearer " + t } });
+      if (!res.ok) return;
+      const list = (await res.json()).nowPlaying || [];
+      const g = list.find(x => x.secondsLeft != null && (!x.variant || x.variant.key === "standard") && x.hasMoved !== false) || list.find(x => x.secondsLeft != null && (!x.variant || x.variant.key === "standard"));
+      if (!g) return;
+      window.chessnetOpenGame(g.gameId, g.color, !!g.rated, null, true);
+      window.chessnetToast && window.chessnetToast("Back in your game");
+    } catch (e) {}
+  }
+  window.chessnetResume = resumeCheck;
+  setTimeout(resumeCheck, 3500);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(resumeCheck, 800); });
+
   function updateDrawBanner() {
     const el = G.refs.draw;
 
+    if (!G.over && G.takebackOffered && !G.drawOffered) {
+      el.style.display = "block";
+      el.innerHTML = 'Your opponent asks to take back a move<br>' +
+        '<button type="button" class="btn" id="on-tb-yes">Allow</button>' +
+        '<button type="button" class="btn btn-outline" id="on-tb-no">Refuse</button>';
+      el.querySelector("#on-tb-yes").onclick = () => post("/api/board/game/" + G.id + "/takeback/yes").catch(() => {});
+      el.querySelector("#on-tb-no").onclick = () => { post("/api/board/game/" + G.id + "/takeback/no").catch(() => {}); G.takebackOffered = false; updateDrawBanner(); };
+      return;
+    }
     if (G.over || !G.drawOffered) {
       el.style.display = "none";
       return;
@@ -5603,7 +5743,8 @@ body.online-lock{overflow:hidden}
 
     if (targets.length) {
       if (targets.some(m => m.promotion)) {
-        askPromotion(G.selected, square);
+        if (opts.autoq) playMove(G.selected, square, "q");
+        else askPromotion(G.selected, square);
       } else {
         playMove(G.selected, square);
       }
@@ -5635,7 +5776,7 @@ body.online-lock{overflow:hidden}
     G.selected = null;
     G.legal = [];
 
-    beep(G.chess.in_check() ? "check" : m.captured ? "capture" : "move");
+    beep(sfx(m, G.chess.in_check()));
 
     renderBoard();
     refreshStatus();
@@ -5747,7 +5888,7 @@ body.online-lock{overflow:hidden}
 
     setTimeout(() => {
       if (!G || G.id !== gameId) return;
-      beep("check");
+      beep(info.cls === "win" ? "win" : "end");
       showPopup(info, rated, gameId, colorName);
     }, 700);
   }
@@ -5767,6 +5908,8 @@ body.online-lock{overflow:hidden}
         "</div>" +
         '<div class="gameover-buttons">' +
           '<button type="button" class="btn" id="on-again">↻ New game</button>' +
+          (!lobby && G && G.opp && G.opp.id && G.tc && !G.knockout && !G.direct && !G.opp.aiLevel ? '<button type="button" class="btn btn-outline" id="on-rem">⇄ Rematch</button>' : "") +
+          (G && G.moves.length >= 4 ? '<button type="button" class="btn btn-outline" id="on-rev">Review game</button>' : "") +
           '<button type="button" class="btn btn-outline" id="on-leave">Exit</button>' +
         "</div>" +
       "</div>";
@@ -5788,6 +5931,9 @@ body.online-lock{overflow:hidden}
       closePopup();
       closeOverlay();
     };
+    const remB = popup.querySelector("#on-rem"); if (remB) remB.onclick = rematch;
+    const revB = popup.querySelector("#on-rev");
+    if (revB) revB.onclick = () => { closePopup(); window.chessnetReview?.open(gameId, colorName); };
 
     document.body.appendChild(popup);
 
@@ -8330,7 +8476,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         const rows = cache[tab];
         if (!rows.length) { out.textContent = tab === "results" ? "No standings yet." : "No games yet."; return; }
         if (tab === "results") {
-          out.innerHTML = "<table><tr><th>#</th><th>PLAYER</th><th>POINTS</th><th>PERFORMANCE</th></tr>" +
+          out.innerHTML = (window.chessnetPodium ? window.chessnetPodium(rows, t, finished) : "") + "<table><tr><th>#</th><th>PLAYER</th><th>POINTS</th><th>PERFORMANCE</th></tr>" +
             rows.map(r => "<tr><td>" + safe(r.rank) + "</td><td><b>" + safe(r.username) + "</b> <small>" + safe(r.rating) + "</small></td><td>" +
               safe(r.score ?? r.points) + "</td><td>" + safe(r.performance ?? "–") + "</td></tr>").join("") + "</table>";
           return;
@@ -8914,7 +9060,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       const me = session ? await myLichessId() : "";
       if (me) delay = await follow(me);
       else banner("");
-    } catch (e) { delay = 20000; }
+    } catch (e) { delay = 6000; }
     agent.next = Date.now() + delay;
     agent.busy = false;
   }
@@ -8952,7 +9098,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         const item = document.createElement("div");
         item.className = "ko-item";
         item.innerHTML = "<div><b>" + safe(k.name) + "</b><small>" + k.size + " players · " + timeName(k) +
-          " · " + (k.rated ? "Rated" : "Casual") + "</small><small>" + safe(startText(k)) + '</small></div><button type="button" class="ko-b ko-o">Open</button>';
+          " · " + (k.rated ? "Rated" : "Casual") + "</small><small>" + (k.champion ? "\u{1F3C6} Champion: " + safe((k.players.find(p => p.id === k.champion) || {}).name || k.champion) : safe(startText(k))) + '</small></div><button type="button" class="ko-b ko-o">' + (k.champion ? "Results" : "Open") + "</button>";
         item.querySelector("button").onclick = () => { state.open = k; state.selected = null; show(); };
         list.appendChild(item);
       });
@@ -9109,15 +9255,25 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
           (m.games.length ? m.points[i] : "–") + "</b></div>";
       };
 
+      const matchHTML = m => '<div class="ko-match' + (m.key === state.selected ? " sel" : "") + (live[m.key] ? " is-live" : "") + '" data-match="' + m.key + '">' +
+        (live[m.key] ? '<div class="ko-live"><i></i>LIVE</div>' : "") + side(m, 0) + side(m, 1) + "</div>";
+      const colHTML = (list, r, cls) => '<div class="ko-col ' + cls + '"><div class="ko-round">' + roundName(r, bracket.length) + '</div><div class="ko-matches">' + list.map(matchHTML).join("") + "</div></div>";
+      const halfOf = (list, h) => { const n = Math.ceil(list.length / 2); return h ? list.slice(n) : list.slice(0, n); };
+      const mirrorCols = () => {
+        const R = bracket.length;
+        if (R === 1) return colHTML(bracket[0], 0, "ko-final");
+        let out = "";
+        for (let r = 0; r < R - 1; r++) out += colHTML(halfOf(bracket[r], 0), r, "ko-l");
+        out += colHTML(bracket[R - 1], R - 1, "ko-final");
+        for (let r = R - 2; r >= 0; r--) out += colHTML(halfOf(bracket[r], 1), r, "ko-r");
+        return out;
+      };
+      const firstDraw = root.dataset.shown !== k.id;
       root.dataset.shown = k.id;
       root.innerHTML = '<button type="button" class="ko-b ko-o" data-back>‹ All knockouts</button>' +
         "<h3>" + safe(k.name) + '</h3><span class="ko-sub">' + k.size + " players · " + timeName(k) + " · " +
         (k.rated ? "Rated" : "Casual") + " · " + matchText(k) + '</span><span class="ko-sub">' + safe(startText(k)) + " · Tap a match for details</span>" +
-        '<div class="ko-scroll"><div class="ko-cols">' + bracket.map((list, r) =>
-          '<div class="ko-col"><div class="ko-round">' + roundName(r, bracket.length) + '</div><div class="ko-matches">' +
-          list.map(m => '<div class="ko-match' + (m.key === state.selected ? " sel" : "") + '" data-match="' + m.key + '">' +
-            side(m, 0) + side(m, 1) + (live[m.key] ? '<div class="ko-live">● LIVE</div>' : "") + "</div>").join("") +
-          "</div></div>").join("") + "</div></div>" +
+        '<div class="ko-scroll"><div class="ko-cols ko-mirror">' + mirrorCols() + "</div></div>" +
         '<div class="ko-champ">CHAMPION<b>' + (champion ? safe(nameOf(champion)) : "Not decided yet") + "</b></div>" +
         '<div class="ko-detail" data-detail></div>' +
         '<div class="ko-acts"><button type="button" class="ko-b ko-o" data-refresh>↻ Refresh scores</button>' +
@@ -9126,7 +9282,13 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         (organiser ? '<button type="button" class="ko-b ko-o" data-delete>Delete</button>' : "") +
         '</div><p class="ko-note">Scores come from finished Lichess games between the two players with the same time control and rated setting, played after their match became ready.' + (k.starts_at ? " Players: keep Chessnet open and your phone awake. Your games start by themselves." : "") + "</p>";
 
-      root.querySelector(".ko-scroll").scrollLeft = oldScroll;
+      const scr = root.querySelector(".ko-scroll");
+      scr.scrollLeft = firstDraw ? Math.max(0, (scr.scrollWidth - scr.clientWidth) / 2) : oldScroll;
+      if (champion && !localStorage.getItem("chessnet_ko_done_" + k.id)) {
+        try {
+          db.rpc("chessnet_ko_finish", { p_id: k.id, p_champion: champion }).then(r => { if (!r.error) localStorage.setItem("chessnet_ko_done_" + k.id, String(champion)); });
+        } catch (e) {}
+      }
       const $ = q => root.querySelector(q);
 
       const m = all.find(x => x.key === state.selected);
@@ -9225,7 +9387,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     const timer = setInterval(() => {
       if (!alive()) { clearInterval(timer); return; }
       if (state.open && visible() && !window.chessnetBoardBusy?.()) show();
-    }, 15000);
+    }, 7000);
 
     home();
     return { refresh: () => { if (!state.open && !root.hasAttribute("data-ko-busy")) home(); } };
@@ -9409,7 +9571,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
 
     body.innerHTML = '<div class="cc-rules">Be kind and respectful. No insults, spam or chess help during games. Tap a message to delete or report it.</div><div data-wait></div><div data-list></div>';
     drawWaiting(mine);
-    foot.innerHTML = '<form><textarea rows="1" maxlength="500" placeholder="Write a message..."></textarea><button type="submit" class="cc-b cc-send" aria-label="Send">' + SEND + '</button></form><div class="cc-err"></div>';
+    foot.innerHTML = '<form><button type="button" class="cc-b cc-mic" aria-label="Voice note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><textarea rows="1" maxlength="500" placeholder="Write a message..."></textarea><button type="submit" class="cc-b cc-send" aria-label="Send">' + SEND + '</button></form><div class="cc-err"></div>';
     const form = foot.querySelector("form"), input = foot.querySelector("textarea"), err = foot.querySelector(".cc-err");
     input.oninput = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 120) + "px"; };
     input.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
@@ -9427,6 +9589,43 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         await refresh(mine, true);
       } catch (e) { err.textContent = e.message; }
       button.disabled = false;
+    };
+    foot.querySelector(".cc-mic").onclick = async () => {
+      if (!navigator.mediaDevices || !window.MediaRecorder) { err.textContent = "Voice notes are not supported on this browser."; return; }
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { err.textContent = "Allow the microphone to send voice notes."; return; }
+      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined), chunks = [], t0 = Date.now();
+      const bar = document.createElement("div");
+      bar.className = "cc-rec";
+      bar.innerHTML = '<i></i><span>0:00</span><button type="button" class="cc-b o" data-c>Cancel</button><button type="button" class="cc-b" data-s>Send</button>';
+      form.style.display = "none"; form.insertAdjacentElement("afterend", bar);
+      const timer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); bar.querySelector("span").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); if (s >= 60) bar.querySelector("[data-s]").click(); }, 300);
+      let cancelled = false;
+      const done = () => { clearInterval(timer); stream.getTracks().forEach(t => t.stop()); bar.remove(); form.style.display = ""; };
+      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = async () => {
+        done();
+        if (cancelled) return;
+        const secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
+        const blob = new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" });
+        if (blob.size < 800) { err.textContent = "That was too short."; return; }
+        err.textContent = "Sending voice note...";
+        try {
+          const sess = (await db.auth.getSession()).data.session;
+          const ext = /mp4/.test(blob.type) ? "m4a" : /ogg/.test(blob.type) ? "ogg" : "webm";
+          const path = sess.user.id + "/" + Date.now() + "." + ext;
+          const up = await db.storage.from("chessnet-voice").upload(path, blob, { contentType: blob.type.split(";")[0], upsert: false });
+          if (up.error) throw new Error("Could not upload (" + up.error.message + "). The owner needs to run the Chessnet SQL once.");
+          const url = db.storage.from("chessnet-voice").getPublicUrl(path).data.publicUrl;
+          await call("chessnet_chat_send", { p_room: room, p_body: "[voice]" + url + "|" + secs });
+          err.textContent = "";
+          await refresh(mine, true);
+        } catch (e) { err.textContent = e.message; }
+      };
+      bar.querySelector("[data-c]").onclick = () => { cancelled = true; rec.stop(); };
+      bar.querySelector("[data-s]").onclick = () => { if (rec.state !== "inactive") rec.stop(); };
+      rec.start();
     };
     stamp = "";
     messages = [];
@@ -9462,6 +9661,29 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     draw(toBottom || first || body.scrollHeight - body.scrollTop - body.clientHeight < 90);
   }
 
+  function msgBody(m) {
+    const v = /^\[voice\](https:\/\/[^|\s]+)\|(\d+)$/.exec(m.body || "");
+    if (!v || v[1].indexOf("/storage/v1/object/public/chessnet-voice/") < 0) return safe(m.body);
+    const s = +v[2];
+    return '<div class="cc-voice" data-voice="' + safe(v[1]) + '"><button type="button">\u25B6</button><div class="tr"><i></i></div><small>' + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + "</small></div>";
+  }
+  let voiceAudio = null;
+  function bindVoice(list) {
+    list.querySelectorAll("[data-voice]").forEach(el => {
+      const b = el.querySelector("button"), bar = el.querySelector(".tr i");
+      b.onclick = e => {
+        e.stopPropagation();
+        if (voiceAudio && voiceAudio.el === el) { if (voiceAudio.a.paused) { voiceAudio.a.play(); b.textContent = "\u275A\u275A"; } else { voiceAudio.a.pause(); b.textContent = "\u25B6"; } return; }
+        if (voiceAudio) { voiceAudio.a.pause(); voiceAudio.b.textContent = "\u25B6"; }
+        const a = new Audio(el.dataset.voice);
+        voiceAudio = { a: a, el: el, b: b };
+        a.ontimeupdate = () => { bar.style.width = (a.currentTime / (a.duration || 1) * 100) + "%"; };
+        a.onended = () => { b.textContent = "\u25B6"; bar.style.width = "0"; voiceAudio = null; };
+        a.play().catch(() => {}); b.textContent = "\u275A\u275A";
+      };
+    });
+  }
+
   function draw(toBottom) {
     const list = body.querySelector("[data-list]");
     if (!list) return;
@@ -9476,7 +9698,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       html += '<div class="cc-row' + (m.mine ? " mine" : "") + (first ? " first" : "") + '">' +
         (m.mine ? "" : first ? '<span class="cc-av" style="background:' + tint(m.name) + '">' + safe(initials(m.name)) + "</span>" : '<span class="cc-sp"></span>') +
         '<div class="cc-col"><div class="cc-msg' + (m.mine ? " mine" : "") + '" data-id="' + m.id + '">' +
-        (m.mine || !first ? "" : "<b>" + safe(m.name) + "</b>") + safe(m.body) +
+        (m.mine || !first ? "" : "<b>" + safe(m.name) + "</b>") + msgBody(m) +
         "<small>" + safe(at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) + "</small></div>" +
         (openId === m.id ? '<div class="cc-acts' + (m.mine ? " mine" : "") + '">' +
           (m.mine || info.role === "mod" ? '<button type="button" class="cc-b o" data-do="delete">Delete</button>' : "") +
@@ -9485,6 +9707,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
           "</div>" : "") + "</div></div>";
       return html;
     }).join("") : '<div class="cc-empty">No messages yet.<br>Say hello!</div>';
+    bindVoice(list);
     list.querySelectorAll("[data-id]").forEach(el => el.onclick = () => {
       const id = Number(el.dataset.id);
       openId = openId === id ? null : id;
@@ -10881,7 +11104,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
           return '<button type="button" data-type="' + t[0] + '" class="' + (pf.type === t[0] ? "on" : "") + '">' + icon(t[2]) +
             "<b>" + (perf && perf.games ? safe(perf.rating) + (perf.prov ? "?" : "") : "–") + "</b><span>" + t[1] + "</span></button>";
         }).join("") + "</div>" +
-        '<div class="v2-card" data-graph></div><div class="v2-card" data-coach></div><div class="v2-card" data-history></div>';
+        '<div class="v2-card" data-graph></div><div class="v2-card" data-all></div><div class="v2-card" data-coach></div><div class="v2-card" data-history></div>';
 
       root.querySelector("[data-friend]").onclick = () => { goPage("quick-match"); window.chessnetPlay?.show("friend"); };
       root.querySelectorAll("[data-type]").forEach(b => b.onclick = () => {
@@ -10891,6 +11114,8 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         remember();
       });
       drawGraph();
+      drawAll();
+      loadWeekly();
       drawCoach();
       drawHistory();
       loadGames(pf.type);
@@ -10957,7 +11182,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       box.innerHTML = "<h3>" + icon("trending-up") + name + " rating analytics</h3>" +
         '<div class="pf-pills">' + RANGES.map(r => '<button type="button" class="v2-pill' + (eff.r[0] === r[0] ? " on" : "") + '" data-range="' + r[0] + '">' + r[0] + "</button>").join("") + "</div>" +
         (note ? '<p class="pf-note2">' + safe(note) + "</p>" : "") + inner;
-      box.querySelectorAll("[data-range]").forEach(b => b.onclick = () => { pf.range = b.dataset.range; drawGraph(); drawCoach(); remember(); });
+      box.querySelectorAll("[data-range]").forEach(b => b.onclick = () => { pf.range = b.dataset.range; drawGraph(); drawAll(); drawCoach(); remember(); });
       const rt = box.querySelector("[data-retry]");
       if (rt) rt.onclick = async () => { rt.disabled = true; rt.textContent = "Trying..."; const h = await getHistory(pf.user.id); if (h) { pf.points = toPoints(h); pf.historyFailed = false; remember(); } drawGraph(); drawCoach(); if (!h) retryHistory(); };
       // touch or hover: show the date and rating of the nearest point
@@ -10983,6 +11208,57 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       }
     }
 
+    // ----- all ratings on one graph + games per week -----
+    const COLORS = { rapid: "#f044ad", blitz: "#59b7ff", bullet: "#ffd34d", classical: "#55dfa0" };
+    function drawAll() {
+      const box = root.querySelector("[data-all]");
+      if (!box) return;
+      const eff = effRange();
+      const series = TYPES.map(t => ({ k: t[0], n: t[1], list: periodData(pf.points[t[0]] || [], eff.r[1], Date.now()) })).filter(x => x.list.length >= 2);
+      if (!series.length) { box.innerHTML = "<h3>" + icon("chart-line") + "All ratings</h3><p class='v2-dim'>Play rated games in two or more days to compare your ratings here.</p>"; return; }
+      const all = [].concat(...series.map(x => x.list)), t0 = Math.min(...all.map(x => x.t)), t1 = Math.max(...all.map(x => x.t)) || t0 + 1;
+      const vals = all.map(x => x.r), min = Math.min(...vals), max = Math.max(...vals), pad = Math.max(8, Math.round((max - min) * .1));
+      const lo = min - pad, hi = max + pad, X = t => 44 + (t - t0) / ((t1 - t0) || 1) * 274, Y = v => 14 + (hi - v) / (hi - lo) * 110;
+      const grid = [min, Math.round((min + max) / 2), max].filter((v, i, a) => a.indexOf(v) === i).map(v =>
+        '<line x1="44" x2="322" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="#fff" stroke-opacity=".1" stroke-dasharray="3 4"/><text x="38" y="' + (Y(v) + 4).toFixed(1) + '" font-size="10" fill="#9e89c1" text-anchor="end">' + v + "</text>").join("");
+      const lines = series.map(x => '<polyline points="' + x.list.map(v => X(v.t).toFixed(1) + "," + Y(v.r).toFixed(1)).join(" ") + '" fill="none" stroke="' + COLORS[x.k] + '" stroke-width="2.3" stroke-linejoin="round"/><circle cx="' + X(x.list[x.list.length - 1].t).toFixed(1) + '" cy="' + Y(x.list[x.list.length - 1].r).toFixed(1) + '" r="4" fill="' + COLORS[x.k] + '"/>').join("");
+      const legend = series.map(x => '<span class="pf-lg" style="color:' + COLORS[x.k] + ';border-color:' + COLORS[x.k] + '">' + x.n + " " + x.list[x.list.length - 1].r + "</span>").join("");
+      const gains = series.map(x => { const d = x.list[x.list.length - 1].r - x.list[0].r; return '<div><b style="color:' + COLORS[x.k] + '">' + signed(d) + "</b><span class=\"v2-dim\">" + x.n + "</span></div>"; }).join("");
+      box.innerHTML = "<h3>" + icon("chart-line") + "All ratings</h3><div class=\"pf-legend\">" + legend + '</div><svg class="pf-graph" viewBox="0 0 330 140" role="img" aria-label="All ratings graph">' + grid + lines + "</svg>" +
+        '<div class="pf-three" style="grid-template-columns:repeat(' + series.length + ',1fr)">' + gains + '</div><div data-weekly></div>';
+      drawWeekly();
+    }
+    async function loadWeekly() {
+      if (!pf || pf.weekly || pf.weeklyBusy || !pf.user) return;
+      pf.weeklyBusy = true;
+      const mine = pf;
+      try {
+        const since = Date.now() - 42 * 864e5;
+        const list = await get("/api/games/user/" + encodeURIComponent(pf.user.id) + "?since=" + since + "&max=400&moves=false", "application/x-ndjson");
+        if (pf !== mine) return;
+        const bins = [0, 0, 0, 0, 0, 0];
+        const wins = [0, 0, 0, 0, 0, 0];
+        list.forEach(g => { const w = 5 - Math.min(5, Math.floor((Date.now() - g.createdAt) / (7 * 864e5))); bins[w]++; });
+        const color = { w: [0, 0], b: [0, 0] };
+        list.forEach(g => {
+          if (!g.winner && g.status !== "draw" && g.status !== "stalemate") return;
+          const side = g.players?.white?.user?.id === pf.user.id ? "w" : "b";
+          color[side][1]++;
+          if (g.winner === (side === "w" ? "white" : "black")) color[side][0]++;
+          else if (!g.winner) color[side][0] += 0.5;
+        });
+        pf.weekly = { bins: bins, total: list.length, color: color };
+      } catch (e) { pf.weekly = null; } finally { if (pf === mine) { pf.weeklyBusy = false; drawWeekly(); drawCoach(); } }
+    }
+    function drawWeekly() {
+      const box = root.querySelector("[data-weekly]");
+      if (!box) return;
+      if (!pf.weekly) { box.innerHTML = pf.weeklyBusy || pf.weekly === undefined ? "<p class='v2-dim'>Counting your games per week...</p>" : ""; return; }
+      const b = pf.weekly.bins, mx = Math.max(1, ...b);
+      box.innerHTML = '<h3 style="margin-top:14px">' + icon("calendar-stats") + "Games per week</h3>" + (pf.weekly.total ? '<div class="pf-wk">' + b.map((n, i) =>
+        '<div><i style="height:' + Math.round(n / mx * 100) + '%"></i><b>' + n + "</b><small>W" + (i + 1) + "</small></div>").join("") + "</div>" : "<p class='v2-dim'>No games in the last 6 weeks.</p>");
+    }
+
     function drawCoach() {
       const box = root.querySelector("[data-coach]");
       const games = pf.games[pf.type];
@@ -10994,6 +11270,15 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         if (rated.length >= 2 && rated[rated.length - 1].acc - rated[0].acc >= 5) phase = { name: rated[0].name, games: who.n };
       }
       const tips = coachTips(typeName(pf.type), { points: currentPoints(), range: effRange().r[0] }, Array.isArray(games) ? games : [], pf.user.id, phase);
+      const cw = pf.weekly && pf.weekly.color;
+      if (cw && cw.w[1] >= 6 && cw.b[1] >= 6) {
+        const pw = Math.round(cw.w[0] / cw.w[1] * 100), pb = Math.round(cw.b[0] / cw.b[1] * 100);
+        if (Math.abs(pw - pb) >= 8) tips.push(["scale", "", "You score " + pw + "% with White and " + pb + "% with Black over your last " + (cw.w[1] + cw.b[1]) + " games. Work on your " + (pw > pb ? "Black" : "White") + " openings."]);
+      }
+      if (pf.weekly && pf.weekly.total >= 10) {
+        const bs = pf.weekly.bins, best = bs.indexOf(Math.max(...bs));
+        tips.push(["calendar-stats", "", "Your busiest week was W" + (best + 1) + " with " + bs[best] + " games."]);
+      }
       box.innerHTML = "<h3>" + icon("sparkles") + "Coach summary</h3>" +
         (tips.length ? tips.map(t => '<div class="pf-tip"><i class="ti ti-' + t[0] + " " + t[1] + '" aria-hidden="true"></i><span>' + safe(t[2]) + "</span></div>").join("")
           : "<p class='v2-dim'>" + (games ? "Play a few more games to get advice." : "Reading your games...") + "</p>") +
@@ -11460,6 +11745,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastBox.classList.remove("show"), 3500);
   };
+  window.chessnetToast = toast;
   function offline() {
     clearTimeout(netTimer);
     net.textContent = "You are offline. Online games and new information need internet.";
@@ -12292,12 +12578,12 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
     const priv = $("#hub-private"), member = priv && getComputedStyle(priv).display !== "none";
     let t = $(".nl-gt", page);
     const h2 = $("h2.section-title", page);
-    if (member && !t && h2) { t = document.createElement("div"); t.className = "nl-gt"; t.textContent = "ZED Chess of the Elites"; h2.insertAdjacentElement("afterend", t); }
+
     if (t && t.style.display !== (member ? "" : "none")) t.style.display = member ? "" : "none";
     if (h2 && h2.firstChild) { const tx = member ? "Groups" : "Groups"; const n = Array.from(h2.childNodes).find(x => x.nodeType === 3); if (n && n.textContent.trim() !== tx) n.textContent = tx; }
     // keep the club open
     const box = $("#zed-hub .hub-box");
-    if (member && box && box.style.display === "none" && !page.dataset.opened) { page.dataset.opened = 1; const o = $("#zed-hub .hub-open"); o && o.click(); }
+
     // my other groups label
     const tog = $(".zed-toggle", page);
     if (tog) {
@@ -12316,12 +12602,51 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
         if (!pod) { pod = document.createElement("div"); pod.id = "nl-pod"; pod.className = "nl-pod"; list.insertAdjacentElement("beforebegin", pod); }
         if (pod.dataset.key !== key) {
           pod.dataset.key = key;
-          const mk = (r, n) => '<div class="p' + n + '" data-row="' + safe(r.dataset.row) + '"><div class="nm">' + safe($(".rk-name b", r).textContent) + '</div><div class="bk"><b>' + n + "</b><span>" + safe($(".rk-rating b", r).textContent) + "</span></div></div>";
+          const AVC = { 1: "#ffd34d", 2: "#d7d7e2", 3: "#d9955a" }, LBL = { 1: "1ST", 2: "2ND", 3: "3RD" };
+          const ini = nm => nm.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "?";
+          const mk = (r, n) => '<div class="p' + n + '" data-row="' + safe(r.dataset.row) + '"><small>' + LBL[n] + '</small><div class="av" style="background:' + AVC[n] + '">' + safe(ini($(".rk-name b", r).textContent)) + '</div><b class="nm">' + safe($(".rk-name b", r).textContent) + '</b><em>' + safe($(".rk-rating b", r).textContent) + "</em></div>";
           pod.innerHTML = mk(rows[1], 2) + mk(rows[0], 1) + mk(rows[2], 3);
           pod.onclick = e => { const d = e.target.closest("[data-row]"); const r = d && $('.rk-row[data-row="' + d.dataset.row + '"]', list); r && r.click(); };
         }
         rows.forEach(r => tag(r, "nl-top", true));
       } else if (pod) pod.remove();
+    }
+    leagueExtras(page);
+  }
+
+  // League cards: ring with your place + "in form" / "cooling" chips
+  function leagueExtras(page) {
+    const me = $("#rk-me.rk-sum", page);
+    if (me && !me.classList.contains("lg-me")) {
+      const cells = $$(":scope > div", me).map(d => ({ v: ($("b", d) || {}).textContent || "", l: ($("small", d) || {}).textContent || "" }));
+      if (cells.length === 4) {
+        const rank = parseInt(cells[0].v.replace("#", ""), 10) || 0;
+        const foot = ($("#rk-foot .rk-pager b", page) || {}).textContent || "";
+        const total = parseInt((foot.match(/of\s+(\d+)/) || [])[1], 10) || Math.max(rank, 10);
+        const pct = Math.max(6, Math.round((1 - (rank - 1) / Math.max(total, 2)) * 100));
+        const ahead = rank > 1 ? ($('.rk-row[data-row] .rk-pos b', page) && $$(".rk-row", page).map(r => ({ n: ($(".rk-pos b", r) || {}).textContent, nm: ($(".rk-name b", r) || {}).textContent })).find(x => Number(x.n) === rank - 1)) : null;
+        const moved = (($(".rk-row.mine .rk-pos .up", page) || {}).textContent || "").replace("▲", "");
+        const ch = cells[2].v;
+        me.classList.add("lg-me");
+        me.innerHTML = '<div class="lg-ring" style="background:conic-gradient(#f044ad 0 ' + pct + '%,#2a1749 0)"><div><b>#' + rank + '</b><small>of ' + total + '</small></div></div>' +
+          '<div class="lg-txt">' + (rank > 1 ? "<p><b>" + safe(cells[3].v) + " points</b> to pass " + (ahead ? "<b>" + safe(ahead.nm) + "</b> " : "") + "(#" + (rank - 1) + ").</p>" : "<p><b>You lead the league.</b></p>") +
+          (Number(ch) ? '<p class="' + (Number(ch) > 0 ? "up" : "dn") + '"><b>' + safe(ch) + "</b> in 24 hours" + (moved ? ", up " + safe(moved) + " place" + (moved === "1" ? "" : "s") : "") + ".</p>" : "") + "</div>";
+      }
+    }
+    const list = $("#hub-list", page);
+    if (list) {
+      const rows = $$(".rk-row", list).map(r => ({ nm: ($(".rk-name b", r) || {}).textContent, f: $$(".rk-form i", r).map(i => i.className).slice(-5) })).filter(x => x.f.filter(Boolean).length >= 3);
+      const sc = x => x.f.filter(c => c === "W").length, lc = x => x.f.filter(c => c === "L").length;
+      const hot = rows.slice().sort((a, b) => sc(b) - sc(a))[0], cold = rows.slice().sort((a, b) => lc(b) - lc(a))[0];
+      const key = (hot && sc(hot) >= 3 ? hot.nm : "") + "|" + (cold && lc(cold) >= 3 ? cold.nm : "");
+      let chips = $("#lg-chips", page);
+      if (key !== "|") {
+        if (!chips) { chips = document.createElement("div"); chips.id = "lg-chips"; chips.className = "lg-chips"; list.insertAdjacentElement("beforebegin", chips); }
+        if (chips.dataset.key !== key) {
+          chips.dataset.key = key;
+          chips.innerHTML = (hot && sc(hot) >= 3 ? '<span class="h">In form: ' + safe(hot.nm) + "</span>" : "") + (cold && lc(cold) >= 3 ? '<span class="c">Cooling: ' + safe(cold.nm) + "</span>" : "");
+        }
+      } else if (chips) chips.remove();
     }
   }
 
@@ -12414,5 +12739,1144 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
 })();
 </script>
 
+<!-- ===== CHESSNET V2: sound, app feel, offline ===== -->
+<style id="v2-css">
+.on-tools{display:flex;gap:6px;align-items:center}
+.on-ico{background:var(--c-281641,#281641);border:1px solid var(--c-492467,#492467);color:#fff;border-radius:8px;min-width:34px;height:32px;padding:0 8px;font-size:12px;font-weight:800;cursor:pointer;width:auto;margin:0}
+.on-ico.on{background:var(--c-f044ad,#f044ad);border-color:var(--c-f044ad,#f044ad)}
+.on-opt-over{position:fixed;inset:0;z-index:3600;background:rgba(5,0,20,.7);display:flex;align-items:flex-end;justify-content:center}
+.on-opt{width:100%;max-width:520px;max-height:82vh;overflow:auto;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-492467,#492467);border-radius:16px 16px 0 0;padding:14px 16px 24px}
+.on-opt-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:16px}
+.on-opt-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--c-2b1f45,#2b1f45);cursor:pointer;position:relative}
+.on-opt-row small{display:block;color:var(--c-cbb5ff,#cbb5ff);font-size:11.5px;margin-top:2px}
+.on-opt-row input{position:absolute;opacity:0;pointer-events:none}
+.on-opt-row i{flex:none;width:44px;height:26px;border-radius:99px;background:#3a2a5c;position:relative;transition:.15s}
+.on-opt-row i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.on-opt-row input:checked+i{background:var(--c-f044ad,#f044ad)}
+.on-opt-row input:checked+i::after{left:21px}
+.online-overlay.zen .online-bar .rt,.online-overlay.zen .online-status,.online-overlay.zen #on-title{visibility:hidden}
+.online-overlay.nocoord .coord{display:none!important}
+.online-overlay.nolegal .chess-square.legal-move::after,.online-overlay.nolegal .chess-square.legal-move::before{display:none!important}
+.online-overlay.nolast #chess-board .chess-square.last-move{background-image:none!important}
+html,body{overscroll-behavior-y:none}
+body{-webkit-tap-highlight-color:transparent}
+/* analytics: all ratings + weekly */
+.pf-legend{display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 2px}
+.pf-lg{font-size:12px;font-weight:800;padding:5px 9px;border-radius:99px;border:1px solid}
+.pf-wk{display:flex;align-items:flex-end;gap:7px;height:96px;margin:8px 0 2px}
+.pf-wk>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;position:relative}
+.pf-wk i{display:block;width:100%;min-height:3px;border-radius:4px 4px 0 0;background:linear-gradient(#f044ad,#922de2)}
+.pf-wk b{font-size:11px;font-weight:800}.pf-wk small{font-size:10px;color:#9e89c1}
+/* league cards */
+#nl-pod.nl-pod{grid-template-columns:repeat(3,1fr);gap:8px;align-items:stretch;margin:12px 0 0}
+#nl-pod.nl-pod>div{background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-radius:10px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:3px}
+#nl-pod.nl-pod .p1{border-color:#ffd34d}
+#nl-pod.nl-pod small{font-size:10.5px;color:#cbb5ff;font-weight:800;letter-spacing:1px}
+#nl-pod.nl-pod .av{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#17102a}
+#nl-pod.nl-pod .nm{font-size:12.5px;font-weight:800;max-width:100%;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nl-pod.nl-pod em{font-style:normal;font-weight:900;font-size:16px}
+#zed-hub .rk-row.nl-top:not(:has(+ .rk-open)){display:none}
+#zed-hub #rk-me.lg-me{display:grid!important;grid-template-columns:96px 1fr;gap:14px;align-items:center;background:var(--c-1b1232,#1b1232)!important;border:1px solid var(--c-34264f,#34264f)!important;border-radius:10px!important;margin:12px 0 0!important;padding:12px!important;text-align:left}
+.lg-ring{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.lg-ring>div{width:76px;height:76px;border-radius:50%;background:var(--c-1b1232,#1b1232);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#zed-hub .lg-ring b{font-size:26px;line-height:1}#zed-hub .lg-ring small{font-size:10.5px}
+.lg-txt p{margin:0 0 5px;font-size:13px;line-height:1.35}.lg-txt .up{color:#55dfa0}.lg-txt .dn{color:#ff8a94}
+.lg-chips{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.lg-chips span{font-size:12px;font-weight:800;padding:7px 10px;border-radius:99px;border:1px solid}
+.lg-chips .h{color:#ffcf6b;border-color:#6b5320}.lg-chips .c{color:#59b7ff;border-color:#24507a}
+#zed-hub .rk-row .rk-pos b{color:#cbb5ff}
+#zed-hub .rk-form i{width:14px;height:6px}
+/* mirrored knockout bracket */
+.ko .ko-mirror{gap:0;align-items:stretch;min-width:max-content}
+.ko .ko-mirror .ko-col{flex:0 0 112px;padding:0 9px;position:relative}
+.ko .ko-mirror .ko-final{flex-basis:128px}
+.ko .ko-mirror .ko-match{position:relative;font-size:11.5px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.ko .ko-mirror .ko-l .ko-match::after,.ko .ko-mirror .ko-r .ko-match::before,.ko .ko-mirror .ko-final .ko-match::before,.ko .ko-mirror .ko-final .ko-match::after{content:"";position:absolute;top:50%;width:9px;border-top:2px solid #4a3470}
+.ko .ko-mirror .ko-l .ko-match::after{right:-10px}
+.ko .ko-mirror .ko-r .ko-match::before{left:-10px}
+.ko .ko-mirror .ko-final .ko-match::before{left:-10px}.ko .ko-mirror .ko-final .ko-match::after{right:-10px}
+.ko .ko-mirror .ko-final .ko-match{border-color:#e8c35a}
+.ko .ko-mirror .ko-matches{gap:10px}
+.ko .ko-mirror .ko-live{position:absolute;top:-9px;right:6px;z-index:2;display:flex;align-items:center;gap:4px;background:#ff3b4e;color:#fff;font-size:9.5px;letter-spacing:.6px;padding:2px 6px;border-radius:99px}
+.ko .ko-mirror .ko-live i{width:6px;height:6px;border-radius:50%;background:#fff;animation:koPulse 1s infinite}
+@keyframes koPulse{50%{opacity:.25}}
+.ko .ko-mirror .ko-match.is-live{border-color:#ff3b4e}
+.ko .ko-side{min-height:30px;align-items:center}
+.ko .ko-mirror .ko-match{overflow:visible}.ko .ko-mirror .ko-side:first-of-type{border-radius:6px 6px 0 0}.ko .ko-mirror .ko-side:last-of-type{border-radius:0 0 6px 6px}
+/* ===== V2 drop 3 ===== */
+.cn-mb{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;width:100%;max-width:120px;border-radius:6px;overflow:hidden;flex:none}
+.cn-mb i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:10px;line-height:1;aspect-ratio:1}
+.cn-mb .l{background:#b9a6dd}.cn-mb .d{background:#6b4ba3}
+.cn-mb b{font-weight:400}.cn-mb .wh{color:#fff;text-shadow:0 0 1px #000,0 0 1px #000}.cn-mb .bk{color:#17102a}
+.cn-lscroll{display:flex;gap:10px;overflow-x:auto;padding:4px 0 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.cn-lg{flex:0 0 150px;scroll-snap-align:start;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
+.cn-lgh{display:flex;justify-content:space-between;align-items:center}.cn-lgh small{font-size:10px;color:#cbb5ff;font-weight:800;letter-spacing:.6px}
+.cn-lg .cn-mb{max-width:none}
+.cn-live{display:inline-flex;align-items:center;gap:4px;background:#ff3b4e;color:#fff;font-size:9.5px;font-weight:900;letter-spacing:.6px;padding:2px 7px;border-radius:99px}
+.cn-live i{width:6px;height:6px;border-radius:50%;background:#fff;animation:koPulse 1s infinite}
+.cn-pl{display:flex;justify-content:space-between;gap:6px;font-size:12px}.cn-pl b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cn-pl span{color:#cbb5ff;font-weight:700}
+.cn-ev{height:7px;border-radius:99px;background:#17102a;overflow:hidden;border:1px solid #4a3470}.cn-evw{height:100%;background:#f2f2f7}
+.cn-evt{font-size:10.5px;color:#cbb5ff;font-weight:800}
+.cn-lg .cn-btn{margin-top:3px!important;padding:8px!important}
+.cn-ev-card{flex:0 0 150px;scroll-snap-align:start;cursor:pointer}
+.cn-ev-card .im{height:84px;border-radius:12px;background:#2a1749 center/cover;position:relative;margin-bottom:6px}
+.cn-ev-card .cn-live{position:absolute;top:6px;left:6px}
+.cn-ev-card b{display:block;font-size:12.5px;line-height:1.25}.cn-ev-card small{color:#cbb5ff;font-size:11px}
+.cn-rg{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-radius:12px;padding:10px;margin-bottom:8px;cursor:pointer}
+.cn-res{display:inline-block;font-weight:900;font-size:12px;background:#2a1749;border-radius:6px;padding:2px 8px;margin:4px 0}
+.cn-qa{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.cn-qa button{background:var(--c-1b1232,#1b1232);border:1px solid var(--c-4a3470,#4a3470);color:#fff;border-radius:99px;padding:8px 13px;font-size:12px;font-weight:800;cursor:pointer;width:auto;margin:0}
+.cn-h2h{font-size:12.5px;margin:0 0 8px;color:#ffd34d}
+.cn-rush-h{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:900;margin:8px 0}
+.cn-rb{max-width:420px;margin:0 auto}
+.cn-rb .chess-square{font-size:clamp(22px,8.2vw,40px)}
+.cn-bd{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.cn-bd>div{background:var(--c-161027,#161027);border:1px solid var(--c-34264f,#34264f);border-radius:10px;padding:10px;opacity:.55}
+.cn-bd>div.on{opacity:1;border-color:#e8c35a}.cn-bd i{font-style:normal;font-size:18px;display:block;color:#ffd34d}.cn-bd b{display:block;font-size:13px;margin-top:2px}.cn-bd small{font-size:11px;color:#cbb5ff}
+#cn-notice{margin:0 0 12px}.cn-pin{background:linear-gradient(120deg,rgba(240,68,173,.18),rgba(146,45,226,.18));border:1px solid #f044ad;border-radius:12px;padding:12px;margin-bottom:6px}
+.cn-pin p{margin:6px 0;font-size:13.5px;line-height:1.45}.cn-pin small{color:#cbb5ff}
+#cn-week{margin:0 0 12px}.cn-wk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cn-wk>div{background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-radius:10px;padding:9px 6px;text-align:center}
+.cn-wk small{display:block;font-size:9.5px;color:#cbb5ff;letter-spacing:.7px;font-weight:800;text-transform:uppercase}.cn-wk b{display:block;font-size:12.5px;margin:3px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cn-wk span{font-size:10.5px;color:#55dfa0}
+/* review */
+.cn-accs{display:flex;justify-content:space-around;margin:10px 0}
+.cn-acc{text-align:center}.cn-acc>div{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative}
+.cn-acc>div::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--c-0f0a1d,#0f0a1d)}
+.cn-acc b{position:relative;font-size:24px;font-weight:900}.cn-acc small{display:block;margin-top:5px;font-size:12px;font-weight:800;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cn-evg{width:100%;height:auto;border-radius:8px;margin:6px 0}
+.cn-ct{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}.cn-ct th{color:#cbb5ff;font-size:11px;text-align:right;padding:4px}.cn-ct th:first-child,.cn-ct td:first-child{text-align:left}
+.cn-ct td{padding:7px 4px;border-top:1px solid var(--c-2b1f45,#2b1f45);text-align:right;font-weight:800}
+.cn-ct tr.g td:first-child{color:#55dfa0}.cn-ct tr.i td:first-child{color:#ffd34d}.cn-ct tr.m td:first-child{color:#ffa94d}.cn-ct tr.b td:first-child{color:#ff6b78}
+.cn-ph{display:grid;grid-template-columns:88px 1fr 40px;gap:8px;align-items:center;margin:7px 0;font-size:12.5px}
+.cn-ph>div{height:8px;border-radius:99px;background:#2a1749;overflow:hidden}.cn-ph i{display:block;height:100%}.cn-ph b{text-align:right}
+.cn-ls{margin:4px 0;padding-left:18px;font-size:13px;line-height:1.5}.cn-ls.ok li::marker{color:#55dfa0}.cn-ls.no li::marker{color:#ff8a94}
+.cn-km{display:grid;grid-template-columns:96px 1fr;gap:12px;margin:8px 0}.cn-km p{margin:4px 0;font-size:12.5px;line-height:1.4}
+.cn-tag{font-size:10px;font-weight:900;padding:2px 7px;border-radius:99px;text-transform:uppercase}.cn-tag.blunder{background:#ff4d5e;color:#fff}.cn-tag.mistake{background:#ffa94d;color:#17102a}.cn-tag.inaccuracy{background:#ffd34d;color:#17102a}
+/* voice notes */
+.cc-mic{flex:none;background:transparent!important;border:1px solid #5a3d85!important;width:42px;padding:0!important;display:flex;align-items:center;justify-content:center}
+.cc-rec{display:flex;align-items:center;gap:10px;width:100%;font-size:14px;font-weight:800}.cc-rec i{width:10px;height:10px;border-radius:50%;background:#ff3b4e;animation:koPulse 1s infinite}.cc-rec span{flex:1}
+.cc-voice{display:flex;align-items:center;gap:10px;min-width:180px}.cc-voice button{width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#17102a;font-weight:900;cursor:pointer;padding:0;margin:0}
+.cc-voice .tr{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}.cc-voice .tr i{display:block;height:100%;width:0;background:#fff}
+.cc-voice small{margin:0!important;opacity:.85}
+</style>
+<script>
+// CHESSNET SOUND: board-like sounds made in the browser (no files to download)
+(function () {
+  let ac = null, noise = null, master = null;
+  const on = () => { try { return localStorage.getItem("chessnet_sound") !== "off"; } catch (e) { return true; } };
+  const vib = p => { try { if (localStorage.getItem("chessnet_vibrate") !== "off" && navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+  function ctx() {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.9;
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+      master.connect(comp); comp.connect(ac.destination);
+      noise = ac.createBuffer(1, ac.sampleRate * 0.3, ac.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === "suspended") ac.resume();
+    return ac;
+  }
+  // a wooden "knock": a burst of noise through a band filter plus a short low thump
+  function knock(t, o) {
+    o = Object.assign({ f: 1700, q: 1.4, vol: 0.55, body: 170, dec: 0.07, click: 0.012 }, o || {});
+    const n = ac.createBufferSource(); n.buffer = noise;
+    const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = o.f * (0.95 + Math.random() * 0.1); bp.Q.value = o.q;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(o.vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + o.click + 0.02);
+    n.connect(bp); bp.connect(g); g.connect(master); n.start(t, Math.random() * 0.1); n.stop(t + 0.06);
+    const s = ac.createOscillator(); s.type = "sine";
+    s.frequency.setValueAtTime(o.body * 1.5, t); s.frequency.exponentialRampToValueAtTime(o.body * 0.6, t + o.dec);
+    const sg = ac.createGain(); sg.gain.setValueAtTime(o.vol * 0.9, t); sg.gain.exponentialRampToValueAtTime(0.0001, t + o.dec);
+    s.connect(sg); sg.connect(master); s.start(t); s.stop(t + o.dec + 0.02);
+  }
+  function tone(t, hz, dur, vol, type) {
+    const s = ac.createOscillator(); s.type = type || "sine"; s.frequency.value = hz;
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
+  }
+  const kinds = {
+    move: t => knock(t, {}),
+    premove: t => knock(t, { vol: 0.35, f: 2100 }),
+    capture: t => { knock(t, { vol: 0.8, f: 1300, body: 130, dec: 0.1 }); knock(t + 0.045, { vol: 0.45, f: 2000, body: 200, dec: 0.05 }); },
+    castle: t => { knock(t, {}); knock(t + 0.12, { f: 1500, body: 150 }); },
+    check: t => { knock(t, { vol: 0.7, f: 1500 }); tone(t + 0.05, 988, 0.22, 0.12, "triangle"); },
+    promote: t => { knock(t, {}); [523, 659, 880].forEach((h, i) => tone(t + 0.08 + i * 0.07, h, 0.2, 0.14, "triangle")); },
+    start: t => { knock(t, { vol: 0.5, f: 1400 }); knock(t + 0.14, { vol: 0.5, f: 1400 }); tone(t + 0.28, 392, 0.3, 0.1, "triangle"); },
+    end: t => { tone(t, 392, 0.25, 0.14, "triangle"); tone(t + 0.16, 294, 0.45, 0.14, "triangle"); },
+    win: t => { [392, 494, 587].forEach((h, i) => tone(t + i * 0.12, h, 0.35, 0.15, "triangle")); },
+    tick: t => tone(t, 1400, 0.035, 0.12, "square"),
+    notify: t => { tone(t, 784, 0.12, 0.12, "triangle"); tone(t + 0.12, 1047, 0.18, 0.12, "triangle"); }
+  };
+  const buzz = { move: 8, premove: 6, capture: 16, castle: [10, 40, 10], check: [20, 40, 20], promote: [10, 30, 10, 30, 14], start: [12, 50, 12], end: 70, win: [30, 50, 30, 50, 60], tick: 12, notify: [14, 40, 14] };
+  function play(kind) {
+    if (buzz[kind] != null) vib(buzz[kind]);
+    if (!on()) return;
+    const c = ctx(); if (!c) return;
+    (kinds[kind] || kinds.move)(c.currentTime + 0.005);
+  }
+  ["pointerdown", "touchstart", "keydown"].forEach(e => document.addEventListener(e, () => { if (on()) ctx(); }, { once: true, passive: true }));
+  window.chessnetSound = { play: play, enabled: on };
+})();
+</script>
+<script>
+// CHESSNET APP FEEL + OFFLINE: remembers your screen, caches Lichess reads, tells you when you are offline
+(function () {
+  // reopen the screen you were on (not the top of Home every time)
+  try {
+    const nav0 = (performance.getEntriesByType("navigation")[0] || {}).type;
+    if (nav0 === "reload" && (!location.hash || location.hash === "#")) {
+      const last = localStorage.getItem("chessnet_last_hash");
+      if (last && /^#[a-z-]+$/.test(last) && document.querySelector(last)) location.hash = last;
+    }
+    window.addEventListener("hashchange", () => { if (/^#[a-z-]+$/.test(location.hash)) localStorage.setItem("chessnet_last_hash", location.hash); });
+  } catch (e) {}
+
+  // cache for Lichess GET reads: if the network fails, the last good answer is used
+  const KEY = "chessnet_cache_v1", MAX = 40;
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } };
+  const store = c => {
+    const keys = Object.keys(c).sort((a, b) => c[a].at - c[b].at);
+    while (keys.length > MAX) delete c[keys.shift()];
+    for (let i = 0; i < 6; i++) { try { localStorage.setItem(KEY, JSON.stringify(c)); return; } catch (e) { delete c[keys.shift() || ""]; } }
+  };
+  const real = window.fetch.bind(window);
+  const skip = /\/(stream|tv\/feed|account\/playing|cloud-eval|board|challenge|seek|join|withdraw|berserk)|\/api\/(stream|games\/user\/[^?]+\?.*ongoing)/;
+  window.fetch = async function (input, init) {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    const method = ((init && init.method) || (input && input.method) || "GET").toUpperCase();
+    const cacheable = method === "GET" && /^https:\/\/lichess\.org\/(api|game\/export)\//.test(url) && !skip.test(url);
+    if (!cacheable) return real(input, init);
+    const sig = url + "|" + ((init && init.headers && init.headers.Accept) || "");
+    try {
+      const res = await real(input, init);
+      if (res.ok) {
+        res.clone().text().then(t => { if (t.length < 180000) { const c = load(); c[sig] = { at: Date.now(), t: t, ct: res.headers.get("content-type") || "application/json" }; store(c); } }).catch(() => {});
+      } else if (res.status >= 500 || res.status === 429) {
+        const hit = load()[sig];
+        if (hit) return new Response(hit.t, { status: 200, headers: { "content-type": hit.ct, "x-chessnet-cached": "1" } });
+      }
+      return res;
+    } catch (e) {
+      const hit = load()[sig];
+      if (hit) return new Response(hit.t, { status: 200, headers: { "content-type": hit.ct, "x-chessnet-cached": "1" } });
+      throw e;
+    }
+  };
+
+})();
+</script>
+
+<!-- ===== CHESSNET V2: Lichess schedule, podium, teams ===== -->
+<style id="v2-css-b4">
+.cn-lab{font:800 11px Arial,sans-serif;letter-spacing:2.4px;color:#c9b3f0;text-transform:uppercase;margin:16px 0 8px}
+.cn-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.cn-chips button{background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);color:#cbb5ff;border-radius:99px;padding:7px 12px;font-size:12px;font-weight:800;width:auto;margin:0;cursor:pointer}
+.cn-chips button.on{background:#fff;color:#120b24;border-color:#fff}
+.cn-t{display:grid;grid-template-columns:54px 1fr;gap:12px;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-radius:12px;padding:12px;margin-bottom:8px}
+.cn-t .when{border-radius:10px;background:var(--c-2a1749,#2a1749);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:900;line-height:1.1;padding:4px 2px}
+.cn-t .when b{font-size:16px}.cn-t .when small{font-size:9.5px;color:#cbb5ff;font-weight:800;letter-spacing:.8px}
+.cn-t .when.live{background:#3a1220;color:#ff8a94}
+.cn-t h4{margin:0 0 3px;font-size:14.5px;font-weight:800;line-height:1.25}
+.cn-t p{margin:0;font-size:12px;color:#cbb5ff;line-height:1.4}
+.cn-t .tg{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.5px;padding:2px 7px;border-radius:99px;margin:5px 5px 0 0;border:1px solid #4a3470;color:#cbb5ff}
+.cn-t .tg.ok{border-color:#2f7d58;color:#55dfa0}.cn-t .tg.no{border-color:#7a3a45;color:#ff8a94}.cn-t .tg.pl{border-color:#f044ad;color:#f58ccb}
+.cn-t .ac{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.cn-t .ac button,.cn-t .ac a,.cn-btn{background:var(--c-f044ad,#f044ad)!important;color:#fff!important;border:1px solid var(--c-f044ad,#f044ad)!important;border-radius:8px;padding:9px 13px!important;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer;width:auto;margin:0}
+.cn-t .ac .o,.cn-btn.o{background:transparent!important;border-color:#5a3d85!important}
+.cn-podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;align-items:end;margin:8px 0 10px}
+.cn-podium>div{text-align:center}
+.cn-podium .bar{border-radius:10px 10px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px;color:#17102a}
+.cn-podium .p1 .bar{height:120px;background:linear-gradient(#ffd34d,#e0a526)}.cn-podium .p2 .bar{height:92px;background:linear-gradient(#e7e7f1,#b9b9cc)}.cn-podium .p3 .bar{height:76px;background:linear-gradient(#e6a56a,#bd7a3e)}
+.cn-podium .bar b{font-size:30px;line-height:1;font-weight:900}.cn-podium .bar span{font-size:12px;font-weight:800;margin-top:3px}
+.cn-podium .nm{font-weight:800;font-size:13px;padding:0 2px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cn-podium .cr{font-size:20px;line-height:1}
+.cn-story{display:grid;gap:6px;margin:0 0 10px}
+.cn-story div{background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-left:3px solid #f044ad;border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.45}
+.cn-story div:nth-child(1){border-left-color:#ffd34d}.cn-story div:nth-child(2){border-left-color:#d7d7e2}.cn-story div:nth-child(3){border-left-color:#d9955a}
+.cn-facts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.cn-facts span{font-size:11.5px;font-weight:800;background:var(--c-2a1749,#2a1749);border-radius:99px;padding:5px 10px}
+.cn-team{display:flex;align-items:center;gap:12px;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer}
+.cn-team .av{flex:none;width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;color:#fff}
+.cn-team b{display:block;font-size:15px;font-weight:800}.cn-team small{display:block;color:#cbb5ff;font-size:12px;margin-top:2px}
+.cn-team .rl{margin-left:auto;font-size:10.5px;font-weight:900;letter-spacing:.6px;padding:4px 9px;border-radius:99px;border:1px solid #4a3470;color:#cbb5ff;flex:none}
+.cn-team .rl.ad{border-color:#e8c35a;color:#ffd34d}
+#chessnet-groups:not(.cn-zed-on) #zed-hub{display:none!important}
+#chessnet-groups.cn-zed-on #cn-teams{display:none}
+.cn-over{position:fixed;inset:0;z-index:2700;background:var(--c-0f0a1d,#0f0a1d);display:none;overflow-y:auto;color:#f4f0fb}
+.cn-over.open{display:block}
+.cn-in{max-width:620px;margin:0 auto;padding:0 var(--nl-pad,16px) 90px}
+.cn-top{position:sticky;top:0;z-index:3;background:var(--c-0f0a1d,#0f0a1d);display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--c-34264f,#34264f)}
+.cn-top h3{margin:0;flex:1;font-size:17px;font-weight:900}
+.cn-sub{font-size:12px;color:#cbb5ff;margin:10px 0}
+.cn-row{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--c-2b1f45,#2b1f45)}
+.cn-row .n{font-weight:900;color:#cbb5ff;text-align:center}.cn-row b{font-weight:800}.cn-row .r{font-weight:900;text-align:right}
+.cn-row.mine{background:var(--c-2a1749,#2a1749);border-radius:8px;margin:0 -6px;padding:11px 6px;border:0}
+.cn-row small{display:block;color:#a994cc;font-size:11px;font-weight:600}
+.cn-msg{font-size:12.5px;color:#cbb5ff;padding:10px 0}
+.cn-form input,.cn-form select{width:100%;box-sizing:border-box;padding:11px;margin:4px 0 8px;border-radius:8px;border:1px solid var(--c-4a3470,#4a3470);background:var(--c-161027,#161027);color:#fff;font-size:14px}
+.cn-form label{font-size:12px;color:#cbb5ff}
+.cn-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#55dfa0;margin-left:6px}
+</style>
+<script>
+// CHESSNET LICHESS TOURNAMENTS + PODIUM + GROUPS FOR EVERY PLAYER
+(function () {
+  const API = "https://lichess.org";
+  const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const token = () => read("chessnet_lichess_token");
+  const H = a => { const h = { Accept: a || "application/json" }; if (token()) h.Authorization = "Bearer " + token(); return h; };
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const toast = t => window.chessnetToast ? window.chessnetToast(t) : alert(t);
+  async function jget(path, accept) {
+    const res = await fetch(API + path, { headers: H(accept) });
+    if (!res.ok) { const e = new Error(res.status === 429 ? "Lichess is busy. Try again in a minute." : "Lichess error " + res.status); e.status = res.status; throw e; }
+    return accept === "application/x-ndjson" ? (await res.text()).split("\n").filter(l => l.trim()).map(l => JSON.parse(l)) : res.json();
+  }
+  // first N lines of an NDJSON stream, then stop (big teams)
+  async function nd(path, max) {
+    const ctrl = new AbortController(), out = [];
+    try {
+      const res = await fetch(API + path, { headers: H("application/x-ndjson"), signal: ctrl.signal });
+      if (!res.ok) throw new Error("Lichess error " + res.status);
+      const rd = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i; while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l) { try { out.push(JSON.parse(l)); } catch (e) {} } }
+        if (out.length >= max) { ctrl.abort(); break; }
+      }
+    } catch (e) { if (e.name !== "AbortError") throw e; }
+    return out;
+  }
+  const initials = n => String(n || "?").replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
+  const tint = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) % 360; return "linear-gradient(135deg,hsl(" + h + ",70%,52%),hsl(" + ((h + 50) % 360) + ",65%,40%))"; };
+  const fmtIn = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + "h " + m + "m" : m ? m + "m " + String(s % 60).padStart(2, "0") + "s" : s + "s"; };
+  const clockText = c => c ? (c.limit >= 60 ? Math.round(c.limit / 60) : c.limit / 60) + "+" + c.increment : "";
+  const speedOf = c => { const x = (c.limit || 0) + 40 * (c.increment || 0); return x < 30 ? "UltraBullet" : x < 180 ? "Bullet" : x < 480 ? "Blitz" : x < 1500 ? "Rapid" : "Classical"; };
+  const playable = t => (!t.variant || (t.variant.key || t.variant) === "standard") && t.clock && (t.clock.limit + 40 * t.clock.increment) >= 480;
+  let me = null;
+  async function whoami() {
+    if (me) return me;
+    try { if (token()) me = await jget("/api/account"); } catch (e) {}
+    if (!me) { const n = read("chessnet_lichess_name"); if (n) me = { id: n.toLowerCase(), username: n, perfs: {} }; }
+    return me;
+  }
+
+  // ---------- 1. TOURNAMENT CARD (shared by the Lichess list and group pages) ----------
+  function tCard(t, o) {
+    o = o || {};
+    const startsAt = new Date(t.startsAt).getTime(), finishesAt = t.finishesAt ? new Date(t.finishesAt).getTime() : startsAt + (t.minutes || 60) * 60000;
+    const kind = o.kind || (t.system === "arena" || t.minutes ? "arena" : "swiss");
+    const live = Date.now() >= startsAt;
+    const ps = t.perf && t.perf.name ? t.perf.name : speedOf(t.clock || {});
+    const pl = playable(t);
+    const myr = me && me.perfs && t.perf && me.perfs[t.perf.key] ? me.perfs[t.perf.key].rating : null;
+    let elig = "ok", why = "You can join";
+    if (t.minRating && myr != null && myr < t.minRating.rating) { elig = "no"; why = "Needs " + t.minRating.rating + "+ rating"; }
+    if (t.maxRating && myr != null && myr > t.maxRating.rating) { elig = "no"; why = "For ratings up to " + t.maxRating.rating; }
+    const card = document.createElement("div");
+    card.className = "cn-t";
+    const d = new Date(startsAt);
+    card.innerHTML = '<div class="when' + (live ? " live" : "") + '">' + (live ? "<b>LIVE</b><small>NOW</small>" : "<b>" + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + "</b><small>" + (new Date().toDateString() === d.toDateString() ? "TODAY" : d.toLocaleDateString([], { weekday: "short" }).toUpperCase()) + "</small>") + "</div>" +
+      "<div><h4>" + safe(t.fullName || t.name) + "</h4><p>" + safe(clockText(t.clock)) + " " + safe(ps) + " · " + (t.rated === false ? "Casual" : "Rated") + " · " + (t.nbPlayers != null ? t.nbPlayers + " players" : "") + (kind === "swiss" ? " · Swiss" : "") + '</p><p data-cd class="cdtxt"></p>' +
+      '<span class="tg ' + elig + '">' + safe(why) + '</span><span class="tg ' + (pl ? "pl" : "no") + '">' + (pl ? "Play on Chessnet" : "Play on Lichess") + '</span><span class="tg">' + (o.group ? "Group tournament" : "Free tournament") + '</span><div class="ac"></div></div>';
+    const cd = $("[data-cd]", card);
+    const tick = () => { if (!card.isConnected) return; const now = Date.now(); const txt = now < startsAt ? "Starts in " + fmtIn(startsAt - now) : now < finishesAt ? "Playing now · " + fmtIn(finishesAt - now) + " left" : "Finished"; if (cd.textContent !== txt) cd.textContent = txt; };
+    tick(); const iv = setInterval(() => { if (!card.isConnected) { clearInterval(iv); return; } tick(); }, 500);
+    const ac = $(".ac", card);
+    const link = (txt, href, o2) => { const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.rel = "noopener"; a.textContent = txt; if (o2) a.className = "o"; ac.appendChild(a); };
+    if (pl && elig === "ok" && Date.now() < finishesAt) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = "Join & play here";
+      b.onclick = async () => {
+        b.disabled = true; b.textContent = "Joining...";
+        try {
+          if (!token()) throw new Error("Connect Lichess in Chess Accounts first.");
+          const res = await fetch(API + "/api/" + kind + "/" + encodeURIComponent(t.id) + "/join", { method: "POST", headers: H() });
+          if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Reconnect Lichess in Chess Accounts, then try again." : "Lichess says: " + (await res.text()).slice(0, 140));
+          toast("Joined. Your games open here by themselves.");
+          window.chessnetTournamentLobby({ id: t.id, kind: kind, name: t.fullName || t.name, startsAt: startsAt });
+        } catch (e) { toast(e.message); }
+        b.disabled = false; b.textContent = "Join & play here";
+      };
+      ac.appendChild(b);
+    }
+    if (Date.now() < startsAt && window.chessnetRemind) {
+      const rb = document.createElement("button"); rb.type = "button"; rb.className = "o";
+      const paint = () => { rb.textContent = window.chessnetHasReminder(t.id) ? "Reminder on" : "Remind me"; };
+      rb.onclick = () => { window.chessnetRemind(t.id, t.fullName || t.name, startsAt); paint(); }; paint(); ac.appendChild(rb);
+    }
+    link(pl ? "Open on Lichess" : "Join on Lichess", API + "/" + (kind === "swiss" ? "swiss" : "tournament") + "/" + encodeURIComponent(t.id), pl);
+    return card;
+  }
+  window.chessnetTCard = tCard;
+
+  // ---------- 2. "ON LICHESS" LIST at the top of Tournaments ----------
+  const tp = document.getElementById("tournaments");
+  if (tp) {
+    const box = document.createElement("div");
+    box.id = "cn-lt";
+    box.innerHTML = '<div class="cn-lab">On Lichess now</div><div class="cn-chips" data-f></div><div data-l class="cn-msg">Loading tournaments...</div>';
+    const h2 = $(":scope > h2.section-title", tp);
+    (h2 || tp.firstChild).insertAdjacentElement(h2 ? "afterend" : "beforebegin", box);
+    let filter = read("chessnet_lt_filter") || "all", data = null, at = 0, busy = false;
+    const FILTERS = [["all", "All"], ["here", "Play here"], ["Blitz", "Blitz"], ["Bullet", "Bullet"], ["soon", "Starting soon"]];
+    const paintChips = () => { const c = $("[data-f]", box); c.innerHTML = FILTERS.map(f => '<button type="button" data-k="' + f[0] + '" class="' + (filter === f[0] ? "on" : "") + '">' + f[1] + "</button>").join(""); $$("button", c).forEach(b => b.onclick = () => { filter = b.dataset.k; keep("chessnet_lt_filter", filter); paintChips(); paint(); }); };
+    function paint() {
+      const l = $("[data-l]", box);
+      if (!data) return;
+      let list = [].concat(data.started || [], data.created || []);
+      list.sort((a, b) => (new Date(a.startsAt) - new Date(b.startsAt)));
+      const now = Date.now();
+      list = list.filter(t => {
+        if (filter === "here") return playable(t);
+        if (filter === "Blitz" || filter === "Bullet") return speedOf(t.clock || {}) === filter || (filter === "Bullet" && speedOf(t.clock || {}) === "UltraBullet");
+        if (filter === "soon") return new Date(t.startsAt) > now && new Date(t.startsAt) - now < 3600e3;
+        return true;
+      }).slice(0, 30);
+      l.className = ""; l.innerHTML = "";
+      if (!list.length) { l.className = "cn-msg"; l.textContent = "No tournaments match this filter right now."; return; }
+      list.forEach(t => l.appendChild(tCard(t)));
+    }
+    async function load(force) {
+      if (busy || (!force && Date.now() - at < 25000)) return;
+      busy = true;
+      try { await whoami(); data = await jget("/api/tournament"); at = Date.now(); paint(); }
+      catch (e) { const l = $("[data-l]", box); if (!data) { l.className = "cn-msg"; l.textContent = navigator.onLine === false ? "You are offline." : e.message; } }
+      busy = false;
+    }
+    paintChips();
+    const go = () => { if (tp.classList.contains("page-active")) load(); };
+    new MutationObserver(go).observe(tp, { attributes: true, attributeFilter: ["class"] });
+    setInterval(() => { if (!document.hidden && tp.classList.contains("page-active") && !window.chessnetBoardBusy?.()) load(true); }, 30000);
+    go();
+  }
+
+  // ---------- 3. PODIUM FOR RESULTS ----------
+  window.chessnetPodium = function (rows, t, finished) {
+    if (!rows || rows.length < 2) return "";
+    const g = r => Number(r.score ?? r.points ?? 0), nm = r => r.username || r.name || "Player";
+    const [a, b, c] = rows, st = t && t.stats;
+    const story = [];
+    const m1 = g(a) - g(b);
+    story.push("<b>" + safe(nm(a)) + "</b> " + (finished ? "won" : "leads") + " with " + g(a) + " points" + (m1 > 0 ? ", " + m1 + " clear of " + safe(nm(b)) + "." : ", level with " + safe(nm(b)) + " and ahead on tie-break."));
+    if (b) { const m2 = c ? g(b) - g(c) : null; story.push("<b>" + safe(nm(b)) + "</b> " + (g(a) - g(b) <= 2 ? "was right on the winner's heels, only " + (g(a) - g(b)) + " behind" : "took 2nd place") + (m2 != null ? (m2 > 0 ? " and kept " + safe(nm(c)) + " " + m2 + " points back." : " and edged " + safe(nm(c)) + " on tie-break.") : ".")); }
+    if (c) story.push("<b>" + safe(nm(c)) + "</b> " + (finished ? "completed the podium" : "is third") + (c.performance ? " with a performance of " + c.performance : "") + ".");
+    const best = rows.filter(r => r.performance && r.rating).sort((x, y) => (y.performance - y.rating) - (x.performance - x.rating))[0];
+    if (best && best.performance - best.rating >= 60) story.push("Best overperformer: <b>" + safe(nm(best)) + "</b>, " + (best.performance - best.rating) + " points above their rating (performance " + best.performance + ").");
+    const bar = (r, n) => '<div class="p' + n + '"><div class="cr">' + (n === 1 ? "\u{1F451}" : "") + '</div><div class="nm">' + safe(nm(r)) + '</div><div class="bar"><b>' + n + "</b><span>" + g(r) + " pts</span></div></div>";
+    const facts = st ? '<div class="cn-facts"><span>' + (st.games ?? 0) + " games</span><span>" + (st.moves ?? 0) + " moves</span>" + (st.averageRating ? "<span>Avg rating " + st.averageRating + "</span>" : "") + (st.berserks ? "<span>" + st.berserks + " berserks</span>" : "") + "</div>" : "";
+    return '<div class="cn-lab">' + (finished ? "Final podium" : "Current top 3") + "</div>" +
+      '<div class="cn-podium">' + (b ? bar(b, 2) : "<div></div>") + bar(a, 1) + (c ? bar(c, 3) : "<div></div>") + "</div>" + facts + '<div class="cn-story">' + story.map(x => "<div>" + x + "</div>").join("") + "</div>";
+  };
+
+  // ---------- 4. GROUPS FOR EVERY PLAYER ----------
+  const gp = document.getElementById("chessnet-groups");
+  if (!gp) return;
+  const ZED = "zedchess-of-the-elites";
+  const wrap = document.createElement("div");
+  wrap.id = "cn-teams";
+  wrap.innerHTML = '<div class="cn-lab">Your groups</div><div data-t class="cn-msg">Loading your groups...</div>';
+  const first = $(":scope > h2.section-title ~ .muted", gp) || $(":scope > h2.section-title", gp);
+  first.insertAdjacentElement("afterend", wrap);
+  const CK = "chessnet_teams_v1";
+  const roleOf = (t, my) => { const ids = (t.leaders || [t.leader]).filter(Boolean).map(l => (l.id || l.name || "").toLowerCase()); return my && ids.includes(my.id) ? "ad" : "m"; };
+  function paintTeams(list, my, note) {
+    const box = $("[data-t]", wrap);
+    box.className = ""; box.innerHTML = "";
+    if (!list.length) { box.className = "cn-msg"; box.textContent = note || "You have not joined any Lichess teams yet. Join one on Lichess and it will show here."; return; }
+    list.sort((a, b) => (roleOf(b, my) === "ad") - (roleOf(a, my) === "ad") || (b.nbMembers || 0) - (a.nbMembers || 0));
+    list.forEach(t => {
+      const ad = roleOf(t, my) === "ad", leaders = (t.leaders || [t.leader]).filter(Boolean).map(l => l.name || l.id);
+      const el = document.createElement("div"); el.className = "cn-team"; el.setAttribute("role", "button"); el.tabIndex = 0;
+      el.innerHTML = '<div class="av" style="background:' + tint(t.name) + '">' + safe(initials(t.name)) + "</div><div><b>" + safe(t.name) + "</b><small>" + (t.nbMembers || "?") + " members · Admin: " + safe(leaders.slice(0, 2).join(", ") || "unknown") + '</small></div><span class="rl' + (ad ? " ad" : "") + '">' + (ad ? "ADMIN" : "MEMBER") + "</span>";
+      el.onclick = () => openTeam(t, my, ad);
+      box.appendChild(el);
+    });
+    if (note) { const n = document.createElement("div"); n.className = "cn-msg"; n.textContent = note; box.appendChild(n); }
+  }
+  async function loadTeams() {
+    let cached = null; try { cached = JSON.parse(read(CK) || "null"); } catch (e) {}
+    const my0 = await whoami();
+    if (cached && my0 && cached.user === my0.id) paintTeams(cached.list, my0);
+    if (!my0) { paintTeams([], null, "Connect your Lichess account in Chess Accounts to see your groups."); return; }
+    try {
+      const list = await jget("/api/team/of/" + encodeURIComponent(my0.id));
+      keep(CK, JSON.stringify({ user: my0.id, list: list.map(t => ({ id: t.id, name: t.name, nbMembers: t.nbMembers, leader: t.leader, leaders: t.leaders })) }));
+      paintTeams(list, my0);
+    } catch (e) { if (!cached) paintTeams([], my0, navigator.onLine === false ? "You are offline." : e.message); }
+  }
+  let teamsAt = 0;
+  const gate = () => { if (gp.classList.contains("page-active") && Date.now() - teamsAt > 20000) { teamsAt = Date.now(); loadTeams(); } };
+  new MutationObserver(gate).observe(gp, { attributes: true, attributeFilter: ["class"] }); gate();
+
+  // the ZED hub opens only when you tap the ZED card
+  const back = document.createElement("button"); back.type = "button"; back.className = "cn-btn o"; back.textContent = "‹ All groups"; back.style.cssText = "display:none;margin:10px 0";
+  back.onclick = () => { gp.classList.remove("cn-zed-on"); back.style.display = "none"; };
+  const hub = $("#zed-hub", gp); if (hub) hub.insertAdjacentElement("beforebegin", back);
+  function openZed() {
+    gp.classList.add("cn-zed-on"); back.style.display = "block";
+    const o = $("#zed-hub .hub-open"), bx = $("#zed-hub .hub-box");
+    if (o && bx && bx.style.display === "none") o.click();
+    window.scrollTo({ top: 0 });
+  }
+
+  // ---------- 5. TEAM PAGE (every team except the built-in ZED hub) ----------
+  const over = document.createElement("div"); over.className = "cn-over";
+  over.innerHTML = '<div class="cn-in"><div class="cn-top"><button type="button" class="cn-btn o" data-x>‹ Back</button><h3></h3></div><div data-b></div></div>';
+  document.body.appendChild(over);
+  $("[data-x]", over).onclick = () => { over.classList.remove("open"); document.body.classList.remove("online-lock"); };
+  window.addEventListener("hashchange", () => over.classList.remove("open"));
+  async function openTeam(t, my, isAdmin) {
+    if (t.id === ZED) { openZed(); return; }
+    over.classList.add("open"); over.scrollTop = 0;
+    $("h3", over).textContent = t.name;
+    const b = $("[data-b]", over);
+    b.innerHTML = '<div class="cn-sub">' + (t.nbMembers || "?") + " members · " + (isAdmin ? "You are an admin" : "Admins: " + safe((t.leaders || [t.leader]).filter(Boolean).map(l => l.name || l.id).join(", ") || "unknown")) + '</div><div class="cn-chips" data-tabs></div><div data-c class="cn-msg">Loading...</div>';
+    let members = null, tab = "league", perf = "rapid", shown = 15, tours = null, info = t;
+    const tabs = [["league", "League"], ["tours", "Tournaments"], ["members", "Members"]];
+    const paintTabs = () => { const c = $("[data-tabs]", b); c.innerHTML = tabs.map(x => '<button type="button" data-k="' + x[0] + '" class="' + (tab === x[0] ? "on" : "") + '">' + x[1] + "</button>").join(""); $$("button", c).forEach(bt => bt.onclick = () => { tab = bt.dataset.k; paintTabs(); draw(); }); };
+    // admins: the team page tells us who they are; fill in anything missing
+    jget("/api/team/" + encodeURIComponent(t.id)).then(full => { info = full; const sub = $(".cn-sub", b); if (sub) sub.innerHTML = (full.nbMembers || "?") + " members · " + (my && (full.leaders || []).some(l => (l.id || "").toLowerCase() === my.id) ? "You are an admin" : "Admins: " + safe((full.leaders || []).map(l => l.name).join(", ") || "unknown")); isAdmin = !!(my && (full.leaders || []).some(l => (l.id || "").toLowerCase() === my.id)); }).catch(() => {});
+    async function needMembers() { if (!members) members = await nd("/api/team/" + encodeURIComponent(t.id) + "/users?full=true", 300); return members; }
+    async function draw() {
+      const c = $("[data-c]", b); c.className = "cn-msg"; c.innerHTML = "Loading...";
+      try {
+        if (tab === "league") {
+          const ms = await needMembers();
+          const ranked = ms.filter(m => m.perfs && m.perfs[perf] && m.perfs[perf].games > 0).sort((x, y) => y.perfs[perf].rating - x.perfs[perf].rating);
+          c.className = "";
+          const top = ranked.slice(0, 3), myAt = my ? ranked.findIndex(m => m.id === my.id) : -1;
+          const AV = ["#ffd34d", "#d7d7e2", "#d9955a"], LB = ["1ST", "2ND", "3RD"];
+          const card = (m, i) => '<div class="p' + (i + 1) + '" data-u="' + safe(m.username) + '"><small>' + LB[i] + '</small><div class="av" style="background:' + AV[i] + '">' + safe(initials(m.username)) + '</div><b class="nm">' + safe(m.username) + "</b><em>" + m.perfs[perf].rating + "</em></div>";
+          let html = '<div class="cn-chips">' + ["rapid", "blitz", "bullet"].map(p => '<button type="button" data-p="' + p + '" class="' + (perf === p ? "on" : "") + '">' + p[0].toUpperCase() + p.slice(1) + "</button>").join("") + "</div>";
+          if (!ranked.length) { c.innerHTML = html + '<div class="cn-msg">No ' + perf + " games among the first members loaded.</div>"; }
+          else {
+            html += '<div class="cn-lab" style="margin-top:4px">' + safe(t.name) + " league</div><div id=\"nl-pod\" class=\"nl-pod\" style=\"margin-top:6px\">" + (top[1] ? card(top[1], 1) : "<div></div>") + card(top[0], 0) + (top[2] ? card(top[2], 2) : "<div></div>") + "</div>";
+            if (myAt >= 0) { const gap = myAt ? ranked[myAt - 1].perfs[perf].rating - ranked[myAt].perfs[perf].rating + 1 : 0; html += '<div class="lg-me" style="display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-radius:10px;margin:12px 0;padding:12px"><div class="lg-ring" style="background:conic-gradient(#f044ad 0 ' + Math.max(6, Math.round((1 - myAt / ranked.length) * 100)) + '%,#2a1749 0)"><div><b>#' + (myAt + 1) + "</b><small>of " + ranked.length + '</small></div></div><div class="lg-txt">' + (myAt ? "<p><b>" + gap + " points</b> to pass <b>" + safe(ranked[myAt - 1].username) + "</b> (#" + myAt + ").</p>" : "<p><b>You lead the league.</b></p>") + "</div></div>"; }
+            html += ranked.slice(3, shown).map((m, i) => '<div class="cn-row' + (my && m.id === my.id ? " mine" : "") + '"><span class="n">' + (i + 4) + "</span><div><b>" + safe(m.username) + "</b><small>" + (m.perfs[perf].games) + " games</small></div><span class=\"r\">" + m.perfs[perf].rating + "</span></div>").join("");
+            if (ranked.length > shown) html += '<button type="button" class="cn-btn o" data-more style="margin:12px 0">Show more</button>';
+            c.innerHTML = html;
+            const mb = $("[data-more]", c); if (mb) mb.onclick = () => { shown += 20; draw(); };
+          }
+          $$("[data-p]", c).forEach(bt => bt.onclick = () => { perf = bt.dataset.p; shown = 15; draw(); });
+          $$("[data-u]", c).forEach(el => el.onclick = () => window.open(API + "/@/" + el.dataset.u, "_blank"));
+        } else if (tab === "tours") {
+          if (!tours) { const r = await Promise.all(["arena", "swiss"].map(k => nd("/api/team/" + encodeURIComponent(t.id) + "/" + k + "?max=12", 12).then(l => l.map(x => ({ k: k, t: x }))).catch(() => []))); tours = [].concat(...r); }
+          await whoami();
+          c.className = ""; c.innerHTML = (isAdmin ? '<button type="button" class="cn-btn" data-new style="margin:4px 0 10px">+ Create tournament</button><div data-form></div>' : '<div class="cn-sub">Only admins can create tournaments here. You can join the ones below.</div>') + '<div data-tl></div>';
+          const tl = $("[data-tl]", c);
+          const live = tours.filter(x => !x.t.isFinished && x.t.status !== 30).sort((x, y) => new Date(x.t.startsAt) - new Date(y.t.startsAt));
+          if (!live.length) tl.innerHTML = '<div class="cn-msg">No upcoming group tournaments. Free tournaments from all of Lichess are on the Tournaments tab.</div>';
+          live.forEach(x => tl.appendChild(tCard(x.t, { kind: x.k, group: true })));
+          const done = tours.filter(x => x.t.isFinished || x.t.status === 30).slice(0, 4);
+          if (done.length) { const d = document.createElement("div"); d.innerHTML = '<div class="cn-lab">Finished</div>'; done.forEach(x => { const r = document.createElement("div"); r.className = "cn-row"; r.style.gridTemplateColumns = "1fr auto"; r.innerHTML = "<div><b>" + safe(x.t.fullName || x.t.name) + "</b><small>" + new Date(x.t.startsAt).toLocaleDateString() + " · " + (x.t.nbPlayers || 0) + " players</small></div><a class=\"cn-btn o\" target=\"_blank\" rel=\"noopener\" href=\"" + API + "/" + (x.k === "swiss" ? "swiss" : "tournament") + "/" + safe(x.t.id) + "\">Results</a>"; d.appendChild(r); }); tl.appendChild(d); }
+          const nb = $("[data-new]", c); if (nb) nb.onclick = () => createForm($("[data-form]", c));
+        } else {
+          const ms = await needMembers();
+          let st = {}; try { (await jget("/api/users/status?ids=" + ms.slice(0, 100).map(m => m.id).join(","))).forEach(s => st[s.id] = s); } catch (e) {}
+          const leaders = ((info.leaders || [info.leader]).filter(Boolean)).map(l => (l.id || l.name || "").toLowerCase());
+          c.className = ""; c.innerHTML = '<div class="cn-sub">' + ms.length + (ms.length >= 300 ? "+" : "") + " members shown</div>" + ms.sort((x, y) => (leaders.includes(y.id) - leaders.includes(x.id)) || (!!st[y.id]?.online - !!st[x.id]?.online)).map(m => '<div class="cn-row" style="grid-template-columns:1fr auto"><div><b>' + safe(m.username) + "</b>" + (st[m.id]?.online ? '<i class="cn-dot"></i>' : "") + (leaders.includes(m.id) ? ' <span class="tg" style="font-size:10px;font-weight:800;color:#ffd34d">ADMIN</span>' : "") + "<small>" + ["rapid", "blitz", "bullet"].map(p => m.perfs?.[p]?.rating ? p[0].toUpperCase() + " " + m.perfs[p].rating : "").filter(Boolean).join(" · ") + '</small></div>' + (isAdmin && m.id !== (my && my.id) && !leaders.includes(m.id) ? '<button type="button" class="cn-btn o" data-kick="' + safe(m.id) + '">Remove</button>' : "") + "</div>").join("");
+          $$("[data-kick]", c).forEach(bt => bt.onclick = async () => {
+            if (!confirm("Remove " + bt.dataset.kick + " from " + t.name + "?")) return;
+            try { const res = await fetch(API + "/api/team/" + encodeURIComponent(t.id) + "/kick/" + encodeURIComponent(bt.dataset.kick), { method: "POST", headers: H() }); if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Reconnect Lichess in Chess Accounts so Chessnet can manage your team." : "Lichess says no (" + res.status + ")"); members = members.filter(m => m.id !== bt.dataset.kick); toast("Removed."); draw(); } catch (e) { toast(e.message); }
+          });
+        }
+      } catch (e) { c.className = "cn-msg"; c.textContent = navigator.onLine === false ? "You are offline." : e.message; }
+    }
+    function createForm(box) {
+      box.className = "cn-form";
+      box.innerHTML = '<label>Name</label><input data-n maxlength="30" placeholder="Friday Rapid Arena"><label>Time control</label><select data-tc><option value="10,0">Rapid 10+0</option><option value="15,10">Rapid 15+10</option><option value="5,0">Blitz 5+0 (play on Lichess)</option><option value="3,2">Blitz 3+2 (play on Lichess)</option></select><label>Starts</label><select data-w><option value="1">Right now (1 minute)</option><option value="10">In 10 minutes</option><option value="30">In 30 minutes</option><option value="60">In 1 hour</option></select><label>Length</label><select data-m><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option></select><label>Who can join</label><select data-who><option value="team">Group members only</option><option value="free">Anyone on Lichess (free)</option></select><button type="button" class="cn-btn" data-go>Create on Lichess</button><p class="cn-msg" data-r></p>';
+      $("[data-go]", box).onclick = async () => {
+        const r = $("[data-r]", box), [lim, inc] = $("[data-tc]", box).value.split(",").map(Number);
+        const body = new URLSearchParams({ name: $("[data-n]", box).value.trim() || t.name + " Arena", clockTime: String(lim), clockIncrement: String(inc), minutes: $("[data-m]", box).value, waitMinutes: $("[data-w]", box).value, variant: "standard", rated: "true" });
+        if ($("[data-who]", box).value === "team") body.set("conditions.teamMember.teamId", t.id);
+        r.textContent = "Creating...";
+        try {
+          const res = await fetch(API + "/api/tournament", { method: "POST", headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded" }, H()), body: body });
+          const j = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Reconnect Lichess in Chess Accounts, then try again." : (j.error || JSON.stringify(j.error || j)).toString().slice(0, 160));
+          r.textContent = "Created!"; tours = null; draw();
+        } catch (e) { r.textContent = e.message; }
+      };
+    }
+    paintTabs(); draw();
+  }
+})();
+</script>
+
+<script>
+// CHESSNET V2 DROP 3: live games, review, puzzle rush, friends, badges, alerts, notices
+(function () {
+// ===== shared helpers =====
+const API = "https://lichess.org";
+const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const token = () => read("chessnet_lichess_token");
+const HD = a => { const h = { Accept: a || "application/json" }; if (token()) h.Authorization = "Bearer " + token(); return h; };
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const toast = t => window.chessnetToast ? window.chessnetToast(t) : alert(t);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function jget(path, accept) {
+  const res = await fetch(API + path, { headers: HD(accept) });
+  if (!res.ok) { const e = new Error(res.status === 429 ? "Lichess is busy. Try again in a minute." : "Lichess error " + res.status); e.status = res.status; throw e; }
+  return accept === "application/x-ndjson" ? (await res.text()).split("\n").filter(l => l.trim()).map(l => JSON.parse(l)) : res.json();
+}
+const GLY = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
+const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+function materialCp(fen) { let s = 0; for (const ch of fen.split(" ")[0]) { const l = ch.toLowerCase(); if (VAL[l] != null && /[a-z]/i.test(ch)) s += (ch === l ? -1 : 1) * VAL[l]; } return s * 100; }
+const evalCache = new Map();
+async function cloudEval(fen) {
+  if (evalCache.has(fen)) return evalCache.get(fen);
+  let cp = null, src = "material";
+  try {
+    const res = await fetch(API + "/api/cloud-eval?fen=" + encodeURIComponent(fen), { headers: { Accept: "application/json" } });
+    if (res.ok) { const j = await res.json(); const pv = j.pvs && j.pvs[0]; if (pv) { cp = pv.mate != null ? (pv.mate > 0 ? 10000 : -10000) : pv.cp; src = "engine"; } }
+  } catch (e) {}
+  if (cp == null) cp = materialCp(fen);
+  const r = { cp: cp, src: src };
+  evalCache.set(fen, r);
+  return r;
+}
+function advText(cp) { return Math.abs(cp) < 30 ? "Equal" : (cp > 0 ? "White" : "Black") + " +" + (Math.abs(cp) >= 9000 ? "M" : (Math.abs(cp) / 100).toFixed(1)); }
+function miniBoard(fen, flip) {
+  const rows = (fen || "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR").split(" ")[0].split("/");
+  let sq = [];
+  rows.forEach((row, r) => { let c = 0; for (const ch of row) { if (/\d/.test(ch)) { for (let i = 0; i < +ch; i++) { sq.push([r, c++, ""]); } } else sq.push([r, c++, ch]); } });
+  if (flip) sq = sq.reverse().map(x => x);
+  return '<div class="cn-mb">' + sq.map(x => '<i class="' + ((x[0] + x[1]) % 2 ? "d" : "l") + '">' + (x[2] ? '<b class="' + (x[2] === x[2].toLowerCase() ? "bk" : "wh") + '">' + GLY[x[2].toLowerCase()] + "</b>" : "") + "</i>").join("") + "</div>";
+}
+function evalBar(cp, src) {
+  const w = Math.round(winPct(cp));
+  return '<div class="cn-ev" title="' + (src === "engine" ? "Engine evaluation" : "Material count") + '"><div class="cn-evw" style="width:' + w + '%"></div></div><div class="cn-evt">' + advText(cp) + (src === "engine" ? "" : " (material)") + "</div>";
+}
+const initials = n => String(n || "?").replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
+
+// ===== overlay helper =====
+function overlay(title) {
+  const o = document.createElement("div"); o.className = "cn-over open";
+  o.innerHTML = '<div class="cn-in"><div class="cn-top"><button type="button" class="cn-btn o" data-x>‹ Back</button><h3></h3></div><div data-b></div></div>';
+  $("h3", o).textContent = title; document.body.appendChild(o);
+  const close = () => { o.remove(); o._closed = true; window.removeEventListener("hashchange", close); };
+  $("[data-x]", o).onclick = close; window.addEventListener("hashchange", close);
+  o.body = $("[data-b]", o); o.close = close; return o;
+}
+
+// ===== LIVE: top games + live events =====
+let homeBox = null;
+function ensureLive() {
+  const nb = document.getElementById("nl-newsbox");
+  if (!nb) return null;
+  if (homeBox && homeBox.isConnected) return homeBox;
+  homeBox = document.createElement("div"); homeBox.id = "cn-live";
+  homeBox.innerHTML = '<div class="nl-h"><b>Live games</b><a href="#" data-more>Watch more ›</a></div><div class="cn-lscroll" data-g><div class="cn-msg">Finding live games...</div></div><div class="nl-h" style="margin-top:14px"><b>Live events</b><a href="https://lichess.org/broadcast" target="_blank" rel="noopener">Lichess ›</a></div><div class="cn-lscroll" data-e><div class="cn-msg">Checking events...</div></div>';
+  nb.insertAdjacentElement("beforebegin", homeBox);
+  $("[data-more]", homeBox).onclick = e => { e.preventDefault(); window.chessnetWatch && window.chessnetWatch.tv(); };
+  return homeBox;
+}
+async function fillGames() {
+  const box = ensureLive(); if (!box) return;
+  const g = $("[data-g]", box);
+  try {
+    const ch = await jget("/api/tv/channels");
+    const order = ["Top Rated", "Rapid", "Blitz", "Bullet", "Classical", "UltraBullet", "Chess960", "Crazyhouse"];
+    const entries = Object.keys(ch).filter(k => !/bot|computer/i.test(k) && ch[k] && ch[k].gameId).sort((a, b) => (order.indexOf(a) < 0 ? 99 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 99 : order.indexOf(b))).slice(0, 8);
+    const cards = await Promise.all(entries.map(async k => {
+      try {
+        const id = ch[k].gameId;
+        const gm = await jget("/game/export/" + id + "?lastFen=true&moves=false&clocks=false&tags=false");
+        const fen = gm.lastFen || "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+        const ev = await cloudEval(fen.includes(" ") && fen.split(" ").length < 6 ? fen + " 0 1" : fen);
+        const W = gm.players.white, B = gm.players.black;
+        return { k: k, id: id, fen: fen, ev: ev, w: (W.user && W.user.name) || "Anonymous", wr: W.rating, b: (B.user && B.user.name) || "Anonymous", br: B.rating, live: gm.status === "started" || gm.status === "created" };
+      } catch (e) { return null; }
+    }));
+    const ok = cards.filter(Boolean);
+    if (!ok.length) { g.innerHTML = '<div class="cn-msg">No live games to show right now.</div>'; return; }
+    g.innerHTML = "";
+    ok.forEach(c => {
+      const el = document.createElement("div"); el.className = "cn-lg";
+      el.innerHTML = '<div class="cn-lgh"><span class="cn-live"><i></i>' + (c.live ? "LIVE" : "ENDED") + "</span><small>" + safe(c.k) + "</small></div>" + miniBoard(c.fen) +
+        '<div class="cn-pl"><b>' + safe(c.b) + "</b> <span>" + safe(c.br || "") + '</span></div><div class="cn-pl"><b>' + safe(c.w) + "</b> <span>" + safe(c.wr || "") + "</span></div>" + evalBar(c.ev.cp, c.ev.src) + '<button type="button" class="cn-btn">Watch</button>';
+      el.onclick = () => window.chessnetWatch && window.chessnetWatch.game(c.id);
+      g.appendChild(el);
+    });
+  } catch (e) { g.innerHTML = '<div class="cn-msg">' + (navigator.onLine === false ? "You are offline." : "Live games could not load. " + safe(e.message)) + "</div>"; }
+}
+async function fillEvents() {
+  const box = ensureLive(); if (!box) return;
+  const e = $("[data-e]", box);
+  try {
+    const rows = (await jget("/api/broadcast?nb=14", "application/x-ndjson")).filter(r => r.tour && r.round);
+    const items = rows.sort((a, b) => (b.round.ongoing ? 1 : 0) - (a.round.ongoing ? 1 : 0) || (b.round.startsAt || 0) - (a.round.startsAt || 0)).slice(0, 8);
+    if (!items.length) { e.innerHTML = '<div class="cn-msg">No events right now.</div>'; return; }
+    e.innerHTML = "";
+    items.forEach(r => {
+      const el = document.createElement("div"); el.className = "cn-ev-card";
+      el.innerHTML = '<div class="im" style="background-image:url(\'' + safe(r.tour.image || "") + '\')">' + (r.round.ongoing ? '<span class="cn-live"><i></i>LIVE</span>' : "") + "</div><b>" + safe(r.tour.name) + "</b><small>" + safe(r.round.name || "") + (r.round.startsAt ? " · " + new Date(r.round.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "") + "</small>";
+      el.onclick = () => openRound(r.round.id, r.tour.name + " · " + (r.round.name || ""), r.round.url);
+      e.appendChild(el);
+    });
+  } catch (err) { e.innerHTML = '<div class="cn-msg">' + (navigator.onLine === false ? "You are offline." : "Events could not load.") + "</div>"; }
+}
+// round view: every game of a Lichess broadcast round, with advantage bars
+function parsePgn(text) {
+  return text.split(/\n\s*\n(?=\[Event )/).map(chunk => {
+    const h = {}; chunk.replace(/\[(\w+) "([^"]*)"\]/g, (_, k, v) => { h[k] = v; });
+    if (!h.White) return null;
+    let fen = null;
+    try { const ch = new Chess(); if (ch.load_pgn(chunk.trim())) fen = ch.fen(); } catch (e) {}
+    return { h: h, fen: fen };
+  }).filter(Boolean);
+}
+function openRound(id, title, url) {
+  const o = overlay(title || "Live event");
+  o.body.innerHTML = '<div class="cn-sub" data-s>Loading games...</div><div data-l></div>';
+  let timer = null;
+  const load = async () => {
+    if (o._closed) return;
+    try {
+      const res = await fetch(API + "/api/broadcast/round/" + encodeURIComponent(id) + ".pgn", { headers: HD("application/x-chess-pgn") });
+      if (!res.ok) throw new Error("Lichess error " + res.status);
+      const games = parsePgn(await res.text());
+      const l = $("[data-l]", o.body); if (!l) return;
+      const liveN = games.filter(g => g.h.Result === "*").length;
+      $("[data-s]", o.body).innerHTML = games.length + " games · " + (liveN ? '<span class="cn-live"><i></i>' + liveN + " live</span>" : "all finished") + (url ? ' · <a href="' + safe(url) + '" target="_blank" rel="noopener">Open on Lichess</a>' : "");
+      const evs = [];
+      for (let i = 0; i < games.length; i += 3) evs.push(...await Promise.all(games.slice(i, i + 3).map(g => g.fen ? cloudEval(g.fen) : Promise.resolve({ cp: 0, src: "material" }))));
+      if (o._closed) return;
+      l.innerHTML = "";
+      games.sort((a, b) => (b.h.Result === "*") - (a.h.Result === "*")).forEach((g, i) => {
+        const ev = evs[games.indexOf(g)] || { cp: 0, src: "material" }, h = g.h, live = h.Result === "*";
+        const el = document.createElement("div"); el.className = "cn-rg";
+        el.innerHTML = miniBoard(g.fen) + '<div><div class="cn-pl"><b>' + safe(h.Black) + "</b> <span>" + safe(h.BlackElo || "") + '</span></div><div class="cn-pl"><b>' + safe(h.White) + "</b> <span>" + safe(h.WhiteElo || "") + "</span></div>" +
+          (live ? '<span class="cn-live"><i></i>LIVE</span>' : '<span class="cn-res">' + safe(h.Result) + "</span>") + (live ? evalBar(ev.cp, ev.src) : "") + "</div>";
+        const u = h.GameURL || h.Site; if (u && /^https:\/\/lichess\.org\//.test(u)) el.onclick = () => window.open(u, "_blank");
+        l.appendChild(el);
+      });
+    } catch (e) { const s = $("[data-s]", o.body); if (s) s.textContent = navigator.onLine === false ? "You are offline." : e.message; }
+    if (!o._closed) timer = setTimeout(load, 15000);
+  };
+  const close0 = o.close; o.close = () => { clearTimeout(timer); close0(); }; $("[data-x]", o).onclick = o.close;
+  load();
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest(".nl-nc");
+  if (!a) return;
+  const m = (a.getAttribute("href") || "").match(/broadcast\/[^/]+\/[^/]+\/([A-Za-z0-9]{8})/);
+  if (m) { e.preventDefault(); e.stopPropagation(); openRound(m[1], (a.querySelector("b") || {}).textContent || "Live event", a.href); }
+}, true);
+new MutationObserver(() => { if (document.getElementById("nl-newsbox") && !(homeBox && homeBox.isConnected)) { ensureLive(); fillGames(); fillEvents(); } }).observe(document.body, { childList: true, subtree: true });
+setInterval(() => { if (!document.hidden && homeBox && homeBox.isConnected && homeBox.offsetParent && !window.chessnetBoardBusy?.()) { fillGames(); fillEvents(); } }, 45000);
+
+// ===== GAME REVIEW (Stockfish in the browser, Lichess analysis if it exists) =====
+function sfWorker() {
+  return new Promise((res, rej) => {
+    try {
+      const src = "https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js";
+      const w = new Worker(URL.createObjectURL(new Blob(['importScripts("' + src + '");'], { type: "text/javascript" })));
+      const to = setTimeout(() => { w.terminate(); rej(new Error("engine load")); }, 14000);
+      w.onmessage = e => { const t = String(e.data); if (/uciok/.test(t)) w.postMessage("isready"); if (/readyok/.test(t)) { clearTimeout(to); w.onmessage = null; res(w); } };
+      w.onerror = () => { clearTimeout(to); rej(new Error("engine")); };
+      w.postMessage("uci");
+    } catch (e) { rej(e); }
+  });
+}
+function sfEval(w, fen, ms) {
+  return new Promise(res => {
+    const white = fen.split(" ")[1] === "w"; let cp = 0;
+    const guard = setTimeout(() => { w.onmessage = null; res({ cp: cp, best: null }); }, ms + 4000);
+    w.onmessage = e => {
+      const l = String(e.data), m = l.match(/score (cp|mate) (-?\d+)/);
+      if (m && / pv /.test(l)) { let v = +m[2]; v = m[1] === "mate" ? (v > 0 ? 10000 - v : -10000 - v) : v; cp = white ? v : -v; }
+      if (l.startsWith("bestmove")) { clearTimeout(guard); w.onmessage = null; res({ cp: cp, best: l.split(" ")[1] }); }
+    };
+    w.postMessage("position fen " + fen); w.postMessage("go movetime " + ms);
+  });
+}
+const accOf = loss => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * Math.max(0, loss)) - 3.1669));
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+function pieceCount(fen) { return (fen.split(" ")[0].match(/[nbrqNBRQ]/g) || []).length; }
+
+async function analyse(gm, onProgress) {
+  const san = (gm.moves || "").split(" ").filter(Boolean);
+  const ch = new Chess(), fens = [ch.fen()], sans = [];
+  for (const s of san) { const m = ch.move(s, { sloppy: true }); if (!m) break; sans.push(m.san); fens.push(ch.fen()); }
+  const n = sans.length;
+  let cps = [], bests = [], source = "";
+  if (Array.isArray(gm.analysis) && gm.analysis.length >= n) {
+    cps = [0].concat(gm.analysis.slice(0, n).map(a => a.mate != null ? (a.mate > 0 ? 10000 : -10000) : (a.eval || 0)));
+    bests = [null].concat(gm.analysis.slice(0, n).map(a => a.best || null));
+    source = "Lichess computer analysis";
+  } else {
+    let w = null;
+    try { w = await sfWorker(); } catch (e) { w = null; }
+    source = w ? "Stockfish running on your device" : "Lichess cloud evaluations (engine could not load)";
+    const ms = n > 90 ? 90 : n > 60 ? 120 : 160;
+    const t = new Chess();
+    for (let i = 0; i <= n; i++) {
+      onProgress && onProgress(i, n);
+      t.load(fens[i]);
+      let r;
+      if (t.in_checkmate()) r = { cp: t.turn() === "w" ? -10000 : 10000, best: null };
+      else if (t.in_draw() || t.in_stalemate()) r = { cp: 0, best: null };
+      else if (w) r = await sfEval(w, fens[i], ms);
+      else { const e = await cloudEval(fens[i]); r = { cp: e.cp, best: null }; if (e.src !== "engine") source = "Lichess cloud evaluations where known, otherwise material count"; await sleep(120); }
+      cps.push(r.cp); bests.push(r.best);
+    }
+    if (w) w.terminate();
+  }
+  // per move
+  const moves = [];
+  for (let i = 1; i <= n; i++) {
+    const white = i % 2 === 1, b = winPct(cps[i - 1]), a = winPct(cps[i]);
+    const loss = white ? b - a : a - b;
+    let best = null;
+    if (bests[i - 1] && bests[i - 1].length >= 4 && bests[i - 1] !== "(none)") { try { const t = new Chess(fens[i - 1]); const bm = t.move({ from: bests[i - 1].slice(0, 2), to: bests[i - 1].slice(2, 4), promotion: bests[i - 1][4] }); if (bm) best = bm.san; } catch (e) {} }
+    moves.push({ i: i, white: white, san: sans[i - 1], loss: loss, acc: accOf(loss), fen: fens[i], before: fens[i - 1], cpBefore: cps[i - 1], cpAfter: cps[i], best: best && best !== sans[i - 1] ? best : null,
+      cls: loss >= 30 ? "blunder" : loss >= 20 ? "mistake" : loss >= 10 ? "inaccuracy" : "good", phase: i <= 20 ? "opening" : pieceCount(fens[i]) <= 6 ? "endgame" : "middlegame" });
+  }
+  return { moves: moves, cps: cps, source: source, n: n };
+}
+
+function reviewHtml(gm, an, color) {
+  const me = color === "white", mine = an.moves.filter(m => m.white === me), theirs = an.moves.filter(m => m.white !== me);
+  const nm = c => (gm.players[c].user && gm.players[c].user.name) || (gm.players[c].aiLevel ? "Stockfish level " + gm.players[c].aiLevel : "Anonymous");
+  const myN = nm(color), opN = nm(me ? "black" : "white");
+  const count = (list, c) => list.filter(m => m.cls === c).length;
+  const accMe = avg(mine.map(m => m.acc)), accOp = avg(theirs.map(m => m.acc));
+  const res = gm.winner ? (gm.winner === color ? "You won" : "You lost") : "Draw";
+  const how = { mate: "by checkmate", resign: "by resignation", outoftime: "on time", timeout: "on time", stalemate: "by stalemate", draw: "by agreement" }[gm.status] || "";
+  // graph
+  const pts = an.cps.map((c, i) => [i, winPct(c)]);
+  const X = i => 8 + i / Math.max(1, an.n) * 304, Y = p => 8 + (100 - p) / 100 * 84;
+  const line = pts.map(p => X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(" ");
+  const dots = an.moves.filter(m => m.white === me && (m.cls === "blunder" || m.cls === "mistake")).map(m => '<circle cx="' + X(m.i).toFixed(1) + '" cy="' + Y(winPct(m.cpAfter)).toFixed(1) + '" r="3.4" fill="' + (m.cls === "blunder" ? "#ff4d5e" : "#ffa94d") + '"/>').join("");
+  const svg = '<svg viewBox="0 0 320 100" class="cn-evg"><rect x="8" y="8" width="304" height="84" fill="#2a1749" opacity=".5"/><polygon points="8,' + Y(0) + " " + line + " " + X(an.n).toFixed(1) + "," + Y(0) + '" fill="#f2f2f7" opacity=".85"/><line x1="8" x2="312" y1="50" y2="50" stroke="#f044ad" stroke-dasharray="3 4" opacity=".8"/>' + dots + "</svg>";
+  // phases
+  const ph = ["opening", "middlegame", "endgame"].map(p => { const l = mine.filter(m => m.phase === p); return { p: p, a: l.length >= 3 ? avg(l.map(m => m.acc)) : null, n: l.length }; });
+  const phHtml = ph.map(x => '<div class="cn-ph"><span>' + x.p[0].toUpperCase() + x.p.slice(1) + "</span><div><i style=\"width:" + (x.a == null ? 0 : Math.round(x.a)) + '%;background:' + (x.a == null ? "#555" : x.a >= 85 ? "#55dfa0" : x.a >= 70 ? "#ffd34d" : "#ff6b78") + '"></i></div><b>' + (x.a == null ? "n/a" : Math.round(x.a) + "%") + "</b></div>").join("");
+  // coaching
+  const good = [], work = [];
+  const known = ph.filter(x => x.a != null).sort((a, b) => b.a - a.a);
+  if (known[0] && known[0].a >= 85) good.push("Strong " + known[0].p + ": " + Math.round(known[0].a) + "% accuracy.");
+  const weak = known[known.length - 1];
+  if (weak && weak.a < 75 && known.length > 1) work.push("Your " + weak.p + " lost the most accuracy (" + Math.round(weak.a) + "%)." + (weak.p === "endgame" ? " Practise basic endgames." : weak.p === "opening" ? " Review your first 10 moves." : " Look for tactics before each move."));
+  if (!count(mine, "blunder")) good.push("No blunders in this game.");
+  else work.push(count(mine, "blunder") + " blunder" + (count(mine, "blunder") > 1 ? "s" : "") + ". Before you move, ask what your opponent's best reply is.");
+  if (!count(mine, "mistake") && !count(mine, "blunder")) good.push("Solid and steady: no big mistakes.");
+  const peak = Math.max(...an.cps.map(c => me ? winPct(c) : 100 - winPct(c))), low = Math.min(...an.cps.map(c => me ? winPct(c) : 100 - winPct(c)));
+  const slipAt = an.moves.find(m => m.white === me && (me ? winPct(m.cpBefore) : 100 - winPct(m.cpBefore)) >= 80 && (me ? winPct(m.cpAfter) : 100 - winPct(m.cpAfter)) < 60);
+  if (peak >= 80 && gm.winner !== color) work.push("You were winning" + (slipAt ? " until move " + Math.ceil(slipAt.i / 2) + " (" + slipAt.san + ")" : "") + " but did not convert. Slow down when ahead.");
+  if (low <= 20 && gm.winner === color) good.push("Great comeback: you won from a worse position.");
+  if (gm.clocks && gm.clock) {
+    const init = gm.clock.initial, mineT = gm.clocks.filter((_, i) => (i % 2 === 0) === me).map(x => x / 100);
+    const trouble = mineT.filter(t => t < Math.max(10, init * 0.1)).length;
+    if (trouble >= 4) work.push("Time trouble: " + trouble + " moves with under " + Math.max(10, Math.round(init * 0.1)) + " seconds left. Use your time earlier.");
+    else if (mineT.length > 10) good.push("Good time use: you never got into serious time trouble.");
+  }
+  if (gm.status === "outoftime" && gm.winner !== color) work.push("You lost on time. Move faster in simple positions.");
+  // key moments
+  const keys = mine.slice().sort((a, b) => b.loss - a.loss).filter(m => m.loss >= 10).slice(0, 3);
+  const keyHtml = keys.length ? keys.map(m => '<div class="cn-km">' + miniBoard(m.fen, color === "black") + '<div><b>Move ' + Math.ceil(m.i / 2) + ": " + safe(m.san) + '</b> <span class="cn-tag ' + m.cls + '">' + m.cls + "</span><p>" + (m.best ? "Better was <b>" + safe(m.best) + "</b>. " : "") + "You lost about " + Math.round(m.loss) + "% winning chances here.</p></div></div>").join("") : '<p class="cn-msg">No big swings. Clean game.</p>';
+  const ring = (a, label, hi) => '<div class="cn-acc' + (hi ? " me" : "") + '"><div style="background:conic-gradient(' + (hi ? "#f044ad" : "#59b7ff") + " 0 " + Math.round(a || 0) + '%,#2a1749 0)"><b>' + (a == null ? "-" : Math.round(a)) + "</b></div><small>" + safe(label) + "</small></div>";
+  const row = (lab, c, cls) => '<tr class="' + cls + '"><td>' + lab + "</td><td>" + count(mine, c) + "</td><td>" + count(theirs, c) + "</td></tr>";
+  return '<div class="cn-rv"><div class="cn-sub"><b>' + res + "</b> " + how + (gm.opening ? " · " + safe(gm.opening.name) : "") + "</div>" +
+    '<div class="cn-accs">' + ring(accMe, myN, true) + ring(accOp, opN, false) + "</div>" + svg +
+    '<table class="cn-ct"><tr><th></th><th>You</th><th>Opponent</th></tr>' + row("Good moves", "good", "g") + row("Inaccuracies", "inaccuracy", "i") + row("Mistakes", "mistake", "m") + row("Blunders", "blunder", "b") + "</table>" +
+    '<div class="cn-lab">Your accuracy by phase</div>' + phHtml +
+    '<div class="cn-lab">Strengths</div><ul class="cn-ls ok">' + (good.length ? good.map(x => "<li>" + safe(x) + "</li>").join("") : "<li>Keep playing: more games give a clearer picture.</li>") + "</ul>" +
+    '<div class="cn-lab">Work on</div><ul class="cn-ls no">' + (work.length ? work.map(x => "<li>" + safe(x) + "</li>").join("") : "<li>Nothing stands out. Well played.</li>") + "</ul>" +
+    '<div class="cn-lab">Key moments</div>' + keyHtml + '<p class="cn-msg">Source: ' + safe(an.source) + ". <a href=\"" + API + "/" + safe(gm.id) + '" target="_blank" rel="noopener">Open game on Lichess</a></p></div>';
+}
+window.chessnetReview = {
+  async open(gameId, color) {
+    const o = overlay("Game review");
+    o.body.innerHTML = '<div class="cn-msg" data-p>Loading the game...</div>';
+    try {
+      const gm = await jget("/game/export/" + encodeURIComponent(gameId) + "?moves=true&clocks=true&opening=true&evals=true&accuracy=true");
+      if (o._closed) return;
+      const ck = "chessnet_review_" + gameId;
+      let an = null; try { an = JSON.parse(read(ck) || "null"); } catch (e) {}
+      if (!an) {
+        an = await analyse(gm, (i, n) => { const p = $("[data-p]", o.body); if (p) p.textContent = "Analysing move " + i + " of " + n + "..."; });
+        if (o._closed) return;
+        try { keep(ck, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n })); } catch (e) {}
+      }
+      o.body.innerHTML = reviewHtml(gm, an, color || "white");
+    } catch (e) { o.body.innerHTML = '<div class="cn-msg">' + (navigator.onLine === false ? "You are offline." : "The review could not be made. " + safe(e.message)) + "</div>"; }
+  }
+};
+
+// ===== quick actions row on Home =====
+function myId() { const n = read("chessnet_lichess_name"); return n ? n.toLowerCase() : ""; }
+function addActions() {
+  const nb = document.getElementById("nl-newsbox"), box = homeBox;
+  if (!box || !box.isConnected || $("[data-qa]", box)) return;
+  const row = document.createElement("div"); row.className = "cn-qa"; row.setAttribute("data-qa", "1");
+  row.innerHTML = '<button type="button" data-a="fr">Friends</button><button type="button" data-a="rush">Puzzle Rush</button><button type="button" data-a="rev">Review last game</button><button type="button" data-a="bd">Badges</button>';
+  box.insertAdjacentElement("afterbegin", row);
+  row.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (a === "fr") friends(); else if (a === "rush") rush(); else if (a === "rev") reviewLast(); else if (a === "bd") badgesView(); };
+}
+setInterval(addActions, 1500);
+async function reviewLast() {
+  const me = myId(); if (!me) { toast("Connect your Lichess account first."); return; }
+  try {
+    const g = await jget("/api/games/user/" + encodeURIComponent(me) + "?max=1&moves=false&finished=true", "application/x-ndjson");
+    if (!g.length) { toast("No finished games yet."); return; }
+    const color = g[0].players.white.user && g[0].players.white.user.id === me ? "white" : "black";
+    window.chessnetReview.open(g[0].id, color);
+  } catch (e) { toast(e.message); }
+}
+
+// ===== PUZZLE RUSH =====
+const THEMES = [["mix", "Mixed"], ["fork", "Forks"], ["pin", "Pins"], ["skewer", "Skewers"], ["mateIn1", "Mate in 1"], ["mateIn2", "Mate in 2"], ["backRankMate", "Back rank"], ["hangingPiece", "Hanging pieces"], ["sacrifice", "Sacrifices"], ["discoveredAttack", "Discovered attacks"], ["endgame", "Endgames"], ["opening", "Openings"]];
+function rush() {
+  const o = overlay("Puzzle Rush");
+  const best = k => Number(read("chessnet_rush_best_" + k) || 0);
+  let theme = read("chessnet_rush_theme") || "mix";
+  const home = () => {
+    o.body.innerHTML = '<p class="cn-sub">Solve as many puzzles as you can in 3 minutes. Three wrong moves and it is over.</p><div class="cn-lab">Theme</div><div class="cn-chips" data-th>' + THEMES.map(t => '<button type="button" data-k="' + t[0] + '" class="' + (t[0] === theme ? "on" : "") + '">' + t[1] + "</button>").join("") + '</div><p class="cn-msg" data-bst></p><button type="button" class="cn-btn" data-go style="width:100%;padding:14px!important">Start</button>';
+    const paint = () => { $("[data-bst]", o.body).textContent = "Your best in this theme: " + best(theme); };
+    paint();
+    $$("[data-th] button", o.body).forEach(b => b.onclick = () => { theme = b.dataset.k; keep("chessnet_rush_theme", theme); $$("[data-th] button", o.body).forEach(x => x.classList.toggle("on", x === b)); paint(); });
+    $("[data-go]", o.body).onclick = run;
+  };
+  async function run() {
+    o.body.innerHTML = '<p class="cn-msg">Getting puzzles...</p>';
+    let queue = [];
+    try { queue = (await jget("/api/puzzle/batch/" + encodeURIComponent(theme) + "?nb=40&difficulty=normal")).puzzles || []; } catch (e) { o.body.innerHTML = '<p class="cn-msg">Puzzles could not load. ' + safe(e.message) + '</p><button type="button" class="cn-btn" data-b>Back</button>'; $("[data-b]", o.body).onclick = home; return; }
+    if (!queue.length) { o.body.innerHTML = '<p class="cn-msg">No puzzles for this theme right now.</p>'; return; }
+    o.body.innerHTML = '<div class="cn-rush-h"><b data-t>3:00</b><span data-s>Score 0</span><span data-x>✖ ✖ ✖</span></div><div id="pz-wrap"><div id="pz-board" class="pz-board cn-rb"></div></div><p class="cn-msg" data-m>Your move.</p>';
+    const wrap = $("#pz-wrap", o.body);
+    wrap.dataset.board = read("chessnet_board_theme") || "space"; wrap.dataset.pieces = read("chessnet_piece_set") || "space";
+    const end0 = Date.now() + 180000; let score = 0, strikes = 0, qi = 0, chess, pz, idx, color, sel = null, last = null, busy = false, over = false;
+    const FILES = "abcdefgh";
+    const draw = () => {
+      const white = color === "w", board = chess.board(), legal = sel ? chess.moves({ square: sel, verbose: true }) : [];
+      let h = "";
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const row = white ? r : 7 - r, col = white ? c : 7 - c, sq = FILES[col] + (8 - row), p = board[row][col], t = legal.find(m => m.to === sq);
+        h += '<button type="button" class="chess-square ' + ((row + col) % 2 === 0 ? "chess-light" : "chess-dark") + (sel === sq ? " selected" : "") + (last && (last.from === sq || last.to === sq) ? " last-move" : "") + (t ? " legal-move" + (p ? " capture" : "") : "") + '" data-sq="' + sq + '">' + (p ? '<span class="piece ' + p.color + '">' + GLY[p.type] + "︎</span>" : "") + "</button>";
+      }
+      const g = $("#pz-board", o.body); if (!g) return; g.innerHTML = h; $$("[data-sq]", g).forEach(b => b.onclick = () => tap(b.dataset.sq));
+    };
+    const load = () => {
+      while (qi < queue.length) {
+        const d = queue[qi++], ch = new Chess();
+        if (d.game && ch.load_pgn(d.game.pgn)) { chess = ch; pz = d.puzzle; idx = 0; color = ch.turn(); sel = null; last = null; busy = false; draw(); say("Your move as " + (color === "w" ? "White" : "Black") + ".", ""); return true; }
+      }
+      return false;
+    };
+    const say = (t, c) => { const m = $("[data-m]", o.body); if (m) { m.textContent = t; m.style.color = c === "good" ? "#55dfa0" : c === "bad" ? "#ff8a94" : ""; } };
+    const hud = () => { const s = $("[data-s]", o.body), x = $("[data-x]", o.body); if (s) s.textContent = "Score " + score; if (x) x.innerHTML = [0, 1, 2].map(i => '<i style="color:' + (i < strikes ? "#ff4d5e" : "#4a3470") + '">✖</i>').join(" "); };
+    const next = () => { if (!load()) finish(); };
+    function tap(sq) {
+      if (over || busy) return;
+      const p = chess.get(sq);
+      if (sel) { const m = chess.moves({ square: sel, verbose: true }).find(x => x.to === sq); if (m) { attempt(m); return; } }
+      sel = p && p.color === color ? sq : null; draw();
+    }
+    function attempt(m) {
+      const exp = pz.solution[idx], promo = m.flags.indexOf("p") > -1 ? "q" : undefined, probe = new Chess(chess.fen());
+      probe.move({ from: m.from, to: m.to, promotion: promo });
+      const ok = (m.from + m.to === exp.slice(0, 4)) || probe.in_checkmate();
+      sel = null;
+      if (!ok) { strikes++; hud(); window.chessnetSound && window.chessnetSound.play("end"); say("Wrong. Next puzzle.", "bad"); busy = true; if (strikes >= 3) { finish(); return; } setTimeout(next, 700); return; }
+      last = chess.move({ from: m.from, to: m.to, promotion: exp.length > 4 ? exp[4] : promo }); idx++;
+      window.chessnetSound && window.chessnetSound.play("move");
+      if (idx >= pz.solution.length || chess.in_checkmate()) { score++; hud(); window.chessnetSound && window.chessnetSound.play("notify"); draw(); busy = true; setTimeout(next, 450); return; }
+      draw(); busy = true;
+      setTimeout(() => { if (over) return; const r = pz.solution[idx]; const mv = chess.move({ from: r.slice(0, 2), to: r.slice(2, 4), promotion: r[4] }); if (mv) last = mv; idx++; busy = false; if (idx >= pz.solution.length) { score++; hud(); next(); } else { draw(); say("Your move.", ""); } }, 450);
+    }
+    function finish() {
+      if (over) return; over = true;
+      const b = best(theme), isBest = score > b; if (isBest) keep("chessnet_rush_best_" + theme, String(score));
+      o.body.innerHTML = '<div class="cn-sub" style="text-align:center"><div style="font-size:54px;font-weight:900">' + score + '</div>puzzles solved' + (isBest ? '<br><b style="color:#ffd34d">New best!</b>' : "<br>Best: " + b) + '</div><button type="button" class="cn-btn" data-again style="width:100%;padding:14px!important;margin-top:10px">Play again</button><button type="button" class="cn-btn o" data-chg style="width:100%;padding:14px!important;margin-top:8px">Change theme</button>';
+      $("[data-again]", o.body).onclick = run; $("[data-chg]", o.body).onclick = home;
+    }
+    const tick = () => { if (over || o._closed) return; const left = Math.max(0, end0 - Date.now()), s = Math.ceil(left / 1000), t = $("[data-t]", o.body); if (t) { const x = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); if (t.textContent !== x) t.textContent = x; } if (left <= 0) finish(); else requestAnimationFrame(tick); };
+    hud(); next(); tick();
+  }
+  home();
+}
+
+// ===== FRIENDS (Lichess follow list) =====
+function friends() {
+  const o = overlay("Friends");
+  const draw = async () => {
+    o.body.innerHTML = '<div class="cn-form"><label>Add a friend by Lichess name</label><div style="display:flex;gap:8px"><input data-n placeholder="username" autocapitalize="off"><button type="button" class="cn-btn" data-add style="margin:4px 0 8px">Add</button></div></div><div data-l class="cn-msg">Loading friends...</div>';
+    const add = $("[data-add]", o.body);
+    add.onclick = async () => {
+      const u = $("[data-n]", o.body).value.trim(); if (!u) return;
+      try { const r = await fetch(API + "/api/rel/follow/" + encodeURIComponent(u), { method: "POST", headers: HD() }); if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "Reconnect Lichess in Chess Accounts to use friends." : "Could not add " + u + " (" + r.status + ")"); toast(u + " added."); draw(); } catch (e) { toast(e.message); }
+    };
+    try {
+      if (!token()) throw new Error("Connect your Lichess account first.");
+      const res = await fetch(API + "/api/rel/following", { headers: HD("application/x-ndjson") });
+      if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Reconnect Lichess in Chess Accounts to use friends." : "Lichess error " + res.status);
+      const list = (await res.text()).split("\n").filter(Boolean).map(l => JSON.parse(l));
+      const l = $("[data-l]", o.body);
+      if (!list.length) { l.textContent = "No friends yet. Add someone above."; return; }
+      let st = {}; try { (await jget("/api/users/status?ids=" + list.slice(0, 100).map(u => u.id).join(",") + "&withGameIds=true")).forEach(s => st[s.id] = s); } catch (e) {}
+      list.sort((a, b) => (!!st[b.id]?.online - !!st[a.id]?.online));
+      l.className = ""; l.innerHTML = "";
+      list.forEach(u => {
+        const s = st[u.id] || {}, el = document.createElement("div"); el.className = "cn-row"; el.style.gridTemplateColumns = "1fr auto auto";
+        el.innerHTML = "<div><b>" + safe(u.username) + "</b>" + (s.online ? '<i class="cn-dot"></i>' : "") + "<small>" + (s.playingId ? "Playing now" : s.playing ? "Playing now" : s.online ? "Online" : "Offline") + "</small></div>" +
+          (s.playingId ? '<button type="button" class="cn-btn o" data-w="' + safe(s.playingId) + '">Watch</button>' : "<span></span>") + '<button type="button" class="cn-btn" data-c="' + safe(u.id) + '"' + (s.online ? "" : " disabled style=\"opacity:.5\"") + ">Challenge</button>";
+        l.appendChild(el);
+      });
+      $$("[data-w]", l).forEach(b => b.onclick = () => window.chessnetWatch && window.chessnetWatch.game(b.dataset.w));
+      $$("[data-c]", l).forEach(b => b.onclick = async () => {
+        b.disabled = true; b.textContent = "Sent";
+        try {
+          const r = await fetch(API + "/api/challenge/" + encodeURIComponent(b.dataset.c), { method: "POST", headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded" }, HD()), body: new URLSearchParams({ "clock.limit": "600", "clock.increment": "0", rated: "false" }) });
+          if (!r.ok) throw new Error("Challenge failed (" + r.status + ")");
+          toast("Challenge sent. The game opens when they accept."); o.close();
+          let tries = 0; const iv = setInterval(() => { if (++tries > 30) clearInterval(iv); else window.chessnetResume && window.chessnetResume(); }, 4000);
+        } catch (e) { toast(e.message); b.disabled = false; b.textContent = "Challenge"; }
+      });
+    } catch (e) { const l = $("[data-l]", o.body); if (l) l.textContent = navigator.onLine === false ? "You are offline." : e.message; }
+  };
+  draw();
+}
+
+// ===== HEAD TO HEAD in a player's ranking card =====
+const h2hDone = new WeakSet();
+new MutationObserver(() => {
+  $$("#zed-hub .rk-open").forEach(box => {
+    if (h2hDone.has(box)) return; h2hDone.add(box);
+    const row = box.previousElementSibling, id = row && row.dataset && row.dataset.row, me = myId();
+    if (!id || !me || id.toLowerCase() === me) return;
+    const el = document.createElement("div"); el.className = "cn-h2h"; el.textContent = "Checking your games together..."; box.insertAdjacentElement("afterbegin", el);
+    jget("/api/crosstable/" + encodeURIComponent(me) + "/" + encodeURIComponent(id)).then(x => {
+      const a = x.users && x.users[me] || 0, b = x.users && x.users[id.toLowerCase()] || 0, n = x.nbGames || 0;
+      el.innerHTML = n ? "<b>You vs " + safe(row.querySelector(".rk-name b")?.textContent || id) + ":</b> " + a + " – " + b + " in " + n + " games" + (n - a - b > 0 ? " (" + (n - a - b) + " draws)" : "") : "You have not played each other yet.";
+    }).catch(() => { el.remove(); });
+  });
+}).observe(document.body, { childList: true, subtree: true });
+
+// ===== BADGES =====
+const BADGES = [
+  ["win1", "First win", "Win your first game", s => s.wins >= 1], ["win10", "10 wins", "Win 10 games", s => s.wins >= 10], ["win100", "100 wins", "Win 100 games", s => s.wins >= 100],
+  ["g100", "Regular", "Play 100 games", s => s.games >= 100], ["g1000", "Veteran", "Play 1000 games", s => s.games >= 1000],
+  ["str10", "10 win streak", "Win 10 games in a row", s => s.streak >= 10], ["str5", "5 win streak", "Win 5 games in a row", s => s.streak >= 5],
+  ["r1500", "1500 club", "Reach 1500 in any rating", s => s.peak >= 1500], ["r1800", "1800 club", "Reach 1800 in any rating", s => s.peak >= 1800], ["r2000", "2000 club", "Reach 2000 in any rating", s => s.peak >= 2000],
+  ["pz7", "Puzzle week", "Keep a 7 day puzzle streak", s => s.pz >= 7], ["rush10", "Rush 10", "Solve 10 in Puzzle Rush", s => s.rush >= 10],
+  ["ko", "Knockout champion", "Win a Chessnet knockout", s => s.ko], ["rev", "Student", "Review a game", s => s.rev]
+];
+async function badgeStats() {
+  const me = myId(); if (!me) return null;
+  const u = await jget("/api/user/" + encodeURIComponent(me));
+  let streak = 0, cur = 0;
+  try { (await jget("/api/games/user/" + encodeURIComponent(me) + "?max=100&moves=false&finished=true", "application/x-ndjson")).reverse().forEach(g => { const white = g.players.white.user && g.players.white.user.id === me; if (g.winner === (white ? "white" : "black")) { cur++; streak = Math.max(streak, cur); } else cur = 0; }); } catch (e) {}
+  const peak = Math.max(0, ...Object.values(u.perfs || {}).map(p => p.rating || 0));
+  let pz = 0; try { pz = (JSON.parse(read("chessnet_puzzle_progress") || "{}")).streak || 0; } catch (e) {}
+  const rush = Math.max(0, ...THEMES.map(t => Number(read("chessnet_rush_best_" + t[0]) || 0)));
+  let ko = false, rev = false; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^chessnet_ko_done_/.test(k) && localStorage.getItem(k) === me) ko = true; if (/^chessnet_review_/.test(k)) rev = true; } } catch (e) {}
+  return { wins: (u.count && u.count.win) || 0, games: (u.count && u.count.all) || 0, streak: streak, peak: peak, pz: pz, rush: rush, ko: ko, rev: rev };
+}
+function badgeHtml(s) {
+  return '<div class="cn-bd">' + BADGES.map(b => { const on = b[3](s); return '<div class="' + (on ? "on" : "") + '"><i>' + (on ? "★" : "\u{1F512}") + "</i><b>" + safe(b[1]) + "</b><small>" + safe(b[2]) + "</small></div>"; }).join("") + "</div>";
+}
+async function badgesView() {
+  const o = overlay("Badges"); o.body.innerHTML = '<p class="cn-msg">Checking your progress...</p>';
+  try { const s = await badgeStats(); if (!s) { o.body.innerHTML = '<p class="cn-msg">Connect your Lichess account to earn badges.</p>'; return; } const n = BADGES.filter(b => b[3](s)).length; o.body.innerHTML = '<p class="cn-sub">' + n + " of " + BADGES.length + " earned</p>" + badgeHtml(s); }
+  catch (e) { o.body.innerHTML = '<p class="cn-msg">' + safe(e.message) + "</p>"; }
+}
+let badgeShown = false;
+new MutationObserver(() => {
+  const pr = $("#player-profile .v2");
+  if (!pr || $(".cn-badges", pr) || badgeShown) return;
+  badgeShown = true;
+  const card = document.createElement("div"); card.className = "v2-card cn-badges"; card.innerHTML = '<h3>Badges</h3><p class="v2-dim">Loading...</p>'; pr.appendChild(card);
+  badgeStats().then(s => { if (!s) { card.remove(); return; } const n = BADGES.filter(b => b[3](s)).length; card.innerHTML = "<h3>Badges <span class=\"v2-dim\">" + n + "/" + BADGES.length + "</span></h3>" + badgeHtml(s); }).catch(() => card.remove()).finally(() => setTimeout(() => { badgeShown = false; }, 60000));
+}).observe(document.body, { childList: true, subtree: true });
+
+// ===== MATCH ALERTS =====
+window.chessnetRemind = function (id, name, at) {
+  let list = []; try { list = JSON.parse(read("chessnet_reminders") || "[]"); } catch (e) {}
+  if (list.some(r => r.id === id)) { list = list.filter(r => r.id !== id); keep("chessnet_reminders", JSON.stringify(list)); toast("Reminder removed."); return false; }
+  list.push({ id: id, name: name, at: at }); keep("chessnet_reminders", JSON.stringify(list));
+  try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
+  toast("We will remind you 5 minutes before and when it starts."); return true;
+};
+window.chessnetHasReminder = id => { try { return JSON.parse(read("chessnet_reminders") || "[]").some(r => r.id === id); } catch (e) { return false; } };
+setInterval(() => {
+  let list = []; try { list = JSON.parse(read("chessnet_reminders") || "[]"); } catch (e) { return; }
+  const now = Date.now(); let changed = false;
+  list = list.filter(r => {
+    const left = r.at - now;
+    if (left < -600000) { changed = true; return false; }
+    const fire = txt => { toast(txt); window.chessnetSound && window.chessnetSound.play("notify"); try { if ("Notification" in window && Notification.permission === "granted") new Notification("Chessnet", { body: txt }); } catch (e) {} };
+    if (left <= 300000 && left > 0 && !r.f5) { r.f5 = 1; changed = true; fire(r.name + " starts in " + Math.ceil(left / 60000) + " min."); }
+    if (left <= 0 && !r.f0) { r.f0 = 1; changed = true; fire(r.name + " is starting now!"); }
+    return true;
+  });
+  if (changed) keep("chessnet_reminders", JSON.stringify(list));
+}, 15000);
+
+// ===== CLUB NOTICE (pinned by admins) + WEEKLY CLUB SUMMARY =====
+const ZEDID = "zedchess-of-the-elites";
+function inZed() { try { return (JSON.parse(read("chessnet_teams_v1") || "{}").list || []).some(t => t.id === ZEDID); } catch (e) { return false; } }
+async function noticeCard() {
+  const nb = document.getElementById("nl-newsbox"), db = window.chessnetSupabase;
+  if (!nb || !db || !inZed()) return;
+  let card = document.getElementById("cn-notice");
+  try {
+    const r = await db.rpc("chessnet_announce_latest", {});
+    const n = r && r.data && (Array.isArray(r.data) ? r.data[0] : r.data);
+    const sess = (await db.auth.getSession()).data.session;
+    let admin = false; if (sess) { const a = await db.from("chessnet_team_admins").select("role").eq("user_id", sess.user.id).maybeSingle(); admin = !!(a && a.data); }
+    if (!n && !admin) { card && card.remove(); return; }
+    if (!card) { card = document.createElement("div"); card.id = "cn-notice"; (homeBox && homeBox.isConnected ? homeBox : nb).insertAdjacentElement("beforebegin", card); }
+    card.innerHTML = (n ? '<div class="cn-pin"><b>\u{1F4CC} Club notice</b><p>' + safe(n.body) + "</p><small>" + safe(n.author || "Admin") + " · " + new Date(n.created_at).toLocaleDateString() + "</small></div>" : "") + (admin ? '<button type="button" class="cn-btn o" data-post>' + (n ? "Replace notice" : "Post a club notice") + "</button>" : "");
+    const pb = $("[data-post]", card);
+    if (pb) pb.onclick = async () => { const t = prompt("Write the notice for the whole club (max 300 characters):"); if (!t || !t.trim()) return; const x = await db.rpc("chessnet_announce", { p_body: t.trim().slice(0, 300) }); if (x.error) toast(x.error.message); else { toast("Notice posted."); noticeCard(); } };
+  } catch (e) {}
+}
+async function weeklyCard() {
+  const nb = document.getElementById("nl-newsbox"); if (!nb || !inZed() || document.getElementById("cn-week")) return;
+  const KEY = "chessnet_week_v1"; let data = null;
+  try { data = JSON.parse(read(KEY) || "null"); } catch (e) {}
+  const show = d => {
+    const card = document.createElement("div"); card.id = "cn-week";
+    card.innerHTML = '<div class="nl-h"><b>Club week</b></div><div class="cn-wk">' + [["Top gainer", d.gain], ["Most games", d.most], ["Best upset", d.upset]].map(x => x[1] ? "<div><small>" + x[0] + "</small><b>" + safe(x[1][0]) + "</b><span>" + safe(x[1][1]) + "</span></div>" : "").join("") + "</div>";
+    (homeBox && homeBox.isConnected ? homeBox : nb).insertAdjacentElement("beforebegin", card);
+  };
+  if (data && Date.now() - data.at < 6 * 3600e3) { show(data); return; }
+  if (window.__cnWeekBusy) return; window.__cnWeekBusy = true;
+  try {
+    const mem = await jget("/api/team/" + ZEDID + "/users", "application/x-ndjson");
+    const pick = mem.filter(m => m.seenAt && Date.now() - m.seenAt < 7 * 864e5 && !m.closed).sort((a, b) => b.seenAt - a.seenAt).slice(0, 12);
+    const stats = [];
+    for (const m of pick) {
+      try {
+        const gs = await jget("/api/games/user/" + encodeURIComponent(m.id) + "?since=" + (Date.now() - 7 * 864e5) + "&max=80&rated=true&moves=false", "application/x-ndjson");
+        let diff = 0, up = null;
+        gs.forEach(g => { const w = g.players.white.user && g.players.white.user.id === m.id, me = w ? g.players.white : g.players.black, op = w ? g.players.black : g.players.white; diff += me.ratingDiff || 0; if (g.winner === (w ? "white" : "black") && op.rating && me.rating) { const d = op.rating - (me.rating - (me.ratingDiff || 0)); if (!up || d > up.d) up = { d: d, vs: (op.user && op.user.name) || "a player" }; } });
+        stats.push({ name: m.username, games: gs.length, diff: diff, up: up });
+      } catch (e) {}
+      await sleep(900);
+    }
+    const gain = stats.slice().sort((a, b) => b.diff - a.diff)[0], most = stats.slice().sort((a, b) => b.games - a.games)[0], upset = stats.filter(s => s.up && s.up.d > 0).sort((a, b) => b.up.d - a.up.d)[0];
+    data = { at: Date.now(), gain: gain && gain.diff > 0 ? [gain.name, "+" + gain.diff + " rating"] : null, most: most && most.games ? [most.name, most.games + " games"] : null, upset: upset ? [upset.name, "beat " + upset.up.vs + " (+" + upset.up.d + ")"] : null };
+    keep(KEY, JSON.stringify(data));
+    if (data.gain || data.most || data.upset) show(data);
+  } catch (e) {} finally { window.__cnWeekBusy = false; }
+}
+setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && homeBox.isConnected && !document.hidden) { if (!document.getElementById("cn-notice")) noticeCard(); weeklyCard(); } }, 4000);
+
+})();
+</script>
 </body>
 </html>
