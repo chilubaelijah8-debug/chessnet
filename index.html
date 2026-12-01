@@ -4652,6 +4652,11 @@ body.online-lock{overflow:hidden}
 .online-check input{width:20px;height:20px;accent-color:var(--c-f044ad,#f044ad);flex-shrink:0}
 .online-msg{margin-top:12px;font-size:13px;color:var(--c-cbb5ff,#cbb5ff);line-height:1.5}
 .online-msg.error{color:#ff737d}
+.ts-box{margin-top:12px;text-align:left}.ts-me{font-weight:800;font-size:15px;text-align:center;padding:8px;background:#2a1749;border-radius:10px}
+.ts-t{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}.ts-t td{padding:6px 5px;border-bottom:1px solid #34264f}.ts-t td:first-child{width:34px}.ts-t td:nth-child(3){color:#cbb5ff;text-align:right}.ts-t td:last-child{text-align:right;width:46px}
+.ts-t tr.me{background:rgba(240,68,173,.2);font-weight:800}.ts-t .dots{text-align:center;color:#cbb5ff}
+.tstrip{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#2a1749;border-radius:10px;padding:6px 8px 6px 12px;margin-bottom:8px;font-size:12.5px;font-weight:800}.tstrip button{border:1px solid #6a4aa8;background:#281641;color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700}
+
 .online-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;margin:6px 0;border-radius:12px;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-492467,#492467)}
 .online-bar.active{border-color:var(--c-f044ad,#f044ad);box-shadow:0 0 12px rgba(var(--pink-rgb,240,68,173),.5)}
 .online-bar .nm{font-size:16px;font-weight:bold}
@@ -5042,6 +5047,72 @@ body.online-lock{overflow:hidden}
     startGame(ev.game);
   }
 
+
+  // ----- tournament standings (position, points, top players) -----
+  const TS = { rank: null, total: 0, score: null, top: [], at: 0, paused: false, id: null };
+  const kpath = t => (t.kind === "swiss" ? "swiss" : "tournament");
+  const meName = () => { try { return (localStorage.getItem("chessnet_lichess_name") || "").toLowerCase(); } catch (e) { return ""; } };
+  async function loadStandings() {
+    if (!lobby) return;
+    const t = lobby;
+    if (TS.id !== t.id) { Object.assign(TS, { rank: null, total: 0, score: null, top: [], at: 0, paused: false, id: t.id }); }
+    try {
+      const res = await fetch(API + "/api/" + kpath(t) + "/" + encodeURIComponent(t.id) + "/results?nb=500", { headers: Object.assign({ Accept: "application/x-ndjson" }, auth()) });
+      if (!res.ok) return;
+      const rows = (await res.text()).split("\n").filter(l => l.trim()).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+      if (!lobby || lobby.id !== t.id) return;
+      const me = meName();
+      TS.total = rows.length; TS.top = rows.slice(0, 5);
+      const mine = rows.find(r => String(r.username || "").toLowerCase() === me);
+      TS.rank = mine ? mine.rank : null; TS.score = mine ? (mine.score != null ? mine.score : mine.points) : null;
+      TS.mine = mine || null; TS.at = Date.now();
+      drawStandings();
+    } catch (e) {}
+  }
+  function stLine() {
+    if (TS.paused) return "Paused · your points are kept";
+    if (TS.rank == null) return TS.total ? "Not ranked yet · play a game to join the table" : "Waiting for players";
+    return "Position " + TS.rank + " of " + TS.total + (TS.score != null ? " · " + TS.score + " pts" : "");
+  }
+  function drawStandings() {
+    const box = inner.querySelector("#lb-st"), strip = inner.querySelector("#tstrip");
+    const medal = ["🥇", "🥈", "🥉"];
+    const me = meName();
+    if (box) {
+      const esc = x => String(x).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      let rows = TS.top.map(r => '<tr class="' + (String(r.username).toLowerCase() === me ? "me" : "") + '"><td>' + (medal[r.rank - 1] || r.rank) + "</td><td>" + esc(r.username) + "</td><td>" + (r.rating || "") + "</td><td><b>" + (r.score != null ? r.score : r.points) + "</b></td></tr>").join("");
+      if (TS.mine && TS.mine.rank > 5) rows += '<tr><td colspan="4" class="dots">…</td></tr><tr class="me"><td>' + TS.mine.rank + "</td><td>" + esc(TS.mine.username) + "</td><td>" + (TS.mine.rating || "") + "</td><td><b>" + (TS.mine.score != null ? TS.mine.score : TS.mine.points) + "</b></td></tr>";
+      box.innerHTML = '<div class="ts-me">' + esc(stLine()) + "</div>" + (rows ? '<table class="ts-t">' + rows + "</table>" : "");
+    }
+    if (strip) strip.querySelector("[data-pos]").textContent = stLine();
+  }
+  function setPaused(p) {
+    TS.paused = p;
+    const b = inner.querySelector("#lb-leave"), m = inner.querySelector("#lb-msg"), tm = inner.querySelector(".online-msg:not(.error)");
+    if (b) { b.textContent = p ? "Resume tournament" : "Pause tournament"; }
+    if (tm && tm.id !== "lb-msg" && inner.querySelector("#lb-leave")) tm.textContent = p ? "You are paused. You will not be paired. Your points are kept. Tap Resume when your network or time is back." : "You have joined. Keep this screen open and your phone awake. Each game opens here by itself when Lichess pairs you.";
+    const sb = inner.querySelector("#tstrip [data-pause]"); if (sb) sb.textContent = p ? "Resume" : "Pause";
+    drawStandings();
+  }
+  async function togglePause() {
+    if (!lobby) return;
+    const t = lobby, msg = inner.querySelector("#lb-msg");
+    try {
+      if (!TS.paused) {
+        if (G && !G.over && !confirm("Pause after this game? You finish this game, then you are not paired again until you resume.")) return;
+        await post("/api/" + kpath(t) + "/" + encodeURIComponent(t.id) + "/withdraw");
+        setPaused(true); if (window.chessnetToast) window.chessnetToast("Paused. Your points are kept.");
+      } else {
+        await post("/api/" + kpath(t) + "/" + encodeURIComponent(t.id) + "/join");
+        setPaused(false); if (window.chessnetToast) window.chessnetToast("You are back in the tournament.");
+      }
+      if (msg) msg.textContent = "";
+    } catch (e) {
+      if (msg) msg.textContent = TS.paused ? "Could not resume. The tournament may have ended, or reconnect Lichess." : "Could not pause. Try again.";
+    }
+  }
+  setInterval(() => { if (lobby && !document.hidden && Date.now() - TS.at > 15000) loadStandings(); }, 5000);
+
   // ---------- TOURNAMENT WAITING ROOM ----------
   function showLobby() {
     if (!lobby) return;
@@ -5057,20 +5128,14 @@ body.online-lock{overflow:hidden}
         '<p class="online-count" id="lb-time" style="font-size:20px"></p>' +
         '<p class="online-msg">You have joined. Keep this screen open and your phone awake. Each game opens here by itself when Lichess pairs you.</p>' +
         '<p class="online-msg error" id="lb-msg"></p>' +
-        '<a class="btn btn-outline" id="lb-link" target="_blank" rel="noopener" style="display:block;margin-top:10px">Standings on Lichess</a>' +
-        '<button type="button" class="btn btn-outline" id="lb-leave" style="width:100%;margin-top:8px">Pause / leave tournament</button>' +
+        '<div id="lb-st" class="ts-box"><div class="ts-me">Loading standings...</div></div>' +
+        '<button type="button" class="btn" id="lb-leave" style="width:100%;margin-top:10px">Pause tournament</button>' +
+        '<a class="btn btn-outline" id="lb-link" target="_blank" rel="noopener" style="display:block;margin-top:8px">Full standings on Lichess</a>' +
       "</div>";
     inner.querySelector("#lb-name").textContent = t.name;
     inner.querySelector("#lb-link").href = API + (t.kind === "swiss" ? "/swiss/" : "/tournament/") + t.id;
-    inner.querySelector("#lb-leave").onclick = async () => {
-      if (!confirm("Stop being paired in this tournament?")) return;
-      try {
-        await post("/api/" + t.kind + "/" + t.id + "/withdraw");
-        closeOverlay();
-      } catch (e) {
-        inner.querySelector("#lb-msg").textContent = "Could not leave. Try again, or leave on Lichess.";
-      }
-    };
+    inner.querySelector("#lb-leave").onclick = togglePause;
+    setPaused(TS.id === t.id && TS.paused); drawStandings(); loadStandings();
     const tick = () => {
       const el = inner.querySelector("#lb-time");
       if (!el) return;
@@ -5309,9 +5374,12 @@ body.online-lock{overflow:hidden}
     return Math.max(0, ms);
   }
 
+  inner.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-pause]")) togglePause(); });
   function renderGame() {
+    setTimeout(() => drawStandings(), 60);
     inner.innerHTML =
       '<div class="online-top"><span id="on-title">♟ Online game</span><span class="on-tools"><button type="button" class="on-ico" id="on-snd" aria-label="Sound"></button><button type="button" class="on-ico" id="on-zen" aria-label="Zen mode">ZEN</button><button type="button" class="on-ico" id="on-set" aria-label="Game options"><i class="ti ti-settings"></i></button></span></div>' +
+      (lobby ? '<div class="tstrip" id="tstrip"><span data-pos></span><button type="button" data-pause>' + (TS.paused ? "Resume" : "Pause") + '</button></div>' : "") +
       '<div class="online-bar" id="on-top"><div><span class="nm"></span><span class="rt"></span></div><span class="ck">--:--</span></div>' +
       '<div id="on-board-holder"></div>' +
       '<div class="online-bar" id="on-bottom"><div><span class="nm"></span><span class="rt"></span></div><span class="ck">--:--</span></div>' +
@@ -12836,6 +12904,20 @@ body{-webkit-tap-highlight-color:transparent}
 .cn-ev-card .im{height:84px;border-radius:12px;background:#2a1749 center/cover;position:relative;margin-bottom:6px}
 .cn-ev-card .cn-live{position:absolute;top:6px;left:6px}
 .cn-ev-card b{display:block;font-size:12.5px;line-height:1.25}.cn-ev-card small{color:#cbb5ff;font-size:11px}
+.rv1{max-width:520px;margin:0 auto}.rv-pl{display:flex;justify-content:space-between;align-items:baseline;padding:6px 2px;font-size:13px}.rv-pl em{font-style:normal;color:#cbb5ff;font-size:12px}
+.rv-bw{display:grid;grid-template-columns:12px 1fr;gap:6px;align-items:stretch}.rv-eb{position:relative;border-radius:6px;overflow:hidden;background:#222}.rv-eb div{position:absolute;left:0;right:0;transition:height .25s}
+.rv1 .cn-mb{max-width:none;border-radius:8px}.rv1 .cn-mb i{font-size:clamp(18px,7.2vw,34px)}.rv1 .cn-mb i.from{box-shadow:inset 0 0 0 100px rgba(255,214,77,.38)}.rv1 .cn-mb i.to{box-shadow:inset 0 0 0 100px rgba(255,214,77,.55)}
+.rv1 .cn-mb i.bfrom{box-shadow:inset 0 0 0 100px rgba(85,223,160,.4)}.rv1 .cn-mb i.bto{box-shadow:inset 0 0 0 100px rgba(85,223,160,.7)}
+.rv-k{display:flex;gap:10px;align-items:center;background:#1b1232;border:1px solid #34264f;border-radius:14px;padding:10px 12px;margin:8px 0;min-height:58px}.rv-k p{margin:2px 0 0;font-size:12.5px;color:#cbb5ff}
+.rv-ic{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;color:#0b0716;font-size:14px}
+.rv-nav{display:flex;gap:6px;justify-content:center}.rv-nav button{flex:1;max-width:84px;padding:12px 0;border-radius:12px;border:1px solid #6a4aa8;background:#281641;color:#fff;font-size:18px;font-weight:700}
+.rv-nav .hint{font-size:11px;max-width:96px;color:#55dfa0}.rv-nav .hint.on{background:#55dfa0;color:#0b0716}
+.rv-mv{display:flex;gap:4px;overflow-x:auto;padding:10px 0;scrollbar-width:none;position:relative}.rv-m{flex:none;border:1px solid #34264f;background:#1b1232;color:#fff;border-radius:8px;padding:5px 8px;font-size:12px;display:flex;gap:5px;align-items:center}
+.rv-m i{width:8px;height:8px;border-radius:50%}.rv-m.on{background:#6a2fd6;border-color:#f044ad}
+.rv-sum{margin-top:6px}.rv-sum summary{padding:12px;background:#1b1232;border:1px solid #34264f;border-radius:12px;font-weight:700;font-size:13px;cursor:pointer}
+.cn-ev-card{flex-basis:165px}.cn-qi{display:block;color:#fff;font-weight:700;font-size:11px;margin-top:2px}
+.cn-pred{background:#1b1232;border:1px solid #34264f;border-radius:14px;padding:10px;margin-bottom:10px}.cn-pk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.cn-pk button{border:1px solid #6a4aa8;background:#281641;color:#fff;border-radius:10px;padding:8px 4px}.cn-pk button.on{background:#6a2fd6;border-color:#f044ad}.cn-pk small,.cn-pred>small{display:block;color:#cbb5ff;font-size:11px}.cn-pred a{color:#f044ad}
+.cn-goal{text-align:center;margin:10px 0}.cn-goal .cn-acc{display:flex;justify-content:center}.cn-num{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #6a4aa8;background:#1b1232;color:#fff;font-size:16px}
 .cn-hero{height:150px;border-radius:14px;background:#2a1749 center/cover;margin-bottom:10px}
 .cn-score{background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-radius:14px;padding:10px;margin-bottom:10px}
 .cn-sw{overflow-x:auto}.cn-score table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px}
@@ -13371,12 +13453,12 @@ async function cloudEval(fen) {
   return r;
 }
 function advText(cp) { return Math.abs(cp) < 30 ? "Equal" : (cp > 0 ? "White" : "Black") + " +" + (Math.abs(cp) >= 9000 ? "M" : (Math.abs(cp) / 100).toFixed(1)); }
-function miniBoard(fen, flip) {
+function miniBoard(fen, flip, hl) {
   const rows = (fen || "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR").split(" ")[0].split("/");
   let sq = [];
   rows.forEach((row, r) => { let c = 0; for (const ch of row) { if (/\d/.test(ch)) { for (let i = 0; i < +ch; i++) { sq.push([r, c++, ""]); } } else sq.push([r, c++, ch]); } });
   if (flip) sq = sq.reverse().map(x => x);
-  return '<div class="cn-mb">' + sq.map(x => '<i class="' + ((x[0] + x[1]) % 2 ? "d" : "l") + '">' + (x[2] ? '<b class="' + (x[2] === x[2].toLowerCase() ? "bk" : "wh") + '">' + GLY[x[2].toLowerCase()] + "</b>" : "") + "</i>").join("") + "</div>";
+  return '<div class="cn-mb">' + sq.map(x => '<i class="' + ((x[0] + x[1]) % 2 ? "d" : "l") + ((hl && hl[x[0] * 8 + x[1]]) ? " " + hl[x[0] * 8 + x[1]] : "") + '">' + (x[2] ? '<b class="' + (x[2] === x[2].toLowerCase() ? "bk" : "wh") + '">' + GLY[x[2].toLowerCase()] + "</b>" : "") + "</i>").join("") + "</div>";
 }
 function evalBar(cp, src) {
   const w = Math.round(winPct(cp));
@@ -13444,15 +13526,65 @@ async function fillEvents() {
     const items = rows.sort((a, b) => (b.round.ongoing ? 1 : 0) - (a.round.ongoing ? 1 : 0) || (b.round.startsAt || 0) - (a.round.startsAt || 0)).slice(0, 8);
     if (!items.length) { e.innerHTML = '<div class="cn-msg">No events right now.</div>'; return; }
     e.innerHTML = "";
-    items.forEach(r => {
+    items.forEach((r, idx) => {
       const el = document.createElement("div"); el.className = "cn-ev-card";
-      el.innerHTML = '<div class="im" style="background-image:url(\'' + safe(r.tour.image || "") + '\')">' + (r.round.ongoing ? '<span class="cn-live"><i></i>LIVE</span>' : "") + "</div><b>" + safe(r.tour.name) + "</b><small>" + safe(r.round.name || "") + (r.round.startsAt ? " · " + new Date(r.round.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "") + "</small>";
+      el.innerHTML = '<div class="im" style="background-image:url(\'' + safe(r.tour.image || "") + '\')">' + (r.round.ongoing ? '<span class="cn-live"><i></i>LIVE</span>' : "") + "</div><b>" + safe(r.tour.name) + "</b><small>" + safe(r.round.name || "") + (r.round.ongoing ? "" : r.round.startsAt ? " \u00B7 " + (r.round.startsAt > Date.now() ? "starts " + whenText(r.round.startsAt) : new Date(r.round.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })) : "") + '</small><small class="cn-qi" data-qi></small>';
       el.onclick = () => openRound(r.round.id, r.tour.name + " · " + (r.round.name || ""), r.round.url, r.tour.id, r.tour.image);
       e.appendChild(el);
+      if (idx < 4) quickInfo(r.tour.id, r.round.id, el);
     });
   } catch (err) { e.innerHTML = '<div class="cn-msg">' + (navigator.onLine === false ? "You are offline." : "Events could not load.") + "</div>"; }
 }
 
+
+function whenText(ts) {
+  const d = new Date(ts), now = new Date(), diff = ts - now.getTime();
+  if (diff <= 0) return "now";
+  const hm = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const day0 = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const dd = Math.round((day0(d) - day0(now)) / 864e5);
+  if (diff < 6 * 36e5) { const m = Math.round(diff / 6e4); return "in " + (m >= 60 ? Math.floor(m / 60) + "h " : "") + (m % 60) + "m (" + hm + ")"; }
+  return (dd === 0 ? "today" : dd === 1 ? "tomorrow" : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })) + " " + hm;
+}
+const QI = {};
+// score + next game for head-to-head broadcasts, shown on the event card
+async function quickInfo(tourId, roundId, el) {
+  const line = $("[data-qi]", el); if (!line) return;
+  try {
+    let q = QI[tourId];
+    if (!q || Date.now() - q.at > 60000) {
+      const data = await jget("/api/broadcast/" + encodeURIComponent(tourId));
+      const rounds = (data.rounds || []).slice().sort((a, b) => (a.startsAt || 0) - (b.startsAt || 0));
+      q = QI[tourId] = { at: Date.now(), rounds: rounds, score: null };
+      if (rounds.length && rounds.length <= 24) {
+        const cur = rounds.find(r => r.id === roundId) || rounds[0];
+        const rs = await fetch(API + "/api/broadcast/round/" + encodeURIComponent(cur.id) + ".pgn", { headers: HD("application/x-chess-pgn") });
+        const gs = rs.ok ? parsePgn(await rs.text()) : [];
+        if (gs.length === 1) {
+          const A = gs[0].h.White, B = gs[0].h.Black;
+          let a = 0, b = 0, played = 0;
+          await Promise.all(rounds.map(async r => {
+            try {
+              const x = await fetch(API + "/api/broadcast/round/" + encodeURIComponent(r.id) + ".pgn", { headers: HD("application/x-chess-pgn") });
+              if (!x.ok) return;
+              const g = parsePgn(await x.text()).find(y => [y.h.White, y.h.Black].includes(A) && [y.h.White, y.h.Black].includes(B));
+              if (!g || g.h.Result === "*") return;
+              const aw = g.h.White === A, res = g.h.Result;
+              played++; if (res === "1/2-1/2") { a += .5; b += .5; } else if ((res === "1-0") === aw) a += 1; else b += 1;
+            } catch (e) {}
+          }));
+          const last = n => String(n).split(",")[0].trim();
+          q.score = played ? last(A) + " " + a + " – " + b + " " + last(B) : null;
+        }
+      }
+    }
+    const next = q.rounds.find(r => r.startsAt && r.startsAt > Date.now() && !r.ongoing && !r.finished);
+    const parts = [];
+    if (q.score) parts.push(q.score);
+    if (next) parts.push("Next: " + (next.name || "round") + " " + whenText(next.startsAt));
+    if (parts.length) line.innerHTML = parts.map(x => safe(x)).join("<br>");
+  } catch (e) {}
+}
 // head-to-head match scoreboard (G1..Gn and total) built from the real round results
 async function matchScore(tourId, h0, box, closed) {
   try {
@@ -13541,6 +13673,7 @@ function openRound(id, title, url, tourId, image) {
       for (let i = 0; i < games.length; i += 3) evs.push(...await Promise.all(games.slice(i, i + 3).map(g => g.fen ? cloudEval(g.fen) : Promise.resolve({ cp: 0, src: "material" }))));
       if (o._closed) return;
       if (games.length === 1 && tourId && !scDone) { scDone = true; matchScore(tourId, games[0].h, $("[data-sc]", o.body), () => o._closed); }
+      if (games.length === 1 && tourId && games[0].h.Result === "*" && !o._pr) { o._pr = true; const pb = document.createElement("div"); $("[data-sc]", o.body).insertAdjacentElement("afterend", pb); predictBox(id, tourId, games[0].h, pb, () => o._closed); }
       l.innerHTML = "";
       games.sort((a, b) => (b.h.Result === "*") - (a.h.Result === "*")).forEach((g, i) => {
         const ev = evs[games.indexOf(g)] || { cp: 0, src: "material" }, h = g.h, live = h.Result === "*";
@@ -13639,7 +13772,8 @@ function reviewHtml(gm, an, color) {
   const me = color === "white", mine = an.moves.filter(m => m.white === me), theirs = an.moves.filter(m => m.white !== me);
   const nm = c => (gm.players[c].user && gm.players[c].user.name) || (gm.players[c].aiLevel ? "Stockfish level " + gm.players[c].aiLevel : "Anonymous");
   const myN = nm(color), opN = nm(me ? "black" : "white");
-  const count = (list, c) => list.filter(m => m.cls === c).length;
+  const GOODK = ["brilliant", "great", "best", "excellent", "good"];
+  const count = (list, c) => list.filter(m => c === "good" ? GOODK.includes(m.k || m.cls) : (m.k || m.cls) === c).length;
   const accMe = avg(mine.map(m => m.acc)), accOp = avg(theirs.map(m => m.acc));
   const res = gm.winner ? (gm.winner === color ? "You won" : "You lost") : "Draw";
   const how = { mate: "by checkmate", resign: "by resignation", outoftime: "on time", timeout: "on time", stalemate: "by stalemate", draw: "by agreement" }[gm.status] || "";
@@ -13679,11 +13813,92 @@ function reviewHtml(gm, an, color) {
   const row = (lab, c, cls) => '<tr class="' + cls + '"><td>' + lab + "</td><td>" + count(mine, c) + "</td><td>" + count(theirs, c) + "</td></tr>";
   return '<div class="cn-rv"><div class="cn-sub"><b>' + res + "</b> " + how + (gm.opening ? " · " + safe(gm.opening.name) : "") + "</div>" +
     '<div class="cn-accs">' + ring(accMe, myN, true) + ring(accOp, opN, false) + "</div>" + svg +
-    '<table class="cn-ct"><tr><th></th><th>You</th><th>Opponent</th></tr>' + row("Good moves", "good", "g") + row("Inaccuracies", "inaccuracy", "i") + row("Mistakes", "mistake", "m") + row("Blunders", "blunder", "b") + "</table>" +
+    '<table class="cn-ct"><tr><th></th><th>You</th><th>Opponent</th></tr>' + row("Brilliant", "brilliant", "g") + row("Great", "great", "g") + row("Best", "best", "g") + row("Other good moves", "good", "g") + row("Inaccuracies", "inaccuracy", "i") + row("Mistakes", "mistake", "m") + row("Blunders", "blunder", "b") + "</table>" +
     '<div class="cn-lab">Your accuracy by phase</div>' + phHtml +
     '<div class="cn-lab">Strengths</div><ul class="cn-ls ok">' + (good.length ? good.map(x => "<li>" + safe(x) + "</li>").join("") : "<li>Keep playing: more games give a clearer picture.</li>") + "</ul>" +
     '<div class="cn-lab">Work on</div><ul class="cn-ls no">' + (work.length ? work.map(x => "<li>" + safe(x) + "</li>").join("") : "<li>Nothing stands out. Well played.</li>") + "</ul>" +
     '<div class="cn-lab">Key moments</div>' + keyHtml + '<p class="cn-msg">Source: ' + safe(an.source) + ". <a href=\"" + API + "/" + safe(gm.id) + '" target="_blank" rel="noopener">Open game on Lichess</a></p></div>';
+}
+
+// ----- move labels: brilliant, great, best, excellent, good, inaccuracy, mistake, blunder -----
+const PVAL = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+function material(fen, white) { let t = 0; for (const ch of fen.split(" ")[0]) { const v = PVAL[ch.toLowerCase()]; if (v && (ch === ch.toUpperCase()) === white) t += v; } return t; }
+function classify(an) {
+  const ms = an.moves;
+  ms.forEach((m, idx) => {
+    const wp = c => m.white ? winPct(c) : 100 - winPct(c);
+    const before = wp(m.cpBefore), after = wp(m.cpAfter), loss = Math.max(0, m.loss);
+    let k = loss >= 30 ? "blunder" : loss >= 20 ? "mistake" : loss >= 10 ? "inaccuracy" : loss >= 4 ? "good" : loss >= 1.5 ? "excellent" : "best";
+    if (loss < 2 && before < 92) {
+      const next = ms[idx + 1];
+      const lost = next ? material(m.before, m.white) - material(next.fen, m.white) - (material(m.before, !m.white) - material(next.fen, !m.white)) : 0;
+      const prev = ms[idx - 1];
+      if (lost >= 2 && after >= 45) k = "brilliant";
+      else if (prev && (prev.k === "blunder" || prev.k === "mistake") && after >= 60 && before <= 75 && (m.best == null)) k = "great";
+    }
+    if (m.i <= 8 && loss < 3 && k !== "brilliant") k = "best";
+    m.k = k;
+  });
+  return an;
+}
+const KIND = {
+  brilliant: ["!!", "#26c6b9", "Brilliant"], great: ["!", "#5b9dff", "Great move"], best: ["★", "#55dfa0", "Best"], excellent: ["✓", "#8fe07a", "Excellent"],
+  good: ["✓", "#b5c66a", "Good"], inaccuracy: ["?!", "#ffd34d", "Inaccuracy"], mistake: ["?", "#ffa94d", "Mistake"], blunder: ["??", "#ff4d5e", "Blunder"]
+};
+function sqIdx(s) { return (8 - Number(s[1])) * 8 + (s.charCodeAt(0) - 97); }
+function moveSquares(fen, san) { try { const t = new Chess(fen); const m = t.move(san, { sloppy: true }); return m ? [sqIdx(m.from), sqIdx(m.to)] : null; } catch (e) { return null; } }
+
+// one screen: board, move label, controls
+function reviewScreen(o, gm, an, color) {
+  classify(an);
+  const me = color === "white", flip = !me;
+  const nm = c => (gm.players[c].user && gm.players[c].user.name) || (gm.players[c].aiLevel ? "Stockfish " + gm.players[c].aiLevel : "Anonymous");
+  const rt = c => gm.players[c].rating ? " " + gm.players[c].rating : "";
+  const mine = an.moves.filter(m => m.white === me), theirs = an.moves.filter(m => m.white !== me);
+  const acc = l => { const a = avg(l.map(m => m.acc)); return a == null ? "-" : Math.round(a) + "%"; };
+  const top = flip ? "white" : "black", bot = flip ? "black" : "white";
+  let i = an.n && an.moves.length ? 0 : 0, hint = false;
+  const strip = an.moves.map(m => '<button type="button" class="rv-m" data-i="' + m.i + '"><i style="background:' + KIND[m.k][1] + '"></i>' + (m.white ? Math.ceil(m.i / 2) + "." : "") + safe(m.san) + "</button>").join("");
+  o.body.innerHTML = '<div class="rv1"><div class="rv-pl"><span><b>' + safe(nm(top)) + "</b>" + safe(rt(top)) + '</span><em>' + (top === color ? acc(mine) : acc(theirs)) + ' accuracy</em></div>' +
+    '<div class="rv-bw"><div class="rv-eb"><div data-eb></div></div><div data-bd></div></div>' +
+    '<div class="rv-pl"><span><b>' + safe(nm(bot)) + "</b>" + safe(rt(bot)) + '</span><em>' + (bot === color ? acc(mine) : acc(theirs)) + ' accuracy</em></div>' +
+    '<div class="rv-lbl" data-l></div>' +
+    '<div class="rv-nav"><button type="button" data-n="s">⏮</button><button type="button" data-n="p">‹</button><button type="button" data-n="h" class="hint">Best move</button><button type="button" data-n="n">›</button><button type="button" data-n="e">⏭</button></div>' +
+    '<div class="rv-mv" data-mv>' + strip + '</div>' +
+    '<details class="rv-sum"><summary>Full summary: accuracy, strengths, weaknesses</summary>' + reviewHtml(gm, an, color) + "</details></div>";
+  const draw = () => {
+    const m = i ? an.moves[i - 1] : null, fen = i ? m.fen : an.moves[0] ? an.moves[0].before : null;
+    const hl = {};
+    if (m) { const sq = moveSquares(m.before, m.san); if (sq) { hl[sq[0]] = "from"; hl[sq[1]] = "to"; } }
+    if (m && hint && m.best) { const bs = moveSquares(m.before, m.best); if (bs) { hl[bs[0]] = "bfrom"; hl[bs[1]] = "bto"; } }
+    const flipIdx = {}; Object.keys(hl).forEach(k => { flipIdx[k] = hl[k]; });
+    $("[data-bd]", o.body).innerHTML = miniBoard(fen, flip, flip ? Object.fromEntries(Object.entries(hl).map(([k, v]) => [63 - k, v])) : hl);
+    const cp = i ? m.cpAfter : an.cps[0] || 0, w = winPct(cp);
+    $("[data-eb] ", o.body).style.cssText = "height:" + (flip ? 100 - w : w) + "%;" + (flip ? "top:0;background:#222" : "bottom:0;background:#f2f2f7");
+    const eb = $("[data-eb]", o.body).parentNode; eb.style.background = flip ? "#f2f2f7" : "#222";
+    const l = $("[data-l]", o.body);
+    if (!m) l.innerHTML = '<div class="rv-k"><b>Start of the game</b><p>' + (gm.opening ? safe(gm.opening.name) : "Use ‹ › to step through every move.") + "</p></div>";
+    else {
+      const K = KIND[m.k], who = m.white === me ? "Your move" : "Opponent's move";
+      const bad = ["inaccuracy", "mistake", "blunder"].includes(m.k);
+      l.innerHTML = '<div class="rv-k"><span class="rv-ic" style="background:' + K[1] + '">' + K[0] + "</span><div><b>" + Math.ceil(m.i / 2) + (m.white ? ". " : "... ") + safe(m.san) + " · " + K[2] + "</b><p>" + who + " · " + advText(m.cpAfter) +
+        (bad ? (m.best ? ". Better was <b>" + safe(m.best) + "</b>." : ".") + " Lost about " + Math.round(m.loss) + "% winning chances." : m.k === "brilliant" ? ". A sacrifice that works." : m.k === "great" ? ". A strong reply to the last mistake." : "") + "</p></div></div>";
+    }
+    $$(".rv-m", o.body).forEach(b => b.classList.toggle("on", Number(b.dataset.i) === i));
+    const on = $(".rv-m.on", o.body); if (on) on.parentNode.scrollLeft = on.offsetLeft - 80;
+    const hb = $('[data-n="h"]', o.body); hb.classList.toggle("on", hint); hb.style.visibility = m && m.best && ["inaccuracy", "mistake", "blunder"].includes(m.k) ? "visible" : "hidden";
+  };
+  const go = n => { const old = i; i = Math.max(0, Math.min(an.moves.length, n)); if (i !== old && i) { const mv = an.moves[i - 1]; try { window.chessnetSound && window.chessnetSound.play(/x/.test(mv.san) ? "capture" : "move"); } catch (e) {} } hint = false; draw(); };
+  o.body.onclick = e => {
+    const n = e.target.closest("[data-n]"), b = e.target.closest(".rv-m");
+    if (b) go(Number(b.dataset.i));
+    else if (n) { const a = n.dataset.n; if (a === "s") go(0); else if (a === "e") go(an.moves.length); else if (a === "p") go(i - 1); else if (a === "n") go(i + 1); else if (a === "h") { hint = !hint; draw(); } }
+  };
+  const key = e => { if (o._closed) { document.removeEventListener("keydown", key); return; } if (e.key === "ArrowLeft") go(i - 1); else if (e.key === "ArrowRight") go(i + 1); };
+  document.addEventListener("keydown", key);
+  // start on the biggest mistake of yours, or the first move
+  const worst = mine.slice().sort((a, b) => b.loss - a.loss)[0];
+  go(worst && worst.loss >= 10 ? worst.i : 0); if (!(worst && worst.loss >= 10)) draw();
 }
 window.chessnetReview = {
   async open(gameId, color) {
@@ -13699,7 +13914,7 @@ window.chessnetReview = {
         if (o._closed) return;
         try { keep(ck, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n })); } catch (e) {}
       }
-      o.body.innerHTML = reviewHtml(gm, an, color || "white");
+      reviewScreen(o, gm, an, color || "white");
     } catch (e) { o.body.innerHTML = '<div class="cn-msg">' + (navigator.onLine === false ? "You are offline." : "The review could not be made. " + safe(e.message)) + "</div>"; }
   }
 };
@@ -13710,9 +13925,9 @@ function addActions() {
   const nb = document.getElementById("nl-newsbox"), box = homeBox;
   if (!box || !box.isConnected || $("[data-qa]", box)) return;
   const row = document.createElement("div"); row.className = "cn-qa"; row.setAttribute("data-qa", "1");
-  row.innerHTML = '<button type="button" data-a="fr">Friends</button><button type="button" data-a="rush">Puzzle Rush</button><button type="button" data-a="rev">Review last game</button><button type="button" data-a="bd">Badges</button>';
+  row.innerHTML = '<button type="button" data-a="fr">Friends</button><button type="button" data-a="rush">Puzzle Rush</button><button type="button" data-a="rev">Review last game</button><button type="button" data-a="bd">Badges</button><button type="button" data-a="goal">Rating goal</button>';
   box.insertAdjacentElement("afterbegin", row);
-  row.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (a === "fr") friends(); else if (a === "rush") rush(); else if (a === "rev") reviewLast(); else if (a === "bd") badgesView(); };
+  row.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (a === "fr") friends(); else if (a === "rush") rush(); else if (a === "rev") reviewLast(); else if (a === "bd") badgesView(); else if (a === "goal") goalView(); };
 }
 setInterval(addActions, 1500);
 async function reviewLast() {
@@ -13725,6 +13940,96 @@ async function reviewLast() {
   } catch (e) { toast(e.message); }
 }
 
+
+// ===== MATCH PREDICTIONS (club members pick the winner; best predictors on a leaderboard) =====
+function sdb() { return window.chessnetSupabase; }
+async function predictBox(roundId, tourId, h0, box, closed) {
+  const db = sdb(); if (!db || !box) return;
+  try {
+    const sess = (await db.auth.getSession()).data.session; if (!sess) return;
+    const A = h0.White, B = h0.Black, last = n => String(n).split(",")[0].trim();
+    const draw = () => {
+      db.from("chessnet_predictions").select("pick,user_id").eq("round_id", roundId).then(r => {
+        if (closed() || r.error) return;
+        const rows = r.data || [], c = { a: 0, b: 0, draw: 0 }; rows.forEach(x => { if (c[x.pick] != null) c[x.pick]++; });
+        const mine = (rows.find(x => x.user_id === sess.user.id) || {}).pick, tot = rows.length || 1;
+        const btn = (k, label) => '<button type="button" data-pk="' + k + '" class="' + (mine === k ? "on" : "") + '"><b>' + safe(label) + "</b><small>" + Math.round(c[k] / tot * 100) + "% · " + c[k] + "</small></button>";
+        box.innerHTML = '<div class="cn-pred"><b>Who wins this game?</b><div class="cn-pk">' + btn("a", last(A)) + btn("draw", "Draw") + btn("b", last(B)) + '</div><small>' + (mine ? "Your pick is saved. You can change it until the game ends." : "Pick before the game ends.") + ' <a href="#" data-lb>Predictor leaderboard</a></small></div>';
+      });
+    };
+    draw();
+    box.onclick = async e => {
+      if (e.target.closest("[data-lb]")) { e.preventDefault(); predictLeaderboard(); return; }
+      const b = e.target.closest("[data-pk]"); if (!b) return;
+      const k = b.dataset.pk, name = k === "a" ? A : k === "b" ? B : "Draw";
+      const uname = (localStorage.getItem("chessnet_lichess_name") || (sess.user.user_metadata && sess.user.user_metadata.display_name) || "Player");
+      const r = await db.from("chessnet_predictions").upsert({ round_id: roundId, tour_id: tourId, user_id: sess.user.id, username: uname, pick: k, pick_name: name }, { onConflict: "round_id,user_id" });
+      if (r && r.error) { toast("Could not save your pick. Ask the admin to run the v3 SQL."); return; }
+      toast("Pick saved: " + name); draw();
+    };
+  } catch (e) {}
+}
+async function predictLeaderboard() {
+  const o = overlay("Predictor leaderboard");
+  o.body.innerHTML = '<div class="cn-msg">Counting points...</div>';
+  try {
+    const db = sdb();
+    const r = await db.from("chessnet_predictions").select("round_id,user_id,username,pick,pick_name,tour_id").limit(2000);
+    if (r.error) throw new Error("The predictions table is not set up yet.");
+    const rows = r.data || [], ids = [...new Set(rows.map(x => x.round_id))].slice(0, 40);
+    const result = {};
+    await Promise.all(ids.map(async id => {
+      try {
+        const x = await fetch(API + "/api/broadcast/round/" + encodeURIComponent(id) + ".pgn", { headers: HD("application/x-chess-pgn") });
+        if (!x.ok) return;
+        const g = parsePgn(await x.text())[0]; if (!g || g.h.Result === "*") return;
+        result[id] = { r: g.h.Result, w: g.h.White, b: g.h.Black };
+      } catch (e) {}
+    }));
+    const pts = {};
+    rows.forEach(x => {
+      const res = result[x.round_id]; if (!res) return;
+      const u = pts[x.user_id] || (pts[x.user_id] = { n: x.username, p: 0, t: 0 }); u.t++;
+      const win = res.r === "1/2-1/2" ? "draw" : res.r === "1-0" ? res.w : res.r === "0-1" ? res.b : null;
+      if (x.pick === "draw" ? win === "draw" : win && win === x.pick_name) u.p++;
+    });
+    const list = Object.values(pts).sort((a, b) => b.p - a.p || a.t - b.t);
+    o.body.innerHTML = list.length ? '<table class="ts-t">' + list.map((u, i) => "<tr><td>" + (["🥇", "🥈", "🥉"][i] || i + 1) + "</td><td>" + safe(u.n) + '</td><td style="text-align:right">' + u.t + " games</td><td><b>" + u.p + "</b></td></tr>").join("") + "</table>" : '<div class="cn-msg">No finished predictions yet. Pick a winner in a live match and come back after the game.</div>';
+  } catch (e) { o.body.innerHTML = '<div class="cn-msg">' + safe(e.message) + "</div>"; }
+}
+// ===== RATING GOAL =====
+function goalView() {
+  const o = overlay("Rating goal");
+  const me = myId(); if (!me) { o.body.innerHTML = '<div class="cn-msg">Connect your Lichess account first.</div>'; return; }
+  const load = () => { try { return JSON.parse(read("chessnet_goal") || "null"); } catch (e) { return null; } };
+  const draw = async () => {
+    const g = load();
+    o.body.innerHTML = '<div class="cn-msg">Loading...</div>';
+    let u = null; try { u = await jget("/api/user/" + encodeURIComponent(me)); } catch (e) {}
+    if (o._closed) return;
+    if (!g) {
+      const cur = k => (u && u.perfs && u.perfs[k] && u.perfs[k].rating) || "-";
+      o.body.innerHTML = '<p class="cn-sub">Pick a target and watch your progress.</p><div class="cn-lab">Rating type</div><div class="cn-chips" data-t>' + ["rapid", "blitz", "bullet"].map((k, i) => '<button type="button" data-k="' + k + '" class="' + (i ? "" : "on") + '">' + k[0].toUpperCase() + k.slice(1) + " " + cur(k) + "</button>").join("") + '</div><div class="cn-lab">Target rating</div><input class="cn-num" type="number" inputmode="numeric" data-v placeholder="e.g. 2000"><button type="button" class="cn-btn" data-s style="margin-top:12px;width:100%">Set my goal</button>';
+      let kind = "rapid";
+      $("[data-t]", o.body).onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; kind = b.dataset.k; $$("[data-k]", o.body).forEach(x => x.classList.toggle("on", x === b)); };
+      $("[data-s]", o.body).onclick = () => {
+        const v = Number($("[data-v]", o.body).value), now = u && u.perfs && u.perfs[kind] && u.perfs[kind].rating;
+        if (!(v > 0 && now)) { toast("Enter a target above your current rating."); return; }
+        if (v <= now) { toast("Your target should be above your current " + now + "."); return; }
+        keep("chessnet_goal", JSON.stringify({ kind: kind, target: v, start: now, at: Date.now() })); draw();
+      };
+      return;
+    }
+    const now = (u && u.perfs && u.perfs[g.kind] && u.perfs[g.kind].rating) || g.start;
+    const pct = Math.max(0, Math.min(100, Math.round((now - g.start) / Math.max(1, g.target - g.start) * 100)));
+    const days = Math.max(1, (Date.now() - g.at) / 864e5), rate = (now - g.start) / days * 7;
+    const left = g.target - now;
+    const eta = left <= 0 ? "" : rate > 0.5 ? "At this pace: about " + Math.max(1, Math.ceil(left / rate)) + " weeks to go." : "Keep playing: your rating has not moved up yet.";
+    o.body.innerHTML = '<div class="cn-goal"><div class="cn-acc me"><div style="width:120px;height:120px;background:conic-gradient(#f044ad 0 ' + pct + '%,#2a1749 0)"><b style="font-size:26px">' + pct + '%</b></div></div><h3>' + g.kind[0].toUpperCase() + g.kind.slice(1) + " " + now + " → " + g.target + "</h3><p>" + (left <= 0 ? "Goal reached! 🏆 Set a new one." : left + " points to go. Started at " + g.start + ". " + eta) + '</p></div><button type="button" class="cn-btn o" data-r style="width:100%">Change goal</button>';
+    $("[data-r]", o.body).onclick = () => { try { localStorage.removeItem("chessnet_goal"); } catch (e) {} draw(); };
+  };
+  draw();
+}
 // ===== PUZZLE RUSH =====
 const THEMES = [["mix", "Mixed"], ["fork", "Forks"], ["pin", "Pins"], ["skewer", "Skewers"], ["mateIn1", "Mate in 1"], ["mateIn2", "Mate in 2"], ["backRankMate", "Back rank"], ["hangingPiece", "Hanging pieces"], ["sacrifice", "Sacrifices"], ["discoveredAttack", "Discovered attacks"], ["endgame", "Endgames"], ["opening", "Openings"]];
 function rush() {
