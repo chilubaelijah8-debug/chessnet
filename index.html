@@ -1473,6 +1473,7 @@ header .main-nav a[href="#quick-match"]{font-size:15px}
 
   <button id="signup-button" style="background:#d4af37;color:#102b46">Create Account</button>
   <button id="login-button" style="background:white;color:#102b46">Log In</button>
+  <button id="forgot-button" type="button" style="background:none;border:0;color:#cbb5ff;text-decoration:underline;margin-top:6px">Forgot password?</button>
 
   <p id="auth-message" style="text-align:center"></p>
 </section>
@@ -2831,6 +2832,18 @@ async function loadWeaknessAnalysis(username) {
     } catch (error) {
       authMessage.textContent = error.message;
     }
+  });
+
+  // FORGOT PASSWORD
+  document.getElementById("forgot-button").addEventListener("click", async () => {
+    const email = document.getElementById("email").value.trim();
+    if (!email) { authMessage.textContent = "Type your email above, then tap Forgot password."; return; }
+    authMessage.textContent = "Sending a reset link...";
+    try {
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      if (error) throw error;
+      authMessage.textContent = "Check your email for a reset link. It may take a minute. Look in spam too.";
+    } catch (err) { authMessage.textContent = /rate|seconds/i.test(err.message || "") ? "Please wait a minute before asking again." : "Could not send the link. Check the email and try again."; }
   });
 
   // LOG IN
@@ -4652,6 +4665,18 @@ body.online-lock{overflow:hidden}
 .online-check input{width:20px;height:20px;accent-color:var(--c-f044ad,#f044ad);flex-shrink:0}
 .online-msg{margin-top:12px;font-size:13px;color:var(--c-cbb5ff,#cbb5ff);line-height:1.5}
 .online-msg.error{color:#ff737d}
+.lb-pin{background:linear-gradient(135deg,#6a2fd6,#a02cc4);border-radius:16px;padding:14px;margin:12px 0 10px;text-align:left}.lb-pin b{font-size:19px;display:block}.lb-pin span{font-size:13px;opacity:.92}
+.lb-rules{margin-top:10px;background:#1b1232;border:1px solid #34264f;border-radius:12px;padding:10px 12px;text-align:left;font-size:13px}.lb-rules summary{font-weight:700;cursor:pointer}.lb-rules p{margin:8px 0 0;color:#e8defc}
+.lb-q{width:100%;box-sizing:border-box;background:#1b1232;border:1px solid #34264f;border-radius:12px;padding:11px 12px;color:#fff;font-size:15px;margin-bottom:6px}
+.lb-lab{display:flex;justify-content:space-between;color:#cbb5ff;font-size:12px;margin:8px 2px;text-align:left}
+.lb-row{display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:center;padding:9px 8px;border-bottom:1px solid #34264f;font-size:14.5px;text-align:left}
+.lb-row.me{background:rgba(240,68,173,.22);border:1px solid #f044ad;border-radius:12px}
+.lb-row .rk{width:30px;height:30px;border-radius:50%;background:#281641;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+.lb-row .rk.g{background:#e9b949;color:#1a1200}.lb-row .rk.s{background:#c3c8d4;color:#111}.lb-row .rk.br{background:#c88a5a;color:#1a0d00}
+.lb-row .nm{font-weight:700;min-width:0;overflow-wrap:anywhere}.lb-row .nm small{display:block;color:#cbb5ff;font-weight:500;font-size:12px;margin-top:2px}
+.lb-row .pts{font-weight:900;font-size:17px;text-align:right}.lb-row .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3b4e;margin-right:6px;box-shadow:0 0 8px #ff3b4e}
+.lb-row .res{display:inline-flex;gap:3px;margin-top:3px}.lb-row .res i{font-style:normal;width:17px;height:17px;border-radius:5px;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#0b0716}
+.lb-row .res .W{background:#55dfa0}.lb-row .res .D{background:#b9b3c9}.lb-row .res .L{background:#ff6a77}.lb-row .tb{color:#ffd34d;font-size:11px;font-weight:700;margin-top:2px}.lb-row .tag{background:#2a1749;border-radius:8px;padding:1px 7px;font-size:11px;color:#cbb5ff}
 .ts-box{margin-top:12px;text-align:left}.ts-me{font-weight:800;font-size:15px;text-align:center;padding:8px;background:#2a1749;border-radius:10px}
 .ts-t{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}.ts-t td{padding:6px 5px;border-bottom:1px solid #34264f}.ts-t td:first-child{width:34px}.ts-t td:nth-child(3){color:#cbb5ff;text-align:right}.ts-t td:last-child{text-align:right;width:46px}
 .ts-t tr.me{background:rgba(240,68,173,.2);font-weight:800}.ts-t .dots{text-align:center;color:#cbb5ff}
@@ -5049,40 +5074,95 @@ body.online-lock{overflow:hidden}
 
 
   // ----- tournament standings (position, points, top players) -----
-  const TS = { rank: null, total: 0, score: null, top: [], at: 0, paused: false, id: null };
+  const TS = { rank: null, total: 0, score: null, top: [], rows: [], hist: {}, live: {}, at: 0, paused: false, id: null, q: "", more: 60, started: false };
   const kpath = t => (t.kind === "swiss" ? "swiss" : "tournament");
   const meName = () => { try { return (localStorage.getItem("chessnet_lichess_name") || "").toLowerCase(); } catch (e) { return ""; } };
+  async function ndjson(url) {
+    const res = await fetch(url, { headers: Object.assign({ Accept: "application/x-ndjson" }, auth()) });
+    if (!res.ok) throw new Error("http " + res.status);
+    return (await res.text()).split("\n").filter(l => l.trim()).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+  }
   async function loadStandings() {
     if (!lobby) return;
     const t = lobby;
-    if (TS.id !== t.id) { Object.assign(TS, { rank: null, total: 0, score: null, top: [], at: 0, paused: false, id: t.id }); }
+    if (TS.id !== t.id) { Object.assign(TS, { rank: null, total: 0, score: null, top: [], rows: [], hist: {}, live: {}, at: 0, paused: false, id: t.id, q: "", more: 60, built: null }); }
     try {
-      const res = await fetch(API + "/api/" + kpath(t) + "/" + encodeURIComponent(t.id) + "/results?nb=500", { headers: Object.assign({ Accept: "application/x-ndjson" }, auth()) });
-      if (!res.ok) return;
-      const rows = (await res.text()).split("\n").filter(l => l.trim()).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+      const base = API + "/api/" + kpath(t) + "/" + encodeURIComponent(t.id);
+      const rows = await ndjson(base + "/results?nb=1000");
+      let games = [];
+      try { games = await ndjson(base + "/games?nb=500&moves=false&tags=false&clocks=false&evals=false&opening=false"); } catch (e) {}
       if (!lobby || lobby.id !== t.id) return;
+      const hist = {}, live = {};
+      games.forEach(g => {
+        const w = g.players && g.players.white && g.players.white.user && g.players.white.user.name, bl = g.players && g.players.black && g.players.black.user && g.players.black.user.name;
+        if (!w || !bl) return;
+        const ongoing = g.status === "started" || g.status === "created";
+        if (ongoing) { live[w.toLowerCase()] = 1; live[bl.toLowerCase()] = 1; return; }
+        if (g.status === "aborted" || g.status === "noStart") return;
+        const put = (n, r) => { const k = n.toLowerCase(); (hist[k] = hist[k] || []).push(r); };
+        if (!g.winner) { put(w, "D"); put(bl, "D"); } else { put(w, g.winner === "white" ? "W" : "L"); put(bl, g.winner === "white" ? "L" : "W"); }
+      });
       const me = meName();
-      TS.total = rows.length; TS.top = rows.slice(0, 5);
+      TS.rows = rows; TS.hist = hist; TS.live = live; TS.total = rows.length; TS.top = rows.slice(0, 5);
+      TS.started = rows.some(r => (r.score != null ? r.score : r.points) > 0);
       const mine = rows.find(r => String(r.username || "").toLowerCase() === me);
       TS.rank = mine ? mine.rank : null; TS.score = mine ? (mine.score != null ? mine.score : mine.points) : null;
       TS.mine = mine || null; TS.at = Date.now();
       drawStandings();
     } catch (e) {}
   }
+  const pts = r => (r.score != null ? r.score : r.points) || 0;
+  const fmtPts = n => (Math.round(n * 2) / 2 === n && n % 1 ? n.toFixed(1) : String(n));
+  function ordered() {
+    // before the first point the list is sorted by rating; after that by the table order
+    return TS.started ? TS.rows.slice() : TS.rows.slice().sort((a, b) => (b.rating || 0) - (a.rating || 0));
+  }
   function stLine() {
     if (TS.paused) return "Paused · your points are kept";
-    if (TS.rank == null) return TS.total ? "Not ranked yet · play a game to join the table" : "Waiting for players";
-    return "Position " + TS.rank + " of " + TS.total + (TS.score != null ? " · " + TS.score + " pts" : "");
+    if (!TS.total) return "Waiting for players";
+    if (!TS.mine) return "You are not in the table yet";
+    if (!TS.started) { const i = ordered().findIndex(r => r === TS.mine); return "You are #" + (i + 1) + " of " + TS.total; }
+    return "Position " + TS.rank + " of " + TS.total + " · " + fmtPts(pts(TS.mine)) + " pts";
   }
   function drawStandings() {
     const box = inner.querySelector("#lb-st"), strip = inner.querySelector("#tstrip");
-    const medal = ["🥇", "🥈", "🥉"];
     const me = meName();
     if (box) {
       const esc = x => String(x).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      let rows = TS.top.map(r => '<tr class="' + (String(r.username).toLowerCase() === me ? "me" : "") + '"><td>' + (medal[r.rank - 1] || r.rank) + "</td><td>" + esc(r.username) + "</td><td>" + (r.rating || "") + "</td><td><b>" + (r.score != null ? r.score : r.points) + "</b></td></tr>").join("");
-      if (TS.mine && TS.mine.rank > 5) rows += '<tr><td colspan="4" class="dots">…</td></tr><tr class="me"><td>' + TS.mine.rank + "</td><td>" + esc(TS.mine.username) + "</td><td>" + (TS.mine.rating || "") + "</td><td><b>" + (TS.mine.score != null ? TS.mine.score : TS.mine.points) + "</b></td></tr>";
-      box.innerHTML = '<div class="ts-me">' + esc(stLine()) + "</div>" + (rows ? '<table class="ts-t">' + rows + "</table>" : "");
+      if (!box.querySelector(".lb-list")) {
+        box.innerHTML = '<div class="lb-pin"></div><input class="lb-q" type="search" placeholder="Search a player" autocomplete="off"><div class="lb-lab"></div><div class="lb-list"></div><button type="button" class="lb-more btn btn-outline" style="display:none;width:100%;margin-top:8px"></button><details class="lb-rules"><summary>How points and ties work</summary><div></div></details>';
+        box.querySelector(".lb-rules div").innerHTML = lobby && lobby.kind === "swiss" ? "<p>Win 1, draw \u00BD, loss 0. A bye counts 1.</p><p>If points are equal, <b>Sonneborn\u2013Berger</b> decides: add the scores of everyone you beat, plus half the scores of everyone you drew.</p>" : "<p>Win 2, draw 1, loss 0. Win two in a row and the next game counts double (win 4, draw 2); anything but a win ends the streak. Berserk and win: +1 point.</p><p>If points are equal, the higher <b>performance rating</b> is ranked first: the rating your results were worth. Beating a 2100 is worth more than beating a 1400.</p>";
+        box.querySelector(".lb-q").oninput = e => { TS.q = e.target.value.trim().toLowerCase(); TS.more = 60; drawStandings(); };
+        box.querySelector(".lb-more").onclick = () => { TS.more += 60; drawStandings(); };
+      }
+      const list = ordered(), started = TS.started, swiss = lobby && lobby.kind === "swiss";
+      // pin card
+      let pin = '<b>' + esc(stLine()) + "</b>";
+      if (TS.mine && !TS.paused) {
+        if (!started) pin += "<span>Rating " + (TS.mine.rating || "-") + " · no points yet, the list is sorted by rating</span>";
+        else {
+          const i = list.indexOf(TS.mine), prev = list[i - 1], next = list[i + 1];
+          if (!prev) pin += "<span>You lead" + (next ? " by " + fmtPts(pts(TS.mine) - pts(next)) + " " + (pts(TS.mine) - pts(next) === 1 ? "point" : "points") : "") + "</span>";
+          else { const d = pts(prev) - pts(TS.mine); pin += "<span>" + (d === 0 ? "Level with #" + prev.rank + " " + esc(prev.username) + " · the tie-break decides" : fmtPts(d) + (d === 1 ? " point behind #" : " points behind #") + prev.rank + " " + esc(prev.username)) + "</span>"; }
+        }
+      } else if (TS.paused) pin += "<span>Tap Resume to be paired again</span>";
+      box.querySelector(".lb-pin").innerHTML = pin;
+      box.querySelector(".lb-lab").innerHTML = "<span>" + (TS.q ? "Search results" : "All " + TS.total + " players · " + (started ? "by points" : "by rating")) + "</span><span>" + (started ? "Points" : "Rating") + "</span>";
+      // rows
+      let shown = list.map((r, i) => ({ r: r, i: i }));
+      if (TS.q) shown = shown.filter(x => String(x.r.username).toLowerCase().includes(TS.q));
+      const medal = ["g", "s", "br"];
+      const html = shown.slice(0, TS.q ? 200 : TS.more).map(({ r, i }) => {
+        const key = String(r.username).toLowerCase(), h = (TS.hist[key] || []).slice(0, 4).reverse();
+        const tied = started && ((list[i - 1] && pts(list[i - 1]) === pts(r)) || (list[i + 1] && pts(list[i + 1]) === pts(r)));
+        const tb = tied ? (swiss ? (r.tieBreak != null ? "Tie-break: " + (Math.round(r.tieBreak * 10) / 10) : "") : (r.performance != null ? "Tie-break: performance " + r.performance : "")) : "";
+        const rank = started ? r.rank : i + 1, isMe = key === me;
+        return '<div class="lb-row' + (isMe ? " me" : "") + '"><div class="rk ' + (started && rank <= 3 ? medal[rank - 1] : "") + '">' + rank + '</div><div class="nm">' + (TS.live[key] ? '<span class="dot"></span>' : "") + esc(r.username) + (isMe ? ' <span class="tag">You</span>' : "") + "<small>" + (r.rating || "") + (TS.live[key] ? " · playing now" : "") + "</small>" +
+          (started && h.length ? '<div class="res">' + h.map(x => "<i class=" + x + ">" + x + "</i>").join("") + "</div>" : "") + (tb ? '<div class="tb">' + esc(tb) + "</div>" : "") + '</div><div class="pts">' + (started ? fmtPts(pts(r)) : (r.rating || "")) + "</div></div>";
+      }).join("");
+      box.querySelector(".lb-list").innerHTML = html || '<div class="ts-me">' + (TS.total ? "No player matches" : "Loading standings...") + "</div>";
+      const more = box.querySelector(".lb-more"), rest = shown.length - (TS.q ? 200 : TS.more);
+      more.style.display = rest > 0 ? "block" : "none"; more.textContent = "Show more (" + rest + ")";
     }
     if (strip) strip.querySelector("[data-pos]").textContent = stLine();
   }
@@ -7585,7 +7665,20 @@ if ("serviceWorker" in navigator) {
       '<label class="gate-show"><input type="checkbox" id="g-show"> Show password</label>' +
       '<button type="button" class="gate-go" id="g-go">' + (signup ? "Create account" : "Log in") + "</button>" +
       '<div class="gate-msg" id="g-msg"></div>' +
+      (signup ? "" : '<button type="button" class="gate-link" id="g-forgot">Forgot password?</button>') +
       '<button type="button" class="gate-link" id="g-skip">Look around first</button>';
+
+    const fg = card.querySelector("#g-forgot");
+    if (fg) fg.onclick = async () => {
+      const em = (card.querySelector("#g-email").value || "").trim(), m0 = card.querySelector("#g-msg");
+      if (!em) { m0.classList.remove("ok"); m0.textContent = "Type your email above first."; return; }
+      m0.classList.remove("ok"); m0.textContent = "Sending a reset link...";
+      try {
+        const r = await db.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname });
+        if (r.error) throw r.error;
+        m0.classList.add("ok"); m0.textContent = "Check your email for a reset link. Look in spam too.";
+      } catch (err) { m0.classList.remove("ok"); m0.textContent = /rate|seconds/i.test((err && err.message) || "") ? "Please wait a minute before asking again." : "Could not send the link. Check the email."; }
+    };
 
     const nameInput = card.querySelector("#g-name");
     const emailInput = card.querySelector("#g-email");
@@ -11490,8 +11583,8 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     ["Improver", "Punishes loose pieces", 1700], ["Club player", "Solid and punishing", 2000], ["Strong club", "Gives few chances", 2300],
     ["Expert", "Rarely slips", 2700], ["Master", "The strongest level", 3000]];
   const choice = { seek: read("v2_seek") || "10,0", rated: read("v2_rated") !== "no", clock: "600,0", friendRated: false,
-    friend: null, level: Number(read("v2_level")) || 5, colour: "white", botClock: "600,0" };
-  let screen = "home", people = null, peopleAt = 0, peopleError = "", run = 0;
+    friend: null, group: "all", level: Number(read("v2_level")) || 5, colour: "white", botClock: "600,0" };
+  let screen = "home", people = null, peopleAt = 0, peopleError = "", run = 0, groups = [];
 
   const options = (list, current, key) => '<div class="v2-grid">' + list.map(o =>
     '<button type="button" class="v2-opt' + (String(current) === String(o[0]) ? " on" : "") + '" data-key="' + key + '" data-value="' + o[0] + '">' + o[1] + "</button>").join("") + "</div>";
@@ -11505,9 +11598,19 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     try {
       if (!token()) throw new Error("Connect Lichess in Chess Accounts to see your team.");
       const me = await get("/api/account");
-      const members = await get("/api/team/" + TEAM + "/users?full=true", "application/x-ndjson");
-      if (!members.some(m => m.id === me.id)) throw new Error("Join ZED Chess of the Elites on Lichess to see players here. You can still share an invite link.");
-      const others = members.filter(m => m.id !== me.id && !m.disabled);
+      const mine = (await get("/api/team/of/" + encodeURIComponent(me.id)).catch(() => [])).slice(0, 6);
+      if (!mine.length) throw new Error("Join a group on Lichess to see its players here. You can still share an invite link.");
+      groups = mine.map(t => ({ id: t.id, name: t.name }));
+      const seen = {}, others = [];
+      await Promise.all(mine.map(async t => {
+        let list = [];
+        try { list = await get("/api/team/" + encodeURIComponent(t.id) + "/users?full=true", "application/x-ndjson"); } catch (e) {}
+        list.forEach(m => {
+          if (m.id === me.id || m.disabled) return;
+          if (!seen[m.id]) { seen[m.id] = Object.assign({}, m, { _t: [] }); others.push(seen[m.id]); }
+          seen[m.id]._t.push(t.id);
+        });
+      }));
       const states = {};
       for (let i = 0; i < others.length; i += 100) {
         (await get("/api/users/status?withGameIds=true&ids=" + others.slice(i, i + 100).map(m => m.id).join(",")))
@@ -11515,7 +11618,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       }
       people = others.map(m => {
         const s = states[m.id] || {};
-        return { id: m.id, name: m.username, perfs: m.perfs || {}, seen: m.seenAt, game: s.playingId,
+        return { id: m.id, name: m.username, perfs: m.perfs || {}, seen: m.seenAt, game: s.playingId, teams: m._t,
           state: s.playing || s.playingId ? "busy" : s.online ? "on" : "off" };
       });
       const order = { on: 0, busy: 1, off: 2 };
@@ -11544,7 +11647,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         options([["yes", "Rated"], ["no", "Casual"]], choice.rated ? "yes" : "no", "rated") +
         '<button type="button" class="v2-main v2-wide" data-start>Start game</button><p class="v2-dim" style="text-align:center">Finds a real opponent on Lichess</p>' +
         way("tournaments", "trophy", "Tournaments", "Arena, Swiss and knockout") +
-        way("friend", "users", "Play a friend", online === null ? "ZED Chess players" : online + (online === 1 ? " player" : " players") + " online now") +
+        way("friend", "users", "Play a friend", online === null ? "Players from your groups" : online + (online === 1 ? " player" : " players") + " online now") +
         way("bots", "robot", "Play bots", "8 levels, from Beginner to Master") +
         way("puzzle", "puzzle", "Daily puzzle", "Streak: " + days(streak)) +
         way("practice", "chess", "Practice board", document.getElementById("resume-card") ? "You have an unfinished game saved" : "Your original board on this phone");
@@ -11557,9 +11660,11 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     } else if (screen === "friend") {
       const first = choice.clock === "600,0" ? "rapid" : "blitz";
       const chosen = people?.find(p => p.id === choice.friend && p.state === "on");
-      root.innerHTML = header("Play a friend", "ZED Chess players. Online players come first.") +
-        '<div class="v2-card">' + (peopleError ? "<p>" + safe(peopleError) + "</p>" : !people ? "<p class='v2-dim'>Loading players...</p>"
-          : !people.length ? "<p>No other team members yet.</p>" : people.slice(0, 40).map(p =>
+      const shownPeople = people ? people.filter(p => choice.group === "all" || (p.teams || []).includes(choice.group)) : null;
+      root.innerHTML = header("Play a friend", "Players from all your groups. Online players come first.") +
+        (groups.length > 1 ? '<div class="v2-grid" style="margin-bottom:8px"><button type="button" class="v2-opt' + (choice.group === "all" ? " on" : "") + '" data-key="group" data-value="all">All groups</button>' + groups.map(g => '<button type="button" class="v2-opt' + (choice.group === g.id ? " on" : "") + '" data-key="group" data-value="' + safe(g.id) + '">' + safe(g.name) + "</button>").join("") + "</div>" : "") +
+        '<div class="v2-card">' + (peopleError ? "<p>" + safe(peopleError) + "</p>" : !people ? "<p class=\'v2-dim\'>Loading players...</p>"
+          : !shownPeople.length ? "<p>No other members in this group yet.</p>" : shownPeople.slice(0, 40).map(p =>
           '<div class="ply-person' + (chosen?.id === p.id ? " on" : "") + '" data-person="' + safe(p.id) + '"><div class="pf-av">' + safe(initials(p.name)) + '<i class="' + p.state + '"></i></div>' +
           '<div class="n"><b>' + safe(p.name) + '</b><div class="v2-dim">' + (p.state === "on" ? "Online · " + (first === "rapid" ? "Rapid " : "Blitz ") + safe(p.perfs[first]?.rating ?? "–") : p.state === "busy" ? "Playing now" : ago(p.seen)) + "</div></div>" +
           (p.state === "on" ? '<button type="button" class="v2-pill on" data-challenge="' + safe(p.id) + '">Challenge</button>'
@@ -12918,6 +13023,12 @@ body{-webkit-tap-highlight-color:transparent}
 .cn-ev-card{flex-basis:165px}.cn-qi{display:block;color:#fff;font-weight:700;font-size:11px;margin-top:2px}
 .cn-pred{background:#1b1232;border:1px solid #34264f;border-radius:14px;padding:10px;margin-bottom:10px}.cn-pk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.cn-pk button{border:1px solid #6a4aa8;background:#281641;color:#fff;border-radius:10px;padding:8px 4px}.cn-pk button.on{background:#6a2fd6;border-color:#f044ad}.cn-pk small,.cn-pred>small{display:block;color:#cbb5ff;font-size:11px}.cn-pred a{color:#f044ad}
 .cn-goal{text-align:center;margin:10px 0}.cn-goal .cn-acc{display:flex;justify-content:center}.cn-num{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #6a4aa8;background:#1b1232;color:#fff;font-size:16px}
+.tr-bow{background:#1b1232;border:1px solid #f044ad;border-radius:14px;padding:12px;margin:10px 0}.tr-bow .cap{color:#f044ad;font-size:11px;letter-spacing:.14em;font-weight:800;text-transform:uppercase}.tr-bow .cn-mb{max-width:240px;margin:8px auto}.tr-bow small{display:block;color:#cbb5ff;text-align:center}
+.act h3{display:flex;justify-content:space-between;font-size:14px;margin:14px 0 6px}.act h3:first-child{margin-top:0}.act h3 span{color:#cbb5ff;font-weight:500;font-size:12px}
+.act-r{display:grid;grid-template-columns:20px 1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #34264f;font-size:14px}.act-r small{color:#cbb5ff;font-size:11.5px}.act-r a{color:#f044ad;font-weight:700;font-size:12.5px}
+.act-r .dot{width:9px;height:9px;border-radius:50%;background:#ff3b4e;box-shadow:0 0 8px #ff3b4e;display:inline-block}
+.today{background:linear-gradient(135deg,#1f1240,#2a1749);border:1px solid #34264f;border-radius:16px;padding:12px;margin:0 0 12px}.today h3{margin:0 0 8px;font-size:16px}
+.td-g{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.td-t{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:#150d28;border:1px solid #34264f;border-radius:12px;padding:10px;color:#fff;min-width:0}.td-t span{font-size:16px}.td-t b{font-size:15px}.td-t small{color:#cbb5ff;font-size:11.5px;overflow-wrap:anywhere}
 .cn-hero{height:150px;border-radius:14px;background:#2a1749 center/cover;margin-bottom:10px}
 .cn-score{background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-radius:14px;padding:10px;margin-bottom:10px}
 .cn-sw{overflow-x:auto}.cn-score table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px}
@@ -13526,6 +13637,7 @@ async function fillEvents() {
     const items = rows.sort((a, b) => (b.round.ongoing ? 1 : 0) - (a.round.ongoing ? 1 : 0) || (b.round.startsAt || 0) - (a.round.startsAt || 0)).slice(0, 8);
     if (!items.length) { e.innerHTML = '<div class="cn-msg">No events right now.</div>'; return; }
     e.innerHTML = "";
+    window.__top = items[0] ? { id: items[0].round.id, title: items[0].tour.name + " \u00B7 " + (items[0].round.name || ""), url: items[0].round.url, tour: items[0].tour.id, img: items[0].tour.image, live: !!items[0].round.ongoing, at: items[0].round.startsAt } : null; todayCard();
     items.forEach((r, idx) => {
       const el = document.createElement("div"); el.className = "cn-ev-card";
       el.innerHTML = '<div class="im" style="background-image:url(\'' + safe(r.tour.image || "") + '\')">' + (r.round.ongoing ? '<span class="cn-live"><i></i>LIVE</span>' : "") + "</div><b>" + safe(r.tour.name) + "</b><small>" + safe(r.round.name || "") + (r.round.ongoing ? "" : r.round.startsAt ? " \u00B7 " + (r.round.startsAt > Date.now() ? "starts " + whenText(r.round.startsAt) : new Date(r.round.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })) : "") + '</small><small class="cn-qi" data-qi></small>';
@@ -13925,9 +14037,9 @@ function addActions() {
   const nb = document.getElementById("nl-newsbox"), box = homeBox;
   if (!box || !box.isConnected || $("[data-qa]", box)) return;
   const row = document.createElement("div"); row.className = "cn-qa"; row.setAttribute("data-qa", "1");
-  row.innerHTML = '<button type="button" data-a="fr">Friends</button><button type="button" data-a="rush">Puzzle Rush</button><button type="button" data-a="rev">Review last game</button><button type="button" data-a="bd">Badges</button><button type="button" data-a="goal">Rating goal</button>';
+  row.innerHTML = '<button type="button" data-a="fr">Friends</button><button type="button" data-a="rush">Puzzle Rush</button><button type="button" data-a="rev">Review last game</button><button type="button" data-a="bd">Badges</button><button type="button" data-a="goal">Rating goal</button><button type="button" data-a="train">Train mistakes</button>';
   box.insertAdjacentElement("afterbegin", row);
-  row.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (a === "fr") friends(); else if (a === "rush") rush(); else if (a === "rev") reviewLast(); else if (a === "bd") badgesView(); else if (a === "goal") goalView(); };
+  row.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (a === "fr") friends(); else if (a === "rush") rush(); else if (a === "rev") reviewLast(); else if (a === "bd") badgesView(); else if (a === "goal") goalView(); else if (a === "train") trainer(); };
 }
 setInterval(addActions, 1500);
 async function reviewLast() {
@@ -13940,6 +14052,180 @@ async function reviewLast() {
   } catch (e) { toast(e.message); }
 }
 
+
+
+// ===== TRAIN YOUR MISTAKES + BLUNDER OF THE WEEK =====
+async function collectMistakes(progress) {
+  const me = myId(), out = [];
+  const rows = await jget("/api/games/user/" + encodeURIComponent(me) + "?max=25&moves=true&analysed=true&evals=true&finished=true&opening=false", "application/x-ndjson");
+  for (const g of rows) {
+    const white = g.players.white.user && g.players.white.user.id === me, an = g.analysis || [], mv = (g.moves || "").split(" ");
+    if (!an.length || !mv.length) continue;
+    const ch = new Chess();
+    for (let i = 0; i < mv.length; i++) {
+      const fen = ch.fen(), mine = (i % 2 === 0) === white, a = an[i];
+      if (mine && a && a.judgment && /Mistake|Blunder/.test(a.judgment.name) && a.best) {
+        const t = new Chess(fen), b = t.move({ from: a.best.slice(0, 2), to: a.best.slice(2, 4), promotion: a.best[4] }), played = mv[i];
+        if (b) out.push({ fen: fen, color: white ? "w" : "b", best: a.best.slice(0, 4), bestSan: b.san, played: played, kind: a.judgment.name, ply: i + 1, game: g.id, at: g.lastMoveAt || g.createdAt, opp: ((white ? g.players.black : g.players.white).user || {}).name || "Anonymous" });
+      }
+      if (!ch.move(mv[i], { sloppy: true })) break;
+    }
+  }
+  out.sort((x, y) => y.at - x.at);
+  return out;
+}
+function trainer() {
+  const o = overlay("Train your mistakes");
+  const me = myId(); if (!me) { o.body.innerHTML = '<div class="cn-msg">Connect your Lichess account first.</div>'; return; }
+  o.body.innerHTML = '<div class="cn-msg">Finding the positions where you went wrong...</div>';
+  const FILES = "abcdefgh";
+  collectMistakes().then(list => {
+    if (o._closed) return;
+    const done = Number(read("chessnet_trained") || 0);
+    if (!list.length) { o.body.innerHTML = '<div class="cn-msg">No analysed mistakes found in your last games. On Lichess, press "Request a computer analysis" after a game, or review games here first.</div>'; return; }
+    const week = list.filter(m => m.at > Date.now() - 7 * 864e5).sort((a, b) => (b.kind === "Blunder") - (a.kind === "Blunder"))[0];
+    const home = () => {
+      o.body.innerHTML = '<p class="cn-sub">' + list.length + " positions from your last games where a better move existed. Find it, with the answer hidden.</p>" +
+        (week ? '<div class="tr-bow"><span class="cap">Blunder of the week</span><div data-b></div><small>You played ' + safe(week.played) + " here against " + safe(week.opp) + ". Can you find the better move?</small><button type=\"button\" class=\"cn-btn\" data-w style=\"width:100%;margin-top:8px\">Try it</button></div>" : "") +
+        '<button type="button" class="cn-btn" data-all style="width:100%;margin-top:10px">Train all ' + list.length + " positions</button><p class=\"cn-sub\" style=\"text-align:center\">Positions fixed so far: " + done + "</p>";
+      if (week) $("[data-b]", o.body).innerHTML = miniBoard(week.fen, week.color === "b");
+      $("[data-all]", o.body).onclick = () => run(list);
+      if (week) $("[data-w]", o.body).onclick = () => run([week]);
+    };
+    function run(items) {
+      let qi = 0, chess, it, sel = null, tries = 0, solved = 0, last = null, locked = false;
+      const draw = () => {
+        const white = it.color === "w", board = chess.board(), legal = sel ? chess.moves({ square: sel, verbose: true }) : [];
+        let h = "";
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          const row = white ? r : 7 - r, col = white ? c : 7 - c, sq = FILES[col] + (8 - row), p = board[row][col], t = legal.find(m => m.to === sq);
+          h += '<button type="button" class="chess-square ' + ((row + col) % 2 === 0 ? "chess-light" : "chess-dark") + (sel === sq ? " selected" : "") + (last && (last.from === sq || last.to === sq) ? " last-move" : "") + (t ? " legal-move" + (p ? " capture" : "") : "") + '" data-sq="' + sq + '">' + (p ? '<span class="piece ' + p.color + '">' + GLY[p.type] + "︎</span>" : "") + "</button>";
+        }
+        const g = $("#pz-board", o.body); if (!g) return; g.innerHTML = h; $$("[data-sq]", g).forEach(b => b.onclick = () => tap(b.dataset.sq));
+      };
+      const say = (t, c) => { const m = $("[data-m]", o.body); if (m) { m.textContent = t; m.style.color = c === "good" ? "#55dfa0" : c === "bad" ? "#ff8a94" : ""; } };
+      const load = () => {
+        if (qi >= items.length) { finish(); return; }
+        it = items[qi++]; chess = new Chess(it.fen); sel = null; tries = 0; last = null; locked = false;
+        const pr = $("[data-pr]", o.body); if (pr) pr.textContent = "Position " + qi + " of " + items.length;
+        const nx = $("[data-nx]", o.body); if (nx) nx.style.display = "none";
+        draw(); say("You played " + it.played + " (" + it.kind.toLowerCase() + "). Find a better move.", "");
+      };
+      function tap(sq) {
+        if (locked) return;
+        const p = chess.get(sq);
+        if (sel) { const m = chess.moves({ square: sel, verbose: true }).find(x => x.to === sq); if (m) { try1(m); return; } }
+        sel = p && p.color === it.color ? sq : null; draw();
+      }
+      function reveal(good) {
+        locked = true; sel = null;
+        const m = chess.move({ from: it.best.slice(0, 2), to: it.best.slice(2, 4), promotion: "q" }); if (m) last = m;
+        draw(); const nx = $("[data-nx]", o.body); if (nx) { nx.style.display = "block"; nx.textContent = qi >= items.length ? "Finish" : "Next position"; }
+        say((good ? "Yes! " : "The best move was ") + it.bestSan + (good ? " was the move." : "."), good ? "good" : "bad");
+      }
+      function try1(m) {
+        const ok = (m.from + m.to) === it.best;
+        sel = null;
+        if (ok) { solved++; keep("chessnet_trained", String(Number(read("chessnet_trained") || 0) + 1)); window.chessnetSound && window.chessnetSound.play("notify"); reveal(true); return; }
+        tries++; window.chessnetSound && window.chessnetSound.play("end"); draw();
+        if (tries >= 2) { say("Not it.", "bad"); reveal(false); } else say("Not the best move. Try once more.", "bad");
+      }
+      function finish() {
+        o.body.innerHTML = '<div class="cn-sub" style="text-align:center"><div style="font-size:54px;font-weight:900">' + solved + "/" + items.length + '</div>found on the board' + (solved === items.length ? '<br><b style="color:#ffd34d">Clean sweep!</b>' : "") + '</div><button type="button" class="cn-btn" data-a1 style="width:100%;margin-top:12px">Back</button>';
+        $("[data-a1]", o.body).onclick = home;
+      }
+      o.body.innerHTML = '<div class="cn-rush-h"><b data-pr></b><span></span></div><div id="pz-wrap"><div id="pz-board" class="pz-board cn-rb"></div></div><p class="cn-msg" data-m></p><button type="button" class="cn-btn" data-nx style="display:none;width:100%">Next position</button><button type="button" class="cn-btn o" data-skip style="width:100%;margin-top:8px">Show me the move</button>';
+      const wrap = $("#pz-wrap", o.body); wrap.dataset.board = read("chessnet_board_theme") || "space"; wrap.dataset.pieces = read("chessnet_piece_set") || "space";
+      $("[data-nx]", o.body).onclick = load; $("[data-skip]", o.body).onclick = () => { if (!locked) reveal(false); };
+      load();
+    }
+    home();
+  }).catch(e => { o.body.innerHTML = '<div class="cn-msg">' + safe(e.message || "Could not load your games.") + "</div>"; });
+}
+
+
+// ===== CLUB ACTIVITY (who is playing now, results from the last day, next club event) =====
+const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); return m < 60 ? m + "m ago" : m < 1440 ? Math.floor(m / 60) + "h ago" : Math.floor(m / 1440) + "d ago"; };
+async function fillActivity() {
+  const box = document.querySelector("#live-activity .panel"); if (!box || !box.isConnected) return;
+  const me = myId();
+  if (!me) { box.innerHTML = '<p class="muted">Connect your Lichess account to see what your groups are doing.</p>'; return; }
+  if (!box.dataset.ready) box.innerHTML = '<p class="muted">Looking at your groups...</p>';
+  try {
+    const teams = (await jget("/api/team/of/" + encodeURIComponent(me))).slice(0, 3);
+    if (!teams.length) { box.innerHTML = '<p class="muted">Join a group and its activity will show here.</p>'; return; }
+    const members = {};
+    await Promise.all(teams.map(async t => {
+      try {
+        const res = await fetch(API + "/api/team/" + encodeURIComponent(t.id) + "/users?full=false", { headers: HD("application/x-ndjson") });
+        if (!res.ok) return;
+        (await res.text()).split("\n").filter(Boolean).slice(0, 150).forEach(l => { try { const u = JSON.parse(l); if (u.id !== me) members[u.id] = { name: u.username || u.name || u.id, team: t.name }; } catch (e) {} });
+      } catch (e) {}
+    }));
+    const ids = Object.keys(members).slice(0, 100);
+    let st = []; try { st = ids.length ? await jget("/api/users/status?ids=" + ids.join(",") + "&withGameIds=true") : []; } catch (e) {}
+    const online = st.filter(x => x.online), playing = online.filter(x => x.playing);
+    // results from the last day, from the people who are around
+    const feed = [];
+    await Promise.all(online.slice(0, 10).map(async x => {
+      try {
+        const r = await fetch(API + "/api/games/user/" + encodeURIComponent(x.id) + "?max=3&since=" + (Date.now() - 864e5) + "&moves=false&finished=true&opening=false", { headers: HD("application/x-ndjson") });
+        if (!r.ok) return;
+        (await r.text()).split("\n").filter(Boolean).forEach(l => { try { const g = JSON.parse(l); const w = g.players.white.user, b = g.players.black.user; if (!w || !b || !g.winner) return; const win = g.winner === "white" ? w : b, lose = g.winner === "white" ? b : w; if (members[win.id] || members[lose.id] || win.id === me || lose.id === me) feed.push({ id: g.id, at: g.lastMoveAt || g.createdAt, text: win.name + " beat " + lose.name, speed: g.speed }); } catch (e) {} });
+      } catch (e) {}
+    }));
+    const seen = {}, results = feed.filter(f => !seen[f.id] && (seen[f.id] = 1)).sort((a, b) => b.at - a.at).slice(0, 6);
+    // next club events
+    let ev = [];
+    await Promise.all(teams.map(async t => {
+      for (const k of ["arena", "swiss"]) {
+        try {
+          const r = await fetch(API + "/api/team/" + encodeURIComponent(t.id) + "/" + k + "?max=8", { headers: HD("application/x-ndjson") });
+          if (!r.ok) continue;
+          (await r.text()).split("\n").filter(Boolean).forEach(l => { try { const x = JSON.parse(l); const st0 = x.startsAt ? new Date(x.startsAt).getTime() : 0; if (st0 > Date.now() - 36e5 && x.status !== 30) ev.push({ n: x.fullName || x.name, at: st0, team: t.name, id: x.id, k: k }); } catch (e) {} });
+        } catch (e) {}
+      }
+    }));
+    ev = ev.sort((a, b) => a.at - b.at).slice(0, 3);
+    window.__act = { playing: playing.length, online: online.length, ev: ev[0] || null, results: results.length };
+    todayCard();
+    const esc = safe, row = (a, b, c) => '<div class="act-r"><span>' + a + "</span><b>" + b + "</b><small>" + c + "</small></div>";
+    box.dataset.ready = "1";
+    box.innerHTML = '<div class="act"><h3>Playing now <span>' + playing.length + " of " + online.length + " online</span></h3>" +
+      (playing.length ? playing.slice(0, 8).map(x => '<div class="act-r"><span class="dot"></span><b>' + esc(members[x.id].name) + "</b><small>" + esc(members[x.id].team) + "</small>" + (x.playingId ? '<a href="#" data-w="' + esc(x.playingId) + '">Watch</a>' : "") + "</div>").join("") : '<p class="muted">Nobody from your groups is in a game right now.</p>') +
+      (online.length > playing.length ? '<p class="muted" style="margin-top:6px">Online and free: ' + online.filter(x => !x.playing).slice(0, 6).map(x => esc(members[x.id].name)).join(", ") + "</p>" : "") +
+      "<h3>Results today</h3>" + (results.length ? results.map(f => row("♟", esc(f.text), esc(f.speed) + " · " + ago(f.at))).join("") : '<p class="muted">No finished games from your groups in the last day yet.</p>') +
+      "<h3>Next club event</h3>" + (ev.length ? ev.map(e => row("🏆", esc(e.n), esc(e.team) + " · " + (e.at < Date.now() ? "live now" : whenText(e.at)))).join("") : '<p class="muted">No club tournament is scheduled yet.</p>') + "</div>";
+    box.onclick = e => { const a = e.target.closest("[data-w]"); if (!a) return; e.preventDefault(); if (window.chessnetWatch && window.chessnetWatch.game) window.chessnetWatch.game(a.dataset.w); else window.open("https://lichess.org/" + a.dataset.w, "_blank"); };
+  } catch (e) { if (!box.dataset.ready) box.innerHTML = '<p class="muted">Activity could not load. Pull to refresh.</p>'; }
+}
+setTimeout(fillActivity, 2500); setInterval(() => { if (!document.hidden) fillActivity(); }, 90000);
+
+
+// ===== TODAY (one card on Home: what matters right now) =====
+function todayCard() {
+  const box = homeBox; if (!box || !box.isConnected) return;
+  let c = $("[data-today]", box);
+  if (!c) { c = document.createElement("div"); c.className = "today"; c.dataset.today = "1"; box.insertAdjacentElement("afterbegin", c); }
+  const A = window.__act, T = window.__top, me = myId();
+  let goal = null; try { goal = JSON.parse(read("chessnet_goal") || "null"); } catch (e) {}
+  const hr = new Date().getHours(), hello = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  const tile = (ico, big, small, act) => '<button type="button" class="td-t" data-td="' + act + '"><span>' + ico + "</span><b>" + big + "</b><small>" + small + "</small></button>";
+  const tiles = [];
+  if (T) tiles.push(tile("♟", T.live ? "LIVE" : T.at ? safe(whenText(T.at)) : "Soon", safe(T.title).slice(0, 34), "top"));
+  if (A) tiles.push(tile("🔴", A.playing + " playing", A.online + " online in your groups", "act"));
+  if (A && A.ev) tiles.push(tile("🏆", safe(whenText(A.ev.at)).replace("now", "live now"), safe(A.ev.n).slice(0, 34), "ev"));
+  tiles.push(tile("🎯", goal ? "Goal" : "Set a goal", goal ? goal.kind + " → " + goal.target : "Rating target", "goal"));
+  tiles.push(tile("🧩", "Train", "Fix your mistakes", "train"));
+  c.innerHTML = "<h3>" + hello + (me ? ", " + safe(me.split("-")[0]) : "") + '</h3><div class="td-g">' + tiles.join("") + "</div>";
+  c.onclick = e => {
+    const b = e.target.closest("[data-td]"); if (!b) return; const a = b.dataset.td;
+    if (a === "goal") goalView(); else if (a === "train") trainer();
+    else if (a === "top" && T) openRound(T.id, T.title, T.url, T.tour, T.img);
+    else if (a === "act" || a === "ev") { const x = document.getElementById("live-activity"); if (x) x.scrollIntoView({ behavior: "smooth" }); }
+  };
+}
+setTimeout(todayCard, 3000); setInterval(todayCard, 60000);
 
 // ===== MATCH PREDICTIONS (club members pick the winner; best predictors on a leaderboard) =====
 function sdb() { return window.chessnetSupabase; }
@@ -14269,6 +14555,35 @@ async function weeklyCard() {
 }
 setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && homeBox.isConnected && !document.hidden) { if (!document.getElementById("cn-notice")) noticeCard(); weeklyCard(); } }, 4000);
 
+})();
+</script>
+
+<script>
+// password recovery: the reset link signs the person in and asks for a new password
+(function () {
+  var db = window.chessnetSupabase; if (!db) return;
+  var shown = false;
+  function show() {
+    if (shown) return; shown = true;
+    var d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(5,2,12,.92);display:flex;align-items:center;justify-content:center;padding:20px";
+    d.innerHTML = '<div style="background:#1b1232;border:1px solid #6a4aa8;border-radius:18px;padding:22px;max-width:360px;width:100%;color:#fff;font-family:inherit"><h2 style="margin:0 0 6px">Choose a new password</h2><p style="color:#cbb5ff;font-size:14px;margin:0 0 12px">Use at least 6 characters.</p><input id="np1" type="password" placeholder="New password" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #6a4aa8;background:#0b0716;color:#fff;font-size:16px;margin-bottom:8px"><input id="np2" type="password" placeholder="Repeat password" autocomplete="new-password" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #6a4aa8;background:#0b0716;color:#fff;font-size:16px"><div id="npm" style="min-height:20px;font-size:13px;margin:8px 0;color:#ff8a94"></div><button id="npg" type="button" style="width:100%;padding:13px;border:0;border-radius:12px;background:linear-gradient(135deg,#6a2fd6,#f044ad);color:#fff;font-weight:800;font-size:15px">Save password</button></div>';
+    document.body.appendChild(d);
+    d.querySelector("#npg").onclick = function () {
+      var a = d.querySelector("#np1").value, b = d.querySelector("#np2").value, m = d.querySelector("#npm");
+      if (a.length < 6) { m.textContent = "At least 6 characters."; return; }
+      if (a !== b) { m.textContent = "The two passwords are different."; return; }
+      m.style.color = "#cbb5ff"; m.textContent = "Saving...";
+      db.auth.updateUser({ password: a }).then(function (r) {
+        if (r.error) { m.style.color = "#ff8a94"; m.textContent = r.error.message || "Could not save. Ask for a new link."; return; }
+        m.style.color = "#55dfa0"; m.textContent = "Done! Your password is changed.";
+        try { history.replaceState(null, "", location.pathname); } catch (e) {}
+        setTimeout(function () { d.remove(); shown = false; }, 1400);
+      });
+    };
+  }
+  try { db.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") show(); }); } catch (e) {}
+  if (/type=recovery/.test(location.hash || "")) setTimeout(show, 1200);
 })();
 </script>
 </body>
