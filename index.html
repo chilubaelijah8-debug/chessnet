@@ -2993,6 +2993,10 @@ async function loadWeaknessAnalysis(username) {
       }
 
       const lichessAccount = await accountResponse.json();
+      try {
+        localStorage.setItem("chessnet_lichess_name", lichessAccount.username || lichessAccount.id || "");
+        if (lichessAccount.id) localStorage.setItem("chessnet_lichess_id", lichessAccount.id);
+      } catch (e) {}
 
       const { data: userData, error: userError } =
         await client.auth.getUser();
@@ -13281,7 +13285,14 @@ body{-webkit-tap-highlight-color:transparent}
   async function whoami() {
     if (me) return me;
     try { if (token()) me = await jget("/api/account"); } catch (e) {}
-    if (!me) { const n = read("chessnet_lichess_name"); if (n) me = { id: n.toLowerCase(), username: n, perfs: {} }; }
+    if (me && (me.username || me.id)) {
+      try {
+        localStorage.setItem("chessnet_lichess_name", me.username || me.id);
+        if (me.id) localStorage.setItem("chessnet_lichess_id", me.id);
+        keep("chessnet_lichess_name", me.username || me.id);
+      } catch (e) {}
+    }
+    if (!me) { const n = read("chessnet_lichess_name") || localStorage.getItem("chessnet_lichess_name"); if (n) me = { id: String(n).toLowerCase(), username: n, perfs: {} }; }
     return me;
   }
 
@@ -13762,8 +13773,9 @@ function parsePgn(text) {
     const h = {}; chunk.replace(/\[(\w+) "([^"]*)"\]/g, (_, k, v) => { h[k] = v; });
     if (!h.White) return null;
     let fen = null;
-    try { const ch = new Chess(); if (ch.load_pgn(chunk.trim())) fen = ch.fen(); } catch (e) {}
-    return { h: h, fen: fen };
+    const pgn = chunk.trim();
+    try { const ch = new Chess(); if (ch.load_pgn(pgn)) fen = ch.fen(); } catch (e) {}
+    return { h: h, fen: fen, pgn: pgn };
   }).filter(Boolean);
 }
 window.chessnetOpenRound = (...a) => openRound(...a);
@@ -13790,9 +13802,23 @@ function openRound(id, title, url, tourId, image) {
       games.sort((a, b) => (b.h.Result === "*") - (a.h.Result === "*")).forEach((g, i) => {
         const ev = evs[games.indexOf(g)] || { cp: 0, src: "material" }, h = g.h, live = h.Result === "*";
         const el = document.createElement("div"); el.className = "cn-rg";
-        el.innerHTML = miniBoard(g.fen) + '<div><div class="cn-pl"><b>' + safe(h.Black) + "</b> <span>" + safe(h.BlackElo || "") + '</span></div><div class="cn-pl"><b>' + safe(h.White) + "</b> <span>" + safe(h.WhiteElo || "") + "</span></div>" +
-          (live ? '<span class="cn-live"><i></i>LIVE</span>' : '<span class="cn-res">' + safe(h.Result) + "</span>") + (live ? evalBar(ev.cp, ev.src) : "") + "</div>";
-        const u = h.GameURL || h.Site; if (u && /^https:\/\/lichess\.org\//.test(u)) el.onclick = () => window.open(u, "_blank");
+        el.innerHTML = miniBoard(g.fen) + '<div><div class="cn-pl"><b>' + safe((h.BlackTitle ? h.BlackTitle + " " : "") + h.Black) + "</b> <span>" + safe(h.BlackElo || "") + '</span></div><div class="cn-pl"><b>' + safe((h.WhiteTitle ? h.WhiteTitle + " " : "") + h.White) + "</b> <span>" + safe(h.WhiteElo || "") + "</span></div>" +
+          (live ? '<span class="cn-live"><i></i>LIVE</span>' : '<span class="cn-res">' + safe(h.Result) + "</span>") + (live ? evalBar(ev.cp, ev.src) : "") +
+          (!live ? '<button type="button" class="cn-btn" data-rev style="margin-top:8px;width:100%;padding:8px!important">Review this game</button>' : "") + "</div>";
+        const u = h.GameURL || h.Site;
+        const rev = el.querySelector("[data-rev]");
+        if (rev) {
+          rev.onclick = (e) => {
+            e.stopPropagation();
+            const mm = u ? String(u).match(/lichess\.org\/(?:embed\/)?(?:game\/)?([a-zA-Z0-9]{8})/) : null;
+            const lid = mm ? mm[1] : null;
+            if (lid && window.chessnetReview) window.chessnetReview.open(lid, "white");
+            else if (g.pgn && window.chessnetReview && window.chessnetReview.openPgn) window.chessnetReview.openPgn(g.pgn, "white");
+            else if (u) window.open(u, "_blank");
+          };
+        } else if (u && /^https:\/\/lichess\.org\//.test(u)) {
+          el.onclick = () => window.open(u, "_blank");
+        }
         l.appendChild(el);
       });
     } catch (e) { const s = $("[data-s]", o.body); if (s) s.textContent = navigator.onLine === false ? "You are offline." : e.message; }
@@ -14012,6 +14038,27 @@ function reviewScreen(o, gm, an, color) {
   const worst = mine.slice().sort((a, b) => b.loss - a.loss)[0];
   go(worst && worst.loss >= 10 ? worst.i : 0); if (!(worst && worst.loss >= 10)) draw();
 }
+function gmFromPgn(pgn) {
+  const h = {};
+  String(pgn).replace(/\[(\w+)\s+"([^"]*)"\]/g, (_, k, v) => { h[k] = v; });
+  const ch = new Chess();
+  if (!ch.load_pgn(String(pgn).trim())) throw new Error("Could not read this game.");
+  const hist = ch.history({ verbose: true });
+  const moves = hist.map(m => m.san).join(" ");
+  const whiteName = h.White || "White", blackName = h.Black || "Black";
+  return {
+    id: h.Site || h.GameId || ("pgn-" + whiteName + "-" + blackName).slice(0, 40),
+    moves: moves,
+    players: {
+      white: { user: { name: whiteName, id: whiteName.toLowerCase() }, rating: h.WhiteElo ? +h.WhiteElo : undefined },
+      black: { user: { name: blackName, id: blackName.toLowerCase() }, rating: h.BlackElo ? +h.BlackElo : undefined }
+    },
+    winner: h.Result === "1-0" ? "white" : h.Result === "0-1" ? "black" : undefined,
+    status: "mate",
+    variant: "standard",
+    opening: h.Opening ? { name: h.Opening } : undefined
+  };
+}
 window.chessnetReview = {
   async open(gameId, color) {
     const o = overlay("Game review");
@@ -14028,22 +14075,69 @@ window.chessnetReview = {
       }
       reviewScreen(o, gm, an, color || "white");
     } catch (e) { o.body.innerHTML = '<div class="cn-msg">' + (navigator.onLine === false ? "You are offline." : "The review could not be made. " + safe(e.message)) + "</div>"; }
+  },
+  async openPgn(pgn, color) {
+    const o = overlay("Game review");
+    o.body.innerHTML = '<div class="cn-msg" data-p>Reading the game...</div>';
+    try {
+      const gm = gmFromPgn(pgn);
+      if (o._closed) return;
+      const ck = "chessnet_review_pgn_" + (gm.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 40) + "_" + (gm.moves || "").length;
+      let an = null; try { an = JSON.parse(read(ck) || "null"); } catch (e) {}
+      if (!an) {
+        const p = $("[data-p]", o.body); if (p) p.textContent = "Analysing on your phone. Keep this screen open...";
+        an = await analyse(gm, (i, n) => { const el = $("[data-p]", o.body); if (el) el.textContent = "Analysing move " + i + " of " + n + "..."; });
+        if (o._closed) return;
+        try { keep(ck, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n })); } catch (e) {}
+      }
+      reviewScreen(o, gm, an, color || "white");
+    } catch (e) { o.body.innerHTML = '<div class="cn-msg">' + (navigator.onLine === false ? "You are offline." : "The review could not be made. " + safe(e.message)) + "</div>"; }
   }
 };
 
 // ===== quick actions row on Home =====
-function myId() { const n = read("chessnet_lichess_name"); return n ? n.toLowerCase() : ""; }
+function myId() {
+  try {
+    const n = read("chessnet_lichess_name") || localStorage.getItem("chessnet_lichess_name");
+    if (n) return String(n).toLowerCase();
+  } catch (e) {}
+  return "";
+}
+async function ensureLichessIdentity() {
+  try {
+    const tok = read("chessnet_lichess_token") || localStorage.getItem("chessnet_lichess_token");
+    if (!tok) return null;
+    let n = myId();
+    if (n) return n;
+    const r = await fetch("https://lichess.org/api/account", { headers: { Authorization: "Bearer " + tok } });
+    if (!r.ok) return null;
+    const a = await r.json();
+    const name = a.username || a.id || "";
+    if (name) {
+      try {
+        localStorage.setItem("chessnet_lichess_name", name);
+        if (a.id) localStorage.setItem("chessnet_lichess_id", a.id);
+        keep("chessnet_lichess_name", name);
+      } catch (e) {}
+    }
+    return (name || "").toLowerCase();
+  } catch (e) { return null; }
+}
+setTimeout(function () { ensureLichessIdentity(); }, 800);
+setInterval(function () { if (!myId()) ensureLichessIdentity(); }, 20000);
 function addActions() {
   const nb = document.getElementById("nl-newsbox"), box = homeBox;
   if (!box || !box.isConnected || $("[data-qa]", box)) return;
   const row = document.createElement("div"); row.className = "cn-qa"; row.setAttribute("data-qa", "1");
-  row.innerHTML = '<button type="button" data-a="fr">Friends</button><button type="button" data-a="rush">Puzzle Rush</button><button type="button" data-a="rev">Review last game</button><button type="button" data-a="bd">Badges</button><button type="button" data-a="goal">Rating goal</button><button type="button" data-a="train">Train mistakes</button>';
+  row.innerHTML = '<button type="button" data-a="fr">Friends</button><button type="button" data-a="rush">Puzzle Rush</button><button type="button" data-a="rev">Review last game</button><button type="button" data-a="any">Review any game</button><button type="button" data-a="bd">Badges</button><button type="button" data-a="goal">Rating goal</button><button type="button" data-a="train">Train mistakes</button><button type="button" data-a="guess">Guess the move</button><button type="button" data-a="quest">Daily quest</button>';
   box.insertAdjacentElement("afterbegin", row);
-  row.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (a === "fr") friends(); else if (a === "rush") rush(); else if (a === "rev") reviewLast(); else if (a === "bd") badgesView(); else if (a === "goal") goalView(); else if (a === "train") trainer(); };
+  row.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if (a === "fr") friends(); else if (a === "rush") rush(); else if (a === "rev") reviewLast(); else if (a === "any") reviewAny(); else if (a === "bd") badgesView(); else if (a === "goal") goalView(); else if (a === "train") trainer(); else if (a === "guess") guessMove(); else if (a === "quest") dailyQuest(); };
 }
 setInterval(addActions, 1500);
 async function reviewLast() {
-  const me = myId(); if (!me) { toast("Connect your Lichess account first."); return; }
+  let me = myId();
+  if (!me && typeof ensureLichessIdentity === "function") me = await ensureLichessIdentity();
+  if (!me) { toast("Connect your Lichess account first."); return; }
   try {
     const g = await jget("/api/games/user/" + encodeURIComponent(me) + "?max=1&moves=false&finished=true", "application/x-ndjson");
     if (!g.length) { toast("No finished games yet."); return; }
@@ -14074,9 +14168,11 @@ async function collectMistakes(progress) {
   out.sort((x, y) => y.at - x.at);
   return out;
 }
-function trainer() {
+async function trainer() {
   const o = overlay("Train your mistakes");
-  const me = myId(); if (!me) { o.body.innerHTML = '<div class="cn-msg">Connect your Lichess account first.</div>'; return; }
+  let me = myId();
+  if (!me && typeof ensureLichessIdentity === "function") me = await ensureLichessIdentity();
+  if (!me) { o.body.innerHTML = '<div class="cn-msg">Connect your Lichess account first. Open Chess Accounts and tap Connect to Lichess.</div>'; return; }
   o.body.innerHTML = '<div class="cn-msg">Finding the positions where you went wrong...</div>';
   const FILES = "abcdefgh";
   collectMistakes().then(list => {
@@ -14284,9 +14380,11 @@ async function predictLeaderboard() {
   } catch (e) { o.body.innerHTML = '<div class="cn-msg">' + safe(e.message) + "</div>"; }
 }
 // ===== RATING GOAL =====
-function goalView() {
+async function goalView() {
   const o = overlay("Rating goal");
-  const me = myId(); if (!me) { o.body.innerHTML = '<div class="cn-msg">Connect your Lichess account first.</div>'; return; }
+  let me = myId();
+  if (!me && typeof ensureLichessIdentity === "function") me = await ensureLichessIdentity();
+  if (!me) { o.body.innerHTML = '<div class="cn-msg">Connect your Lichess account first. Open Chess Accounts and tap Connect to Lichess.</div>'; return; }
   const load = () => { try { return JSON.parse(read("chessnet_goal") || "null"); } catch (e) { return null; } };
   const draw = async () => {
     const g = load();
@@ -14386,6 +14484,106 @@ function rush() {
     hud(); next(); tick();
   }
   home();
+}
+
+
+// ===== REVIEW ANY GAME (link or PGN) =====
+function reviewAny() {
+  const o = overlay("Review any game");
+  o.body.innerHTML = '<p class="cn-sub">Paste a Lichess game link or a full PGN. Works for titled players, club games and broadcast games.</p><textarea data-in rows="8" placeholder="https://lichess.org/abcdef12&#10;&#10;or paste a PGN here" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #3d2a63;background:#161027;color:#fff;font-size:13px;font-family:monospace"></textarea><button type="button" class="cn-btn" data-go style="width:100%;margin-top:10px;padding:14px!important">Review</button><p class="cn-msg" data-m></p>';
+  $("[data-go]", o.body).onclick = () => {
+    const raw = ($("[data-in]", o.body).value || "").trim();
+    const msg = $("[data-m]", o.body);
+    if (!raw) { msg.textContent = "Paste a link or PGN first."; return; }
+    const m = raw.match(/lichess\.org\/(?:embed\/)?(?:game\/)?([a-zA-Z0-9]{8})(?:\/(?:white|black))?/i);
+    o.close();
+    if (m && window.chessnetReview) window.chessnetReview.open(m[1], "white");
+    else if (window.chessnetReview && window.chessnetReview.openPgn) window.chessnetReview.openPgn(raw, "white");
+    else toast("Review is not available.");
+  };
+}
+
+// ===== GUESS THE MOVE (classic games) =====
+const GUESS_GAMES = [
+  { name: "Opera Game · Morphy", pgn: '[Event "Paris"]\n[White "Morphy, Paul"]\n[Black "Duke of Brunswick"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0' },
+  { name: "Immortal Game · Anderssen", pgn: '[Event "London"]\n[White "Anderssen, Adolf"]\n[Black "Kieseritzky, Lionel"]\n[Result "1-0"]\n\n1. e4 e5 2. f4 exf4 3. Bc4 Qh4+ 4. Kf1 b5 5. Bxb5 Nf6 6. Nf3 Qh6 7. d3 Nh5 8. Nh4 Qg5 9. Nf5 c6 10. g4 Nf6 11. Rg1 cxb5 12. h4 Qg6 13. h5 Qg5 14. Qf3 Ng8 15. Bxf4 Qf6 16. Nc3 Bc5 17. Nd5 Qxb2 18. Bd6 Bxg1 19. e5 Qxa1+ 20. Ke2 Na6 21. Nxg7+ Kd8 22. Qf6+ Nxf6 23. Be7# 1-0' },
+  { name: "Evergreen · Anderssen", pgn: '[Event "Berlin"]\n[White "Anderssen, Adolf"]\n[Black "Dufresne, Jean"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Ba5 6. d4 exd4 7. O-O d3 8. Qb3 Qf6 9. e5 Qg6 10. Re1 Nge7 11. Ba3 b5 12. Qxb5 Rb8 13. Qa4 Bb6 14. Nbd2 Bb7 15. Ne4 Qf5 16. Bxd3 Qh5 17. Nf6+ gxf6 18. exf6 Rg8 19. Rad1 Qxf3 20. Rxe7+ Nxe7 21. Qxd7+ Kxd7 22. Bf5+ Ke8 23. Bd7+ Kf8 24. Bxe7# 1-0' }
+];
+function guessMove() {
+  const pick = GUESS_GAMES[Math.floor(Math.random() * GUESS_GAMES.length)];
+  const o = overlay("Guess the move");
+  const ch = new Chess();
+  if (!ch.load_pgn(pick.pgn)) { o.body.innerHTML = '<div class="cn-msg">Could not load this classic game.</div>'; return; }
+  const full = ch.history({ verbose: true });
+  ch.reset();
+  let i = 0, score = 0, tries = 0;
+  const paint = () => {
+    const fen = ch.fen();
+    o.body.innerHTML = '<p class="cn-sub"><b>' + pick.name + '</b> · Move ' + (i + 1) + ' of ' + full.length + ' · Score ' + score + '/' + tries + '</p><div id="pz-board" class="pz-board cn-rb" style="max-width:360px;margin:8px auto"></div><p class="cn-msg" data-m>What did ' + (ch.turn() === "w" ? "White" : "Black") + " play?</p><div data-opts style="display:grid;gap:8px"></div>";
+    // draw board simple
+    const board = ch.board(), white = true;
+    let h = "";
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      h += '<div class="chess-square ' + ((r + c) % 2 === 0 ? "chess-light" : "chess-dark") + '">' + (p ? '<span class="piece ' + p.color + '">' + ({k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙",K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"}[p.color === "w" ? p.type : p.type.toUpperCase()] || p.type) + "</span>" : "") + "</div>";
+    }
+    // simpler unicode
+    const GLY = { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" };
+    const GLYb = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+    h = "";
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      const sym = p ? (p.color === "w" ? GLY[p.type] : GLYb[p.type]) : "";
+      h += '<div class="chess-square ' + ((r + c) % 2 === 0 ? "chess-light" : "chess-dark") + '">' + (sym ? '<span class="piece ' + p.color + '">' + sym + "</span>" : "") + "</div>";
+    }
+    const bd = $("#pz-board", o.body); if (bd) { bd.style.display = "grid"; bd.style.gridTemplateColumns = "repeat(8,1fr)"; bd.innerHTML = h; }
+    // choices: correct + random legal-looking
+    const correct = full[i];
+    const opts = [correct.san];
+    const probe = new Chess(ch.fen());
+    probe.moves().forEach(m => { if (opts.length < 4 && opts.indexOf(m) < 0) opts.push(m); });
+    while (opts.length < 3) opts.push(["e4","d4","Nf3","Nc3","c5","e5"][opts.length]);
+    opts.sort(() => Math.random() - 0.5);
+    const box = $("[data-opts]", o.body);
+    opts.forEach(san => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "cn-btn o"; b.textContent = san; b.style.width = "100%";
+      b.onclick = () => {
+        tries++;
+        if (san === correct.san) { score++; ch.move(correct); i++; toast("Correct!"); if (i >= full.length) { o.body.innerHTML = '<div class="cn-sub" style="text-align:center"><div style="font-size:42px;font-weight:900">' + score + "/" + tries + '</div>Guess the move finished<br><b>' + pick.name + '</b></div><button type="button" class="cn-btn" data-again style="width:100%;margin-top:12px">Another game</button>'; $("[data-again]", o.body).onclick = () => { o.close(); guessMove(); }; return; } paint(); }
+        else { toast("Not that one. Try again."); $("[data-m]", o.body).textContent = "Not " + san + ". Try another."; }
+      };
+      box.appendChild(b);
+    });
+  };
+  paint();
+}
+
+// ===== DAILY QUEST =====
+function dailyQuest() {
+  const day = new Date().toISOString().slice(0, 10);
+  const key = "chessnet_quest_" + day;
+  let st = { done: [], xp: 0 }; try { st = JSON.parse(read(key) || JSON.stringify(st)); } catch (e) {}
+  const quests = [
+    { id: "puzzle", label: "Solve today's puzzle", xp: 20 },
+    { id: "review", label: "Review one game", xp: 25 },
+    { id: "rush", label: "Score 3+ in Puzzle Rush", xp: 30 },
+    { id: "train", label: "Train one mistake", xp: 20 }
+  ];
+  const o = overlay("Daily quest");
+  const total = quests.reduce((s, q) => s + (st.done.indexOf(q.id) >= 0 ? q.xp : 0), 0);
+  o.body.innerHTML = '<p class="cn-sub">Finish small tasks today. XP resets tomorrow.</p><div class="cn-goal" style="margin-bottom:12px"><h3 style="text-align:center">' + total + " XP today</h3></div>" +
+    quests.map(q => {
+      const on = st.done.indexOf(q.id) >= 0;
+      return '<div class="cn-row" style="grid-template-columns:1fr auto"><div><b>' + q.label + "</b><small>" + q.xp + " XP</small></div>" +
+        (on ? '<span style="color:#55dfa0;font-weight:800">Done</span>' : '<button type="button" class="cn-btn o" data-q="' + q.id + '">Mark done</button>') + "</div>";
+    }).join("");
+  $$("[data-q]", o.body).forEach(b => b.onclick = () => {
+    if (st.done.indexOf(b.dataset.q) < 0) st.done.push(b.dataset.q);
+    st.xp = quests.reduce((s, q) => s + (st.done.indexOf(q.id) >= 0 ? q.xp : 0), 0);
+    keep(key, JSON.stringify(st));
+    toast("Quest complete. +" + (quests.find(q => q.id === b.dataset.q) || {}).xp + " XP");
+    o.close(); dailyQuest();
+  });
 }
 
 // ===== FRIENDS (Lichess follow list) =====
