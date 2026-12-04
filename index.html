@@ -4,16 +4,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101d30">
-  <link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/png" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/icon-192.png">
-<title>Chessnet | Chess Communities</title>
-  <meta name="description" content="Chessnet is a chess community app. Join groups, track your Lichess rating, analyze your weaknesses and play online.">
+<meta name="theme-color" content="#a51c91">
+<meta name="application-name" content="Chessnet">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chessnet">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="msapplication-TileColor" content="#0c081b">
+<meta name="msapplication-TileImage" content="">
+<link rel="manifest" id="cn-manifest" href="/manifest.json">
+<link rel="icon" type="image/png" id="cn-icon" href="/icon-192.png">
+<link rel="apple-touch-icon" id="cn-apple-icon" href="/icon-192.png">
+<title>Chessnet</title>
+<meta name="description" content="Chessnet — chess community app. Groups, tournaments, live events, training.">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Chessnet | Chess Communities">
-<meta property="og:description" content="Join chess groups, track your Lichess rating and play online.">
+<meta property="og:title" content="Chessnet">
+<meta property="og:description" content="Chess community: live events, tournaments, training.">
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -974,12 +981,22 @@ body.on-home .home-hero,body.on-home .home-shortcuts,#home-ratings,#home-top5{di
 .nl-watch i{flex:none;width:38px;height:38px;border-radius:6px;background:var(--nl-grad);position:relative}
 .nl-watch i::after{content:"";position:absolute;left:15px;top:11px;border-left:12px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent}
 .nl-watch b{display:block;font-family:var(--nl-d);font-weight:400;font-size:15px}.nl-watch small{font-size:12px;color:var(--nl-dim)}
-.nl-news{display:flex;gap:10px;overflow-x:auto;margin:0 calc(-1*var(--nl-pad));padding:0 var(--nl-pad) 4px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
-.nl-nc{flex:0 0 210px;scroll-snap-align:start;background:var(--nl-card);border:1px solid var(--nl-line);border-radius:8px;overflow:hidden;color:#fff;text-decoration:none;display:block}
-.nl-ni{display:block;height:104px;background:var(--c-2a1749,#2a1749) center/cover no-repeat;position:relative}
-.nl-ni em{position:absolute;left:8px;top:8px;background:#e5374a;color:#fff;font-style:normal;font-size:10px;font-weight:900;letter-spacing:1px;padding:3px 7px;border-radius:4px}
-.nl-nc b{display:block;font-family:var(--nl-d);font-weight:400;font-size:13.5px;line-height:1.25;padding:9px 10px 2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.nl-nc small{display:block;padding:0 10px 10px;font-size:12px;color:var(--nl-dim)}
+.nl-news{display:flex;gap:12px;overflow-x:auto;margin:0 calc(-1*var(--nl-pad));padding:0 var(--nl-pad) 8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.nl-nc{flex:0 0 248px;scroll-snap-align:start;background:var(--nl-card);border:1px solid var(--nl-line);border-radius:14px;overflow:hidden;color:#fff;text-decoration:none;display:block;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.nl-nc:active{transform:scale(.98)}
+.nl-ni{display:block;height:148px;background:linear-gradient(135deg,#2a1749,#492467 40%,#a51c91) center/cover no-repeat;position:relative}
+.nl-ni::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(12,8,27,.75),transparent 45%);pointer-events:none}
+.nl-ni em{position:absolute;left:10px;top:10px;z-index:2;background:#e5374a;color:#fff;font-style:normal;font-size:11px;font-weight:900;letter-spacing:1px;padding:4px 8px;border-radius:6px;box-shadow:0 2px 8px rgba(229,55,74,.45)}
+.nl-ni .nl-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:42px;opacity:.35}
+.nl-nc b{display:block;font-family:var(--nl-d);font-weight:400;font-size:15px;line-height:1.25;padding:10px 12px 2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.nl-nc small{display:block;padding:0 12px 12px;font-size:12px;color:var(--nl-dim)}
+.cn-ev-card{flex:0 0 180px!important}
+.cn-ev-card .im{height:110px!important;border-radius:14px!important}
+.cn-install{position:sticky;top:0;z-index:50;margin:0 0 12px;padding:12px 14px;border-radius:12px;background:linear-gradient(120deg,#492467,#a51c91);color:#fff;display:none;align-items:center;gap:12px;box-shadow:0 6px 20px rgba(165,28,145,.35)}
+.cn-install b{display:block;font-size:14px}
+.cn-install small{display:block;opacity:.9;font-size:12px;margin-top:2px}
+.cn-install button{margin-left:auto;border:0;border-radius:8px;padding:10px 14px;font-weight:800;background:#fff;color:#a51c91;cursor:pointer}
+.cn-install .cn-x{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);margin-left:6px}
 #nl-pz #daily-puzzle{margin:0!important;border-radius:8px!important}
 .nl-lb{background:var(--nl-card);border:1px solid var(--nl-line);border-radius:8px}
 .nl-r{display:grid;grid-template-columns:26px 1fr auto;align-items:center;padding:11px 12px;border-bottom:1px solid var(--c-2b1f45,#2b1f45);font-size:14px}.nl-r:last-child{border:0}
@@ -7530,12 +7547,165 @@ main .home-shortcuts small{display:block}
 })();
 </script>
 <script>
-if ("serviceWorker" in navigator) {
+// ===== CHESSNET PWA (standalone app identity + install) =====
+(function () {
+  function cnIconDataUrl(size) {
+    try {
+      const c = document.createElement("canvas");
+      c.width = size; c.height = size;
+      const ctx = c.getContext("2d");
+      const g = ctx.createLinearGradient(0, 0, size, size);
+      g.addColorStop(0, "#492467"); g.addColorStop(0.5, "#a51c91"); g.addColorStop(1, "#f044ad");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold " + Math.floor(size * 0.42) + "px Arial,sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("♟", size / 2, size / 2 + size * 0.04);
+      ctx.font = "bold " + Math.floor(size * 0.12) + "px Arial,sans-serif";
+      ctx.fillText("CHESSNET", size / 2, size * 0.86);
+      return c.toDataURL("image/png");
+    } catch (e) { return ""; }
+  }
+
+  function setupManifest() {
+    const icon192 = cnIconDataUrl(192);
+    const icon512 = cnIconDataUrl(512);
+    const iconLink = document.getElementById("cn-icon");
+    const appleLink = document.getElementById("cn-apple-icon");
+    if (icon192) {
+      if (iconLink) iconLink.href = icon192;
+      if (appleLink) appleLink.href = icon192;
+      try {
+        let touch = document.querySelector('link[rel="apple-touch-icon"]');
+        if (touch) touch.href = icon192;
+      } catch (e) {}
+    }
+    const base = location.href.split("#")[0].split("?")[0];
+    const start = base;
+    const manifest = {
+      name: "Chessnet",
+      short_name: "Chessnet",
+      description: "Chess community — live events, tournaments, training",
+      id: start,
+      start_url: start,
+      scope: base.replace(/\/[^\/]*$/, "/") || "./",
+      display: "standalone",
+      display_override: ["standalone", "minimal-ui"],
+      orientation: "any",
+      background_color: "#0c081b",
+      theme_color: "#a51c91",
+      lang: "en",
+      categories: ["games", "social"],
+      icons: [
+        { src: icon192 || start, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+        { src: icon512 || start, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.getElementById("cn-manifest") || document.querySelector('link[rel="manifest"]');
+    if (link) link.setAttribute("href", url);
+    window.__cnManifestUrl = url;
+    window.__cnIcons = { 192: icon192, 512: icon512 };
+  }
+
+  function setupServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    // Only when served over http(s), not file://
+    if (!/^https?:/i.test(location.protocol)) return;
+    const swCode = `
+      const CACHE = "chessnet-shell-v1";
+      self.addEventListener("install", e => {
+        self.skipWaiting();
+        e.waitUntil(caches.open(CACHE).then(c => c.addAll([self.registration.scope]).catch(() => {})));
+      });
+      self.addEventListener("activate", e => { e.waitUntil(self.clients.claim()); });
+      self.addEventListener("fetch", e => {
+        const req = e.request;
+        if (req.method !== "GET") return;
+        e.respondWith(
+          caches.match(req).then(hit => hit || fetch(req).then(res => {
+            try {
+              const copy = res.clone();
+              if (req.url.indexOf(self.registration.scope) === 0 && res.ok) {
+                caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+              }
+            } catch (err) {}
+            return res;
+          }).catch(() => caches.match(req)))
+        );
+      });
+    `;
+    try {
+      const blob = new Blob([swCode], { type: "text/javascript" });
+      const swUrl = URL.createObjectURL(blob);
+      navigator.serviceWorker.register(swUrl, { scope: "./" }).catch(function () {
+        // Fallback: try classic path if host provides sw.js
+        navigator.serviceWorker.register("/sw.js").catch(function () {});
+      });
+    } catch (e) {
+      navigator.serviceWorker.register("/sw.js").catch(function () {});
+    }
+  }
+
+  function showInstallBanner(deferred) {
+    if (window.matchMedia("(display-mode: standalone)").matches) return;
+    if (navigator.standalone) return; // iOS already added
+    if (sessionStorage.getItem("cn_install_hide") === "1") return;
+    let bar = document.getElementById("cn-install-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "cn-install-bar";
+      bar.className = "cn-install";
+      bar.innerHTML = "<div><b>Install Chessnet</b><small>Add to your home screen so Screen Time shows Chessnet, not Chrome.</small></div>" +
+        "<button type=\"button\" data-install>Install</button><button type=\"button\" class=\"cn-x\" data-x>✕</button>";
+      const host = document.querySelector("main") || document.body;
+      host.insertBefore(bar, host.firstChild);
+      bar.querySelector("[data-x]").onclick = function () {
+        sessionStorage.setItem("cn_install_hide", "1");
+        bar.style.display = "none";
+      };
+      bar.querySelector("[data-install]").onclick = async function () {
+        if (deferred) {
+          deferred.prompt();
+          try { await deferred.userChoice; } catch (e) {}
+          window.__cnDeferredInstall = null;
+          bar.style.display = "none";
+        } else {
+          const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+          alert(isIOS
+            ? "On iPhone: tap Share → Add to Home Screen. Open Chessnet from the home screen icon so it counts as Chessnet."
+            : "Use your browser menu → Install app / Add to Home Screen. Then open Chessnet from the home icon.");
+        }
+      };
+    }
+    bar.style.display = "flex";
+  }
+
+  setupManifest();
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("/sw.js").catch(function () {});
+    setupServiceWorker();
+    // Show tip after short delay if not installed
+    setTimeout(function () {
+      if (!window.__cnDeferredInstall) showInstallBanner(null);
+    }, 2500);
   });
-}
+
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    window.__cnDeferredInstall = e;
+    showInstallBanner(e);
+  });
+
+  window.addEventListener("appinstalled", function () {
+    sessionStorage.setItem("cn_install_hide", "1");
+    const bar = document.getElementById("cn-install-bar");
+    if (bar) bar.style.display = "none";
+    try { if (window.chessnetToast) window.chessnetToast("Chessnet installed"); } catch (e) {}
+  });
+})();
 </script>
+
   <style>
 .share-pop{position:fixed;inset:0;z-index:4000;background:rgba(5,0,20,.85);display:flex;align-items:center;justify-content:center;padding:20px}
 .share-pop>div{width:100%;max-width:340px;background:var(--c-1b1232,#1b1232);border:2px solid var(--c-922de2,#922de2);border-radius:16px;padding:20px;text-align:center}
@@ -12595,10 +12765,26 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
       const rows = await jget("/api/broadcast?nb=12", true);
       const items = rows.filter(r => r.tour && r.round).sort((a, b) => (b.round.ongoing ? 1 : 0) - (a.round.ongoing ? 1 : 0) || (b.round.startsAt || 0) - (a.round.startsAt || 0)).slice(0, 8);
       if (!items.length) return;
-      $("#nl-news", home).innerHTML = items.map(r => {
+      const box = $("#nl-news", home);
+      box.innerHTML = "";
+      items.forEach(r => {
         const live = r.round.ongoing, when = r.round.startsAt ? new Date(r.round.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
-        return '<a class="nl-nc" target="_blank" rel="noopener" href="' + safe(r.round.url || r.tour.url) + '"><span class="nl-ni" style="background-image:url(\'' + safe(r.tour.image || "") + '\')">' + (live ? '<em>LIVE</em>' : "") + "</span><b>" + safe(r.tour.name) + "</b><small>" + safe(r.round.name || "") + (when && !live ? " · " + when : "") + "</small></a>";
-      }).join("");
+        const img = r.tour.image || "";
+        const a = document.createElement("a");
+        a.className = "nl-nc";
+        a.href = "#";
+        a.innerHTML = '<span class="nl-ni"' + (img ? " style=\"background-image:url('" + safe(img) + "')\"" : "") + '>' +
+          (live ? "<em>LIVE</em>" : "") +
+          (!img ? '<span class="nl-fallback">♟</span>' : "") +
+          "</span><b>" + safe(r.tour.name) + "</b><small>" + safe(r.round.name || "") + (when && !live ? " · " + when : "") + (live ? " · Live now" : "") + "</small>";
+        a.onclick = e => {
+          e.preventDefault();
+          if (window.chessnetOpenRound) {
+            window.chessnetOpenRound(r.round.id, r.tour.name + " · " + (r.round.name || ""), r.round.url, r.tour.id, img);
+          } else if (r.round.url) window.open(r.round.url, "_blank");
+        };
+        box.appendChild(a);
+      });
       $("#nl-newsbox", home).style.display = "";
     } catch (e) {}
   })();
@@ -13734,7 +13920,8 @@ async function fillEvents() {
     window.__top = items[0] ? { id: items[0].round.id, title: items[0].tour.name + " \u00B7 " + (items[0].round.name || ""), url: items[0].round.url, tour: items[0].tour.id, img: items[0].tour.image, live: !!items[0].round.ongoing, at: items[0].round.startsAt } : null; todayCard();
     items.forEach((r, idx) => {
       const el = document.createElement("div"); el.className = "cn-ev-card";
-      el.innerHTML = '<div class="im" style="background-image:url(\'' + safe(r.tour.image || "") + '\')">' + (r.round.ongoing ? '<span class="cn-live"><i></i>LIVE</span>' : "") + "</div><b>" + safe(r.tour.name) + "</b><small>" + safe(r.round.name || "") + (r.round.ongoing ? "" : r.round.startsAt ? " \u00B7 " + (r.round.startsAt > Date.now() ? "starts " + whenText(r.round.startsAt) : new Date(r.round.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })) : "") + '</small><small class="cn-qi" data-qi></small>';
+      const img = r.tour.image || "";
+      el.innerHTML = '<div class="im" style="' + (img ? "background-image:url('" + safe(img) + "')" : "background:linear-gradient(135deg,#2a1749,#a51c91)") + '">' + (r.round.ongoing ? '<span class="cn-live"><i></i>LIVE</span>' : "") + (!img ? '<span style="position:absolute;inset:0;display:grid;place-items:center;font-size:32px;opacity:.35">♟</span>' : "") + "</div><b>" + safe(r.tour.name) + "</b><small>" + safe(r.round.name || "") + (r.round.ongoing ? " · Live" : r.round.startsAt ? " · " + new Date(r.round.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "") + "</small>";
       el.onclick = () => openRound(r.round.id, r.tour.name + " · " + (r.round.name || ""), r.round.url, r.tour.id, r.tour.image);
       e.appendChild(el);
       if (idx < 4) quickInfo(r.tour.id, r.round.id, el);
