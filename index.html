@@ -13478,17 +13478,31 @@ body{-webkit-tap-highlight-color:transparent}
 .cn-t .ac{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
 .cn-t .ac button,.cn-t .ac a,.cn-btn{background:var(--c-f044ad,#f044ad)!important;color:#fff!important;border:1px solid var(--c-f044ad,#f044ad)!important;border-radius:8px;padding:9px 13px!important;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer;width:auto;margin:0}
 .cn-t .ac .o,.cn-btn.o{background:transparent!important;border-color:#5a3d85!important}
-.cn-podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;align-items:end;margin:8px 0 10px}
-.cn-podium>div{text-align:center}
-.cn-podium .bar{border-radius:10px 10px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:8px;color:#17102a}
-.cn-podium .p1 .bar{height:120px;background:linear-gradient(#ffd34d,#e0a526)}.cn-podium .p2 .bar{height:92px;background:linear-gradient(#e7e7f1,#b9b9cc)}.cn-podium .p3 .bar{height:76px;background:linear-gradient(#e6a56a,#bd7a3e)}
-.cn-podium .bar b{font-size:30px;line-height:1;font-weight:900}.cn-podium .bar span{font-size:12px;font-weight:800;margin-top:3px}
-.cn-podium .nm{font-weight:800;font-size:13px;padding:0 2px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cn-podium .cr{font-size:20px;line-height:1}
-.cn-story{display:grid;gap:6px;margin:0 0 10px}
-.cn-story div{background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-left:3px solid #f044ad;border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.45}
-.cn-story div:nth-child(1){border-left-color:#ffd34d}.cn-story div:nth-child(2){border-left-color:#d7d7e2}.cn-story div:nth-child(3){border-left-color:#d9955a}
-.cn-facts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.cn-facts span{font-size:11.5px;font-weight:800;background:var(--c-2a1749,#2a1749);border-radius:99px;padding:5px 10px}
+.cn-podium{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:10px;align-items:end;margin:12px 0 12px;padding:8px 4px 0}
+.cn-podium>div{text-align:center;position:relative}
+.cn-podium .bar{border-radius:14px 14px 6px 6px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:12px 6px 10px;color:#17102a;box-shadow:0 8px 20px rgba(0,0,0,.25);position:relative;overflow:hidden}
+.cn-podium .bar::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 40%);pointer-events:none}
+.cn-podium .p1 .bar{height:132px;background:linear-gradient(165deg,#ffe56a 0%,#f0b429 45%,#c88912 100%);border:1px solid rgba(255,211,77,.55)}
+.cn-podium .p2 .bar{height:104px;background:linear-gradient(165deg,#f4f2ff 0%,#c9c6dc 50%,#9e9bb8 100%);border:1px solid rgba(220,220,240,.4)}
+.cn-podium .p3 .bar{height:88px;background:linear-gradient(165deg,#f0c09a 0%,#d49255 50%,#a66a35 100%);border:1px solid rgba(230,165,106,.45)}
+.cn-podium .bar b{font-size:32px;line-height:1;font-weight:900;position:relative;z-index:1}
+.cn-podium .bar span{font-size:12px;font-weight:800;margin-top:4px;position:relative;z-index:1}
+.cn-podium .nm{font-weight:800;font-size:12.5px;padding:6px 2px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+.cn-podium .p1 .nm{color:#ffe56a}
+.cn-podium .medal{width:36px;height:36px;margin:0 auto 4px;display:block}
+.cn-podium .p1 .medal{width:44px;height:44px;filter:drop-shadow(0 4px 10px rgba(240,180,41,.55))}
+.cn-podium .p2 .medal{filter:drop-shadow(0 3px 8px rgba(180,180,210,.4))}
+.cn-podium .p3 .medal{filter:drop-shadow(0 3px 8px rgba(200,130,70,.4))}
+.cn-story{display:grid;gap:7px;margin:0 0 12px}
+.cn-story div{background:linear-gradient(90deg,rgba(26,16,48,.95),var(--c-1b1232,#1b1232));border:1px solid var(--c-34264f,#34264f);border-left:3px solid #f044ad;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5}
+.cn-story div:nth-child(1){border-left-color:#ffd34d}.cn-story div:nth-child(2){border-left-color:#c9c6dc}.cn-story div:nth-child(3){border-left-color:#d9955a}.cn-story div:nth-child(4){border-left-color:#f044ad}.cn-story div:nth-child(5){border-left-color:#55dfa0}
+.cn-story .tag{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;padding:2px 7px;border-radius:99px;margin-right:6px;vertical-align:middle}
+.cn-story .tag.win{background:rgba(255,211,77,.18);color:#ffd34d}
+.cn-story .tag.silver{background:rgba(201,198,220,.18);color:#d7d4ea}
+.cn-story .tag.bronze{background:rgba(217,149,90,.18);color:#e6a56a}
+.cn-story .tag.hot{background:rgba(240,68,173,.18);color:#f58ccb}
+.cn-story .tag.dark{background:rgba(85,223,160,.15);color:#55dfa0}
+.cn-facts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.cn-facts span{font-size:11.5px;font-weight:800;background:var(--c-2a1749,#2a1749);border-radius:99px;padding:5px 10px;border:1px solid var(--c-34264f,#34264f)}
 .cn-team{display:flex;align-items:center;gap:12px;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer}
 .cn-team .av{flex:none;width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;color:#fff}
 .cn-team b{display:block;font-size:15px;font-weight:800}.cn-team small{display:block;color:#cbb5ff;font-size:12px;margin-top:2px}
@@ -13657,16 +13671,93 @@ body{-webkit-tap-highlight-color:transparent}
   // ---------- 3. PODIUM FOR RESULTS ----------
   window.chessnetPodium = function (rows, t, finished) {
     if (!rows || rows.length < 2) return "";
-    const g = r => Number(r.score ?? r.points ?? 0), nm = r => r.username || r.name || "Player";
-    const [a, b, c] = rows, st = t && t.stats;
+    const g = r => Number(r.score ?? r.points ?? 0);
+    const nm = r => r.username || r.name || "Player";
+    const [a, b, c] = rows;
+    const st = t && t.stats;
+    // Sheet digits (arena): 0 loss, 1 draw, 2+ win variants. Also accept win/draw/loss fields.
+    const sheetStats = r => {
+      const out = { games: 0, wins: 0, draws: 0, losses: 0 };
+      const sheet = typeof r.sheet === "string" ? r.sheet : (r.sheet && r.sheet.scores) || "";
+      if (sheet && typeof sheet === "string") {
+        for (const ch of sheet) {
+          if (ch === "0") { out.games++; out.losses++; }
+          else if (ch === "1") { out.games++; out.draws++; }
+          else if (ch >= "2" && ch <= "5") { out.games++; out.wins++; }
+        }
+      }
+      if (typeof r.games === "number") out.games = r.games;
+      if (typeof r.wins === "number") out.wins = r.wins;
+      if (typeof r.draws === "number") out.draws = r.draws;
+      if (typeof r.losses === "number") out.losses = r.losses;
+      return out;
+    };
+    const undefeated = r => {
+      const s = sheetStats(r);
+      return s.games >= 3 && s.losses === 0;
+    };
     const story = [];
     const m1 = g(a) - g(b);
-    story.push("<b>" + safe(nm(a)) + "</b> " + (finished ? "won" : "leads") + " with " + g(a) + " points" + (m1 > 0 ? ", " + m1 + " clear of " + safe(nm(b)) + "." : ", level with " + safe(nm(b)) + " and ahead on tie-break."));
-    if (b) { const m2 = c ? g(b) - g(c) : null; story.push("<b>" + safe(nm(b)) + "</b> " + (g(a) - g(b) <= 2 ? "was right on the winner's heels, only " + (g(a) - g(b)) + " behind" : "took 2nd place") + (m2 != null ? (m2 > 0 ? " and kept " + safe(nm(c)) + " " + m2 + " points back." : " and edged " + safe(nm(c)) + " on tie-break.") : ".")); }
-    if (c) story.push("<b>" + safe(nm(c)) + "</b> " + (finished ? "completed the podium" : "is third") + (c.performance ? " with a performance of " + c.performance : "") + ".");
+    // 1st
+    let first = '<span class="tag win">1st</span><b>' + safe(nm(a)) + "</b> ";
+    if (finished) {
+      first += undefeated(a)
+        ? "took the title without a single loss — " + g(a) + " points"
+        : "won the tournament with " + g(a) + " points";
+    } else {
+      first += "leads on " + g(a) + " points";
+    }
+    if (m1 >= 4) first += ", a clear " + m1 + " ahead of " + safe(nm(b)) + ".";
+    else if (m1 > 0) first += ", " + m1 + " clear of " + safe(nm(b)) + ".";
+    else first += ", level with " + safe(nm(b)) + " and ahead on tie-break.";
+    story.push(first);
+    // 2nd
+    if (b) {
+      const m2 = c ? g(b) - g(c) : null;
+      let second = '<span class="tag silver">2nd</span><b>' + safe(nm(b)) + "</b> ";
+      if (undefeated(b)) second += "also stayed undefeated and ";
+      if (m1 <= 2) second += "stayed on the leader's heels, only " + m1 + " behind";
+      else second += (finished ? "claimed second" : "sits second") + " on " + g(b) + " points";
+      if (m2 != null) {
+        if (m2 > 0) second += " and kept " + safe(nm(c)) + " " + m2 + " points back.";
+        else second += " and edged " + safe(nm(c)) + " on tie-break.";
+      } else second += ".";
+      story.push(second);
+    }
+    // 3rd
+    if (c) {
+      let third = '<span class="tag bronze">3rd</span><b>' + safe(nm(c)) + "</b> ";
+      third += finished ? "completed the podium" : "holds third";
+      if (c.performance) third += " with a performance of " + c.performance;
+      third += ".";
+      story.push(third);
+    }
+    // Overperformer
     const best = rows.filter(r => r.performance && r.rating).sort((x, y) => (y.performance - y.rating) - (x.performance - x.rating))[0];
-    if (best && best.performance - best.rating >= 60) story.push("Best overperformer: <b>" + safe(nm(best)) + "</b>, " + (best.performance - best.rating) + " points above their rating (performance " + best.performance + ").");
-    const bar = (r, n) => '<div class="p' + n + '"><div class="cr">' + (n === 1 ? "\u{1F451}" : "") + '</div><div class="nm">' + safe(nm(r)) + '</div><div class="bar"><b>' + n + "</b><span>" + g(r) + " pts</span></div></div>";
+    if (best && best.performance - best.rating >= 60) {
+      story.push('<span class="tag hot">Hot</span><b>' + safe(nm(best)) + "</b> overperformed by " + (best.performance - best.rating) + " points (perf " + best.performance + " from rating " + best.rating + ").");
+    }
+    // Dark horse: best place relative to starting rating rank among field
+    try {
+      const rated = rows.filter(r => r.rating).slice();
+      const byRating = rated.slice().sort((x, y) => y.rating - x.rating);
+      let dark = null, darkDelta = 0;
+      rated.forEach(r => {
+        const expected = byRating.findIndex(x => x === r) + 1;
+        const place = (r.rank || (rows.indexOf(r) + 1));
+        const delta = expected - place; // positive = finished better than rating order
+        if (delta >= 3 && place <= 8 && delta > darkDelta) { dark = r; darkDelta = delta; }
+      });
+      if (dark && nm(dark) !== nm(a)) {
+        story.push('<span class="tag dark">Dark horse</span><b>' + safe(nm(dark)) + "</b> jumped about " + darkDelta + " places above rating order to finish " + (dark.rank || "?") + ".");
+      }
+    } catch (e) {}
+
+    const crown = '<svg class="medal" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cnCg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff3a8"/><stop offset="45%" stop-color="#ffd34d"/><stop offset="100%" stop-color="#f044ad"/></linearGradient></defs><path fill="url(#cnCg)" d="M8 22l10 6 14-16 14 16 10-6-4 26H12L8 22z"/><rect x="14" y="44" width="36" height="8" rx="2" fill="#f044ad"/><circle cx="18" cy="22" r="4" fill="#ffe56a"/><circle cx="32" cy="14" r="4" fill="#fff"/><circle cx="46" cy="22" r="4" fill="#ffe56a"/></svg>';
+    const silver = '<svg class="medal" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cnSg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#c9c6dc"/><stop offset="100%" stop-color="#7a6fa3"/></linearGradient></defs><circle cx="32" cy="34" r="18" fill="url(#cnSg)" stroke="#f044ad" stroke-width="1.5"/><path d="M22 12h20l-4 12h-12l-4-12z" fill="#a51c91"/><text x="32" y="40" text-anchor="middle" font-size="16" font-weight="900" fill="#2a1749">2</text></svg>';
+    const bronze = '<svg class="medal" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cnBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f0c09a"/><stop offset="55%" stop-color="#d49255"/><stop offset="100%" stop-color="#8a5528"/></linearGradient></defs><circle cx="32" cy="34" r="18" fill="url(#cnBg)" stroke="#f044ad" stroke-width="1.2"/><path d="M22 12h20l-4 12h-12l-4-12z" fill="#a51c91"/><text x="32" y="40" text-anchor="middle" font-size="16" font-weight="900" fill="#2a1749">3</text></svg>';
+    const badge = n => n === 1 ? crown : n === 2 ? silver : bronze;
+    const bar = (r, n) => '<div class="p' + n + '">' + badge(n) + '<div class="nm">' + safe(nm(r)) + '</div><div class="bar"><b>' + n + "</b><span>" + g(r) + " pts</span></div></div>";
     const facts = st ? '<div class="cn-facts"><span>' + (st.games ?? 0) + " games</span><span>" + (st.moves ?? 0) + " moves</span>" + (st.averageRating ? "<span>Avg rating " + st.averageRating + "</span>" : "") + (st.berserks ? "<span>" + st.berserks + " berserks</span>" : "") + "</div>" : "";
     return '<div class="cn-lab">' + (finished ? "Final podium" : "Current top 3") + "</div>" +
       '<div class="cn-podium">' + (b ? bar(b, 2) : "<div></div>") + bar(a, 1) + (c ? bar(c, 3) : "<div></div>") + "</div>" + facts + '<div class="cn-story">' + story.map(x => "<div>" + x + "</div>").join("") + "</div>";
