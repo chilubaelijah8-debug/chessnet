@@ -8894,7 +8894,29 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         const rows = cache[tab];
         if (!rows.length) { out.textContent = tab === "results" ? "No standings yet." : "No games yet."; return; }
         if (tab === "results") {
-          out.innerHTML = (window.chessnetPodium ? window.chessnetPodium(rows, t, finished) : "") + "<table><tr><th>#</th><th>PLAYER</th><th>POINTS</th><th>PERFORMANCE</th></tr>" +
+          // Enrich top players with sheet (W/D/L) from standing pages when missing — powers undefeated/streak analysis
+          try {
+            const need = rows.slice(0, 20).some(r => !r.sheet && !r.wins && !r.losses);
+            if (need && kind !== "swiss") {
+              const pages = Math.min(3, Math.ceil(Math.min(rows.length, 30) / 10));
+              for (let page = 1; page <= pages; page++) {
+                try {
+                  const st = await get(base + "?page=" + page);
+                  const standing = (st && st.standing && st.standing.players) || [];
+                  standing.forEach(p => {
+                    const name = (p.name || "").toLowerCase();
+                    const row = rows.find(r => (r.username || r.name || "").toLowerCase() === name);
+                    if (row && p.sheet && !row.sheet) row.sheet = p.sheet;
+                    if (row && typeof p.rating === "number" && !row.rating) row.rating = p.rating;
+                    if (row && typeof p.performance === "number" && !row.performance) row.performance = p.performance;
+                  });
+                } catch (e) {}
+              }
+            }
+          } catch (e) {}
+          out.innerHTML = (window.chessnetPodium ? window.chessnetPodium(rows, t, finished) : "") +
+            (window.chessnetTournamentReport ? window.chessnetTournamentReport(rows, t, finished) : "") +
+            "<table><tr><th>#</th><th>PLAYER</th><th>POINTS</th><th>PERFORMANCE</th></tr>" +
             rows.map(r => "<tr><td>" + safe(r.rank) + "</td><td><b>" + safe(r.username) + "</b> <small>" + safe(r.rating) + "</small></td><td>" +
               safe(r.score ?? r.points) + "</td><td>" + safe(r.performance ?? "–") + "</td></tr>").join("") + "</table>";
           return;
@@ -13502,7 +13524,7 @@ body{-webkit-tap-highlight-color:transparent}
 .cn-story .tag.bronze{background:rgba(217,149,90,.18);color:#e6a56a}
 .cn-story .tag.hot{background:rgba(240,68,173,.18);color:#f58ccb}
 .cn-story .tag.dark{background:rgba(85,223,160,.15);color:#55dfa0}
-.cn-facts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.cn-facts span{font-size:11.5px;font-weight:800;background:var(--c-2a1749,#2a1749);border-radius:99px;padding:5px 10px;border:1px solid var(--c-34264f,#34264f)}
+.cn-report{display:grid;gap:8px;margin:0 0 14px}.cn-report-card{background:linear-gradient(90deg,rgba(26,16,48,.95),var(--c-1b1232,#1b1232));border:1px solid var(--c-34264f,#34264f);border-left:3px solid #f044ad;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5}.cn-report-t{font-size:10px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:#cbb5ff;margin-bottom:4px}.cn-facts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.cn-facts span{font-size:11.5px;font-weight:800;background:var(--c-2a1749,#2a1749);border-radius:99px;padding:5px 10px;border:1px solid var(--c-34264f,#34264f)}
 .cn-team{display:flex;align-items:center;gap:12px;background:var(--c-1b1232,#1b1232);border:1px solid var(--c-34264f,#34264f);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer}
 .cn-team .av{flex:none;width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;color:#fff}
 .cn-team b{display:block;font-size:15px;font-weight:800}.cn-team small{display:block;color:#cbb5ff;font-size:12px;margin-top:2px}
@@ -13762,6 +13784,139 @@ body{-webkit-tap-highlight-color:transparent}
     return '<div class="cn-lab">' + (finished ? "Final podium" : "Current top 3") + "</div>" +
       '<div class="cn-podium">' + (b ? bar(b, 2) : "<div></div>") + bar(a, 1) + (c ? bar(c, 3) : "<div></div>") + "</div>" + facts + '<div class="cn-story">' + story.map(x => "<div>" + x + "</div>").join("") + "</div>";
   };
+
+  window.chessnetTournamentReport = function (rows, t, finished) {
+    if (!rows || rows.length < 3) return "";
+    const pts = r => Number(r.score ?? r.points ?? 0);
+    const nm = r => r.username || r.name || "Player";
+    const sheetStats = r => {
+      const out = { games: 0, wins: 0, draws: 0, losses: 0, streak: 0, bestStreak: 0 };
+      let sheet = "";
+      if (typeof r.sheet === "string") sheet = r.sheet;
+      else if (r.sheet && typeof r.sheet.scores === "string") sheet = r.sheet.scores;
+      else if (r.sheet && Array.isArray(r.sheet.scores)) sheet = r.sheet.scores.join("");
+      if (sheet) {
+        for (const ch of String(sheet)) {
+          if (ch === "0") { out.games++; out.losses++; out.streak = 0; }
+          else if (ch === "1") { out.games++; out.draws++; out.streak = 0; }
+          else if (ch >= "2" && ch <= "5") { out.games++; out.wins++; out.streak++; if (out.streak > out.bestStreak) out.bestStreak = out.streak; }
+        }
+      }
+      if (typeof r.games === "number") out.games = Math.max(out.games, r.games);
+      if (typeof r.wins === "number") out.wins = r.wins;
+      if (typeof r.draws === "number") out.draws = r.draws;
+      if (typeof r.losses === "number") out.losses = r.losses;
+      return out;
+    };
+    const undefeated = [];
+    const streaks = [];
+    rows.forEach(r => {
+      const s = sheetStats(r);
+      if (s.games >= 3 && s.losses === 0) undefeated.push({ r: r, s: s });
+      if (s.bestStreak >= 3) streaks.push({ r: r, s: s });
+    });
+    undefeated.sort((a, b) => pts(b.r) - pts(a.r));
+    streaks.sort((a, b) => b.s.bestStreak - a.s.bestStreak || pts(b.r) - pts(a.r));
+
+    const over = rows.filter(r => r.performance && r.rating)
+      .map(r => ({ r: r, d: r.performance - r.rating }))
+      .filter(x => x.d >= 50)
+      .sort((a, b) => b.d - a.d);
+
+    const rated = rows.filter(r => r.rating);
+    const byRating = rated.slice().sort((x, y) => y.rating - x.rating);
+    const dark = [];
+    rated.forEach(r => {
+      const expected = byRating.findIndex(x => (x.username || x.name) === (r.username || r.name)) + 1;
+      const place = r.rank || (rows.indexOf(r) + 1);
+      const delta = expected - place;
+      if (delta >= 3 && place <= Math.min(12, rows.length)) dark.push({ r: r, delta: delta, expected: expected, place: place });
+    });
+    dark.sort((a, b) => b.delta - a.delta);
+
+    const top = rows[0];
+    const field = rows.length;
+    const avgR = (() => {
+      const rs = rows.map(r => r.rating).filter(x => typeof x === "number");
+      return rs.length ? Math.round(rs.reduce((a, b) => a + b, 0) / rs.length) : null;
+    })();
+    const avgP = (() => {
+      const rs = rows.map(r => r.performance).filter(x => typeof x === "number");
+      return rs.length ? Math.round(rs.reduce((a, b) => a + b, 0) / rs.length) : null;
+    })();
+
+    const cards = [];
+    // Headline
+    if (top) {
+      const s = sheetStats(top);
+      let line = "<b>" + safe(nm(top)) + "</b> " + (finished ? "won" : "leads") + " this field of " + field;
+      if (avgR) line += " (avg rating " + avgR + ")";
+      line += " on <b>" + pts(top) + "</b> points";
+      if (s.games) line += " from " + s.wins + "W " + s.draws + "D " + s.losses + "L";
+      line += ".";
+      cards.push({ k: "title", t: "Event summary", x: line });
+    }
+    if (undefeated.length) {
+      cards.push({
+        k: "clean",
+        t: "Undefeated",
+        x: undefeated.slice(0, 4).map(u => "<b>" + safe(nm(u.r)) + "</b> (" + u.s.wins + "W " + u.s.draws + "D)").join(" · ")
+      });
+    }
+    if (streaks.length) {
+      const best = streaks[0];
+      cards.push({
+        k: "fire",
+        t: "Longest win streak",
+        x: "<b>" + safe(nm(best.r)) + "</b> ran " + best.s.bestStreak + " wins in a row" +
+          (streaks[1] ? "; also " + streaks.slice(1, 3).map(s => safe(nm(s.r)) + " (" + s.s.bestStreak + ")").join(", ") : "") + "."
+      });
+    }
+    if (over.length) {
+      cards.push({
+        k: "hot",
+        t: "Biggest overperformers",
+        x: over.slice(0, 3).map(o => "<b>" + safe(nm(o.r)) + "</b> +" + o.d + " (perf " + o.r.performance + ")").join(" · ")
+      });
+    }
+    if (dark.length) {
+      cards.push({
+        k: "dark",
+        t: "Dark horses",
+        x: dark.slice(0, 3).map(d => "<b>" + safe(nm(d.r)) + "</b> #" + d.place + " (rating rank ~#" + d.expected + ")").join(" · ")
+      });
+    }
+    // Closest battle under top
+    if (rows.length >= 3) {
+      let tight = null;
+      for (let i = 0; i < Math.min(rows.length - 1, 8); i++) {
+        const gap = pts(rows[i]) - pts(rows[i + 1]);
+        if (gap <= 2) { tight = { a: rows[i], b: rows[i + 1], gap: gap, place: i + 1 }; break; }
+      }
+      if (tight) {
+        cards.push({
+          k: "race",
+          t: "Tight race",
+          x: "#" + tight.place + " <b>" + safe(nm(tight.a)) + "</b> and #" + (tight.place + 1) + " <b>" + safe(nm(tight.b)) + "</b> were separated by only " + tight.gap + " point" + (tight.gap === 1 ? "" : "s") + "."
+        });
+      }
+    }
+    if (avgP && avgR) {
+      cards.push({
+        k: "field",
+        t: "Field strength",
+        x: "Average rating " + avgR + ", average performance " + avgP + (avgP > avgR + 20 ? " — the room played above itself." : avgP + 20 < avgR ? " — a tough, punishing field." : " — results matched the ratings closely.")
+      });
+    }
+    if (!cards.length) return "";
+
+    const color = { title: "#f044ad", clean: "#55dfa0", fire: "#ff8a4c", hot: "#ffd34d", dark: "#7ad7ff", race: "#cbb5ff", field: "#9e8db8" };
+    return '<div class="cn-lab" style="margin-top:6px">Tournament analysis</div>' +
+      '<div class="cn-report">' +
+      cards.map(c => '<div class="cn-report-card" style="border-left-color:' + (color[c.k] || "#f044ad") + '"><div class="cn-report-t">' + c.t + "</div><div>" + c.x + "</div></div>").join("") +
+      "</div>";
+  };
+
 
   // ---------- 4. GROUPS FOR EVERY PLAYER ----------
   const gp = document.getElementById("chessnet-groups");
