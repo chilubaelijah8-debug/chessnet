@@ -1220,6 +1220,7 @@ header .main-nav a[href="#quick-match"]{font-size:15px}
 </style>
 
 <script>window.cnClean=function(t,n){t=String(t||"");if(/^\s*</.test(t)||/<html/i.test(t))return"that did not work (Lichess sent a web page, not an answer). Reconnect Lichess and try again.";try{var j=JSON.parse(t);t=j.error||j.message||(j.errors&&JSON.stringify(j.errors))||t}catch(e){}return String(t).slice(0,n||160)};</script>
+<style>/* cn-report-global */.cn-report{display:grid;gap:8px;margin:0 0 14px}.cn-report-card{background:linear-gradient(90deg,rgba(26,16,48,.95),#1b1232);border:1px solid #34264f;border-left:3px solid #f044ad;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;color:#fff}.cn-report-t{font-size:10px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:#cbb5ff;margin-bottom:4px}</style>
 </head>
 
 <body>
@@ -8894,7 +8895,6 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         const rows = cache[tab];
         if (!rows.length) { out.textContent = tab === "results" ? "No standings yet." : "No games yet."; return; }
         if (tab === "results") {
-          // Enrich top players with sheet (W/D/L) from standing pages when missing — powers undefeated/streak analysis
           try {
             const need = rows.slice(0, 20).some(r => !r.sheet && !r.wins && !r.losses);
             if (need && kind !== "swiss") {
@@ -8914,17 +8914,25 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
               }
             }
           } catch (e) {}
-          out.innerHTML = (window.chessnetPodium ? window.chessnetPodium(rows, t, finished) : "") +
-            (window.chessnetTournamentReport ? window.chessnetTournamentReport(rows, t, finished) : "") +
+          const podiumHtml = window.chessnetPodium ? window.chessnetPodium(rows, t, finished) : "";
+          const reportHtml = window.chessnetTournamentReport ? window.chessnetTournamentReport(rows, t, finished) : "";
+          out.innerHTML = podiumHtml +
+            (reportHtml || '<div class="cn-lab">Tournament analysis</div><div class="cn-report"><div class="cn-report-card"><div class="cn-report-t">Standings snapshot</div><div><b>' + safe(rows[0] && (rows[0].username || rows[0].name)) + '</b> leads with ' + safe(rows[0] && (rows[0].score ?? rows[0].points)) + ' points across ' + rows.length + ' players.</div></div></div>') +
+            '<button type="button" class="cn-btn" data-fast style="width:100%;margin:8px 0 12px;padding:12px!important">Analyse all games (fast)</button><div data-fastout></div>' +
             "<table><tr><th>#</th><th>PLAYER</th><th>POINTS</th><th>PERFORMANCE</th></tr>" +
             rows.map(r => "<tr><td>" + safe(r.rank) + "</td><td><b>" + safe(r.username) + "</b> <small>" + safe(r.rating) + "</small></td><td>" +
               safe(r.score ?? r.points) + "</td><td>" + safe(r.performance ?? "–") + "</td></tr>").join("") + "</table>";
+          const fb = out.querySelector("[data-fast]");
+          if (fb) fb.onclick = () => window.chessnetFastTournamentAnalysis && window.chessnetFastTournamentAnalysis({ id: id, kind: kind, name: name, base: base, get: get, out: out.querySelector("[data-fastout]"), headers: headers });
           return;
         }
         const who = side => side?.user?.name || side?.user?.id || side?.name || side?.userId || "Player";
         const ended = rows.filter(g => g.status !== "started" && g.status !== "created" && !["aborted", "noStart"].includes(g.status));
-        out.innerHTML = (finished && ended.length ? '<button type="button" data-cmall>Commentate this tournament</button>' : "") +
-          '<input placeholder="Search a player\'s games"><div></div>';
+        out.innerHTML = (ended.length ? '<button type="button" class="cn-btn" data-fast style="width:100%;margin-bottom:8px;padding:12px!important">Analyse all games (fast)</button><div data-fastout></div>' : "") +
+          (finished && ended.length ? '<button type="button" data-cmall class="btn btn-outline" style="width:100%;margin-bottom:8px">Slow full commentary (one by one)</button>' : "") +
+          '<input placeholder="Search a player's games"><div></div>';
+        const fb2 = out.querySelector("[data-fast]");
+        if (fb2) fb2.onclick = () => window.chessnetFastTournamentAnalysis && window.chessnetFastTournamentAnalysis({ id: id, kind: kind, name: name, base: base, get: get, out: out.querySelector("[data-fastout]"), headers: headers, games: ended });
         const all = out.querySelector("[data-cmall]");
         if (all) all.onclick = () => window.chessnetCommentator?.event(name, ended.map(g => g.id).reverse());
         const list = out.lastChild;
@@ -13917,6 +13925,111 @@ body{-webkit-tap-highlight-color:transparent}
       "</div>";
   };
 
+  window.chessnetFastTournamentAnalysis = async function (opts) {
+    opts = opts || {};
+    const box = opts.out;
+    if (!box) return;
+    box.innerHTML = '<div class="cn-msg">Scanning all games at high speed…</div>';
+    const esc = window.safe || (typeof safe === "function" ? safe : function (v) {
+      return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+    });
+    try {
+      let games = opts.games || [];
+      if (!games.length) {
+        const url = (opts.base || ("https://lichess.org/api/" + (opts.kind === "swiss" ? "swiss" : "tournament") + "/" + encodeURIComponent(opts.id))) + "/games?moves=true&tags=true&opening=true&evals=false&clocks=false";
+        const res = await fetch(url, { headers: Object.assign({ Accept: "application/x-ndjson" }, opts.headers ? opts.headers() : {}) });
+        if (!res.ok) throw new Error("Could not load games (" + res.status + ")");
+        games = (await res.text()).split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+      }
+      // Only finished-ish games
+      games = games.filter(g => g && g.status !== "created" && g.status !== "aborted" && g.status !== "noStart");
+      if (!games.length) { box.innerHTML = '<div class="cn-msg">No finished games to analyse yet.</div>'; return; }
+
+      const who = (side) => {
+        if (!side) return "Player";
+        if (side.user) return side.user.name || side.user.id || "Player";
+        return side.name || side.userId || (side.aiLevel != null ? "AI" : "Player");
+      };
+      const rating = (side) => (side && (side.rating || (side.user && side.user.rating))) || null;
+      const movesN = g => (g.moves ? String(g.moves).split(/\s+/).filter(Boolean).length : (g.ply || 0));
+
+      let whiteWins = 0, blackWins = 0, draws = 0;
+      const openings = {};
+      const player = {}; // name -> { games, wins, losses, draws, upsetWins, ratingSum, nRate }
+      let longest = null, shortest = null;
+      let biggestUpset = null;
+
+      games.forEach(g => {
+        const w = who(g.players && g.players.white);
+        const b = who(g.players && g.players.black);
+        const wr = rating(g.players && g.players.white);
+        const br = rating(g.players && g.players.black);
+        const n = movesN(g);
+        if (!longest || n > movesN(longest)) longest = g;
+        if (n >= 4 && (!shortest || n < movesN(shortest))) shortest = g;
+        const openName = (g.opening && g.opening.name) || "Unknown";
+        openings[openName] = (openings[openName] || 0) + 1;
+
+        [w, b].forEach((name, idx) => {
+          const pl = player[name] || (player[name] = { games: 0, wins: 0, losses: 0, draws: 0, upsetWins: 0, ratingSum: 0, nRate: 0 });
+          pl.games++;
+          const r = idx === 0 ? wr : br;
+          if (r) { pl.ratingSum += r; pl.nRate++; }
+        });
+
+        const winner = g.winner; // white/black/undefined
+        if (winner === "white") {
+          whiteWins++;
+          player[w].wins++; player[b].losses++;
+          if (wr && br && wr + 100 <= br) {
+            player[w].upsetWins++;
+            const margin = br - wr;
+            if (!biggestUpset || margin > biggestUpset.margin) biggestUpset = { winner: w, loser: b, margin: margin, wr: wr, br: br, id: g.id };
+          }
+        } else if (winner === "black") {
+          blackWins++;
+          player[b].wins++; player[w].losses++;
+          if (br && wr && br + 100 <= wr) {
+            player[b].upsetWins++;
+            const margin = wr - br;
+            if (!biggestUpset || margin > biggestUpset.margin) biggestUpset = { winner: b, loser: w, margin: margin, wr: br, br: wr, id: g.id };
+          }
+        } else {
+          draws++;
+          player[w].draws++; player[b].draws++;
+        }
+      });
+
+      const openTop = Object.entries(openings).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const mostActive = Object.entries(player).sort((a, b) => b[1].games - a[1].games).slice(0, 5);
+      const bestScore = Object.entries(player).filter(x => x[1].games >= 2).map(([n, s]) => ({ n: n, s: s, pts: s.wins + 0.5 * s.draws, rate: (s.wins + 0.5 * s.draws) / s.games })).sort((a, b) => b.rate - a.rate || b.pts - a.pts).slice(0, 5);
+      const undefeated = Object.entries(player).filter(([, s]) => s.games >= 3 && s.losses === 0).sort((a, b) => b[1].wins - a[1].wins).slice(0, 5);
+
+      const cards = [];
+      cards.push('<div class="cn-report-card" style="border-left-color:#f044ad"><div class="cn-report-t">Games scanned</div><div><b>' + games.length + "</b> games · White " + whiteWins + " · Black " + blackWins + " · Draws " + draws + " (" + Math.round(100 * draws / games.length) + "%)</div></div>");
+      if (undefeated.length) cards.push('<div class="cn-report-card" style="border-left-color:#55dfa0"><div class="cn-report-t">Undefeated in the games file</div><div>' + undefeated.map(([n, s]) => "<b>" + esc(n) + "</b> " + s.wins + "W " + s.draws + "D").join(" · ") + "</div></div>");
+      if (biggestUpset) cards.push('<div class="cn-report-card" style="border-left-color:#ffd34d"><div class="cn-report-t">Biggest upset</div><div><b>' + esc(biggestUpset.winner) + "</b> beat <b>" + esc(biggestUpset.loser) + "</b> despite a " + biggestUpset.margin + " rating gap" + (biggestUpset.id ? ' · <a href="#" data-rev="' + esc(biggestUpset.id) + '">Review</a>' : "") + "</div></div>");
+      if (longest) cards.push('<div class="cn-report-card" style="border-left-color:#7ad7ff"><div class="cn-report-t">Longest game</div><div>' + esc(who(longest.players && longest.players.white)) + " vs " + esc(who(longest.players && longest.players.black)) + " · " + movesN(longest) + " moves" + (longest.id ? ' · <a href="#" data-rev="' + esc(longest.id) + '">Review</a>' : "") + "</div></div>");
+      if (shortest) cards.push('<div class="cn-report-card" style="border-left-color:#cbb5ff"><div class="cn-report-t">Shortest decisive stretch</div><div>' + esc(who(shortest.players && shortest.players.white)) + " vs " + esc(who(shortest.players && shortest.players.black)) + " · " + movesN(shortest) + " moves" + (shortest.id ? ' · <a href="#" data-rev="' + esc(shortest.id) + '">Review</a>' : "") + "</div></div>");
+      if (openTop.length) cards.push('<div class="cn-report-card" style="border-left-color:#9e8db8"><div class="cn-report-t">Top openings</div><div>' + openTop.map(([n, c]) => "<b>" + esc(n) + "</b> (" + c + ")").join(" · ") + "</div></div>");
+      if (bestScore.length) cards.push('<div class="cn-report-card" style="border-left-color:#f58ccb"><div class="cn-report-t">Best scores in the game file</div><div>' + bestScore.map(x => "<b>" + esc(x.n) + "</b> " + Math.round(x.rate * 100) + "% (" + x.s.wins + "W " + x.s.draws + "D " + x.s.losses + "L)").join(" · ") + "</div></div>");
+      if (mostActive.length) cards.push('<div class="cn-report-card" style="border-left-color:#ff8a4c"><div class="cn-report-t">Most active</div><div>' + mostActive.map(([n, s]) => "<b>" + esc(n) + "</b> " + s.games + " games").join(" · ") + "</div></div>");
+
+      box.innerHTML = '<div class="cn-lab">Fast game analysis</div><div class="cn-report">' + cards.join("") + "</div>" +
+        '<p class="cn-msg">Scanned in one pass from the tournament game file — not slow one-by-one engine commentary.</p>';
+      box.querySelectorAll("[data-rev]").forEach(a => {
+        a.onclick = e => {
+          e.preventDefault();
+          if (window.chessnetReview && window.chessnetReview.open) window.chessnetReview.open(a.dataset.rev, "white");
+          else window.open("https://lichess.org/" + a.dataset.rev, "_blank");
+        };
+      });
+    } catch (e) {
+      box.innerHTML = '<div class="cn-msg">' + (e && e.message ? esc(e.message) : "Fast analysis failed.") + "</div>";
+    }
+  };
+
+
 
   // ---------- 4. GROUPS FOR EVERY PLAYER ----------
   const gp = document.getElementById("chessnet-groups");
@@ -14320,19 +14433,33 @@ function openRound(id, title, url, tourId, image) {
         const el = document.createElement("div"); el.className = "cn-rg";
         el.innerHTML = miniBoard(g.fen) + '<div><div class="cn-pl"><b>' + safe((h.BlackTitle ? h.BlackTitle + " " : "") + h.Black) + "</b> <span>" + safe(h.BlackElo || "") + '</span></div><div class="cn-pl"><b>' + safe((h.WhiteTitle ? h.WhiteTitle + " " : "") + h.White) + "</b> <span>" + safe(h.WhiteElo || "") + "</span></div>" +
           (live ? '<span class="cn-live"><i></i>LIVE</span>' : '<span class="cn-res">' + safe(h.Result) + "</span>") + (live ? evalBar(ev.cp, ev.src) : "") +
-          (!live ? '<button type="button" class="cn-btn" data-rev style="margin-top:8px;width:100%;padding:8px!important">Review this game</button>' : "") + "</div>";
+          (live ? '<button type="button" class="cn-btn" data-watch style="margin-top:8px;width:100%;padding:8px!important">Watch on Chessnet</button>' : '<button type="button" class="cn-btn" data-rev style="margin-top:8px;width:100%;padding:8px!important">Review this game</button>') + "</div>";
         const u = h.GameURL || h.Site;
+        const lidFromUrl = (url) => {
+          const mm = url ? String(url).match(/lichess\.org\/(?:embed\/)?(?:game\/)?([a-zA-Z0-9]{8})/) : null;
+          return mm ? mm[1] : null;
+        };
         const rev = el.querySelector("[data-rev]");
+        const watch = el.querySelector("[data-watch]");
         if (rev) {
           rev.onclick = (e) => {
             e.stopPropagation();
-            const mm = u ? String(u).match(/lichess\.org\/(?:embed\/)?(?:game\/)?([a-zA-Z0-9]{8})/) : null;
-            const lid = mm ? mm[1] : null;
+            const lid = lidFromUrl(u);
             if (lid && window.chessnetReview) window.chessnetReview.open(lid, "white");
             else if (g.pgn && window.chessnetReview && window.chessnetReview.openPgn) window.chessnetReview.openPgn(g.pgn, "white");
             else if (u) window.open(u, "_blank");
           };
-        } else if (u && /^https:\/\/lichess\.org\//.test(u)) {
+        }
+        if (watch) {
+          watch.onclick = (e) => {
+            e.stopPropagation();
+            const lid = lidFromUrl(u);
+            if (lid && window.chessnetWatch && window.chessnetWatch.game) window.chessnetWatch.game(lid);
+            else if (lid) window.open("https://lichess.org/" + lid, "_blank");
+            else if (u) window.open(u, "_blank");
+          };
+        }
+        if (!rev && !watch && u && /^https:\/\/lichess\.org\//.test(u)) {
           el.onclick = () => window.open(u, "_blank");
         }
         l.appendChild(el);
