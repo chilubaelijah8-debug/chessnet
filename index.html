@@ -7254,8 +7254,36 @@ main .home-shortcuts small{display:block}
     const more = el.querySelector("[data-more]");
     if (more) more.onclick = () => { el.dataset.limit = limit + 10; listTournaments(root, mode); };
     el.querySelectorAll("[data-view]").forEach(b => {
-      b.onclick = () => window.chessnetTournamentView(
-        b.closest(".who").querySelector(".th-panel"), b.dataset.view, b.dataset.kind, headers, b);
+      b.onclick = async (ev) => {
+        try {
+          if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+          const row = b.closest(".who") || b.closest(".hub-row") || b.parentElement;
+          let panel = row ? row.querySelector(".th-panel") : null;
+          if (!panel) {
+            panel = document.createElement("div");
+            panel.className = "th-panel";
+            b.insertAdjacentElement("afterend", panel);
+          }
+          if (typeof window.chessnetTournamentView !== "function") {
+            panel.innerHTML = "<p>Tournament view is still loading. Wait a second and try again.</p>";
+            return;
+          }
+          const hdr = typeof headers === "function" ? headers : function (extra) {
+            const h = Object.assign({}, extra || {});
+            try {
+              const tok = localStorage.getItem("chessnet_lichess_token");
+              if (tok) h.Authorization = "Bearer " + tok;
+            } catch (e) {}
+            return h;
+          };
+          await window.chessnetTournamentView(panel, b.dataset.view, b.dataset.kind || "tournament", hdr, b);
+        } catch (e) {
+          const row = b.closest(".who") || b.parentElement;
+          const panel = row && row.querySelector(".th-panel");
+          if (panel) panel.innerHTML = "<p style=\"color:#ff8a94\">Could not open: " + (e && e.message ? e.message : "unknown error") + "</p>";
+          else alert("Could not open tournament: " + (e && e.message ? e.message : "unknown error"));
+        }
+      };
     });
   }
 
@@ -8840,13 +8868,30 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
   const ndjson = text => text.split("\n").filter(l => l.trim()).map(l => JSON.parse(l));
 
   window.chessnetTournamentView = async function (panel, id, kind, headers, button) {
-    if (panel.innerHTML) { panel.innerHTML = ""; button.textContent = "Open on Chessnet"; return; }
-    button.textContent = "Close";
-    panel.textContent = "Loading from Lichess...";
+    if (!panel) throw new Error("No panel to open into.");
+    if (!id) throw new Error("Missing tournament id.");
+    if (panel.innerHTML && panel.dataset.cnOpen === id) {
+      panel.innerHTML = "";
+      panel.dataset.cnOpen = "";
+      if (button) button.textContent = "Open on Chessnet";
+      return;
+    }
+    if (button) button.textContent = "Close";
+    panel.dataset.cnOpen = id;
+    panel.innerHTML = "<p>Loading from Lichess...</p>";
+    const hdrFn = typeof headers === "function" ? headers : function (extra) {
+      const h = Object.assign({ Accept: "application/json" }, extra || {});
+      try {
+        const tok = localStorage.getItem("chessnet_lichess_token");
+        if (tok) h.Authorization = "Bearer " + tok;
+      } catch (e) {}
+      return h;
+    };
+    const apiKind = (kind === "swiss" || kind === "arena" && false) ? (kind === "swiss" ? "swiss" : "tournament") : (kind === "swiss" ? "swiss" : "tournament");
     const base = API + "/api/" + (kind === "swiss" ? "swiss" : "tournament") + "/" + encodeURIComponent(id);
     const get = async (url, many) => {
-      const res = await fetch(url, { headers: headers({ Accept: many ? "application/x-ndjson" : "application/json" }) });
-      if (!res.ok) throw new Error(res.status === 429 ? "Lichess is limiting requests. Wait a minute." : "Lichess error " + res.status);
+      const res = await fetch(url, { headers: hdrFn({ Accept: many ? "application/x-ndjson" : "application/json" }) });
+      if (!res.ok) throw new Error(res.status === 429 ? "Lichess is limiting requests. Wait a minute." : res.status === 404 ? "Tournament not found on Lichess." : "Lichess error " + res.status);
       return many ? ndjson(await res.text()) : res.json();
     };
     try {
@@ -8869,7 +8914,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         join.disabled = true;
         msg.textContent = "Joining · opening board…";
         try {
-          const res = await fetch(base + "/join", { method: "POST", headers: headers() });
+          const res = await fetch(base + "/join", { method: "POST", headers: hdrFn() });
           if (!res.ok) {
             const text = await res.text();
             throw new Error(res.status === 401 || res.status === 403
@@ -8930,7 +8975,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         const ended = rows.filter(g => g.status !== "started" && g.status !== "created" && !["aborted", "noStart"].includes(g.status));
         out.innerHTML = (ended.length ? '<button type="button" class="cn-btn" data-fast style="width:100%;margin-bottom:8px;padding:12px!important">Analyse all games (fast)</button><div data-fastout></div>' : "") +
           (finished && ended.length ? '<button type="button" data-cmall class="btn btn-outline" style="width:100%;margin-bottom:8px">Slow full commentary (one by one)</button>' : "") +
-          '<input placeholder="Search a player's games"><div></div>';
+          '<input placeholder="Search player games"><div></div>';
         const fb2 = out.querySelector("[data-fast]");
         if (fb2) fb2.onclick = () => window.chessnetFastTournamentAnalysis && window.chessnetFastTournamentAnalysis({ id: id, kind: kind, name: name, base: base, get: get, out: out.querySelector("[data-fastout]"), headers: headers, games: ended });
         const all = out.querySelector("[data-cmall]");
@@ -8953,9 +8998,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       };
       panel.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => draw(b.dataset.tab));
       draw("results");
-    } catch (e) {
-      panel.textContent = e.message;
-    }
+    } catch (e) { panel.innerHTML = "<p style=\"color:#ff8a94\">" + safe(e && e.message ? e.message : "Could not load tournament.") + "</p>"; if (button) button.textContent = "Open on Chessnet"; try { panel.dataset.cnOpen = ""; } catch (err) {} }
   };
 })();
 </script>
@@ -13652,6 +13695,37 @@ body{-webkit-tap-highlight-color:transparent}
       const paint = () => { rb.textContent = window.chessnetHasReminder(t.id) ? "Reminder on" : "Remind me"; };
       rb.onclick = () => { window.chessnetRemind(t.id, t.fullName || t.name, startsAt); paint(); }; paint(); ac.appendChild(rb);
     }
+    // Always allow opening standings/analysis inside Chessnet
+    const viewBtn = document.createElement("button");
+    viewBtn.type = "button";
+    viewBtn.className = "o";
+    viewBtn.textContent = "Open on Chessnet";
+    viewBtn.onclick = async () => {
+      try {
+        let panel = card.querySelector(".th-panel");
+        if (!panel) {
+          panel = document.createElement("div");
+          panel.className = "th-panel";
+          card.appendChild(panel);
+        }
+        if (typeof window.chessnetTournamentView !== "function") {
+          panel.innerHTML = "<p>Still loading. Try again.</p>";
+          return;
+        }
+        const hdr = function (extra) {
+          const h = Object.assign({}, extra || {});
+          try {
+            const tok = (typeof token === "function" && token()) || localStorage.getItem("chessnet_lichess_token");
+            if (tok) h.Authorization = "Bearer " + tok;
+          } catch (e) {}
+          return h;
+        };
+        await window.chessnetTournamentView(panel, t.id, kind === "swiss" ? "swiss" : "tournament", hdr, viewBtn);
+      } catch (e) {
+        toast(e.message || "Could not open tournament");
+      }
+    };
+    ac.appendChild(viewBtn);
     link(pl ? "Open on Lichess" : "Join on Lichess", API + "/" + (kind === "swiss" ? "swiss" : "tournament") + "/" + encodeURIComponent(t.id), pl);
     return card;
   }
