@@ -1234,6 +1234,7 @@ header .main-nav a[href="#quick-match"]{font-size:15px}
     <a href="#home"><span>⌂</span> Home</a>
     <a href="#chessnet-groups"><span>♟</span> Groups</a>
     <a href="#tournaments"><span><i class="ti ti-trophy" aria-hidden="true"></i></span> Tournaments</a>
+    <a href="#chess-events"><span><i class="ti ti-broadcast" aria-hidden="true"></i></span> Events</a>
     <a href="#rankings"><span><i class="ti ti-chart-bar" aria-hidden="true"></i></span> Rankings</a>
   </nav>
 
@@ -1374,6 +1375,14 @@ header .main-nav a[href="#quick-match"]{font-size:15px}
       <button class="btn" id="load-lichess-members">Load Team Members</button>
       <p id="member-count" class="muted">Members have not been loaded yet.</p>
       <div id="lichess-members-list"></div>
+    </div>
+  </section>
+
+  <!-- CHESS EVENTS -->
+  <section id="chess-events">
+    <h2 class="section-title"><i class="ti ti-broadcast" aria-hidden="true"></i> Chess Events</h2>
+    <div id="ce-root">
+      <p class="muted">Loading live and upcoming events…</p>
     </div>
   </section>
 
@@ -12719,7 +12728,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
     '<div class="nl-h"><b>Watch live</b><span>See who is winning</span></div>' +
     '<div class="nl-watch"><button type="button" data-w="tv"><i></i><span><b>Top game on Lichess TV</b><small>Live board with an advantage line</small></span></button>' +
       '<button type="button" data-w="club"><i></i><span><b>Club games</b><small id="nl-wc">Players from ZED Chess who are playing now</small></span></button></div>' +
-    '<div id="nl-newsbox" style="display:none"><div class="nl-h"><b>Chess news</b><a href="https://lichess.org/broadcast" target="_blank" rel="noopener">Lichess ›</a></div><div class="nl-news" id="nl-news"></div></div>' +
+    '<div id="nl-newsbox" style="display:none"><div class="nl-h"><b>Chess events</b><a href="#chess-events" data-ce-all>See all ›</a></div><div class="nl-news" id="nl-news"></div></div>' +
     '<div class="nl-h"><b>Puzzle of the day</b><span id="nl-pzs"></span></div><div id="nl-pz"></div>' +
     '<div class="nl-h"><b>ZED Elite League</b><a href="#chessnet-groups" data-go="#chessnet-groups">Open ›</a></div>' +
     '<div class="nl-lb" id="nl-lb"><div class="nl-r"><span></span><span>Loading...</span><em></em></div></div><div id="nl-ins" class="nl-ins"></div>' +
@@ -14307,7 +14316,7 @@ function ensureLive() {
   if (!nb) return null;
   if (homeBox && homeBox.isConnected) return homeBox;
   homeBox = document.createElement("div"); homeBox.id = "cn-live";
-  homeBox.innerHTML = '<div class="nl-h"><b>Live games</b><a href="#" data-more>Watch more ›</a></div><div class="cn-lscroll" data-g><div class="cn-msg">Finding live games...</div></div><div class="nl-h" style="margin-top:14px"><b>Live events</b><a href="https://lichess.org/broadcast" target="_blank" rel="noopener">Lichess ›</a></div><div class="cn-lscroll" data-e><div class="cn-msg">Checking events...</div></div><div class="nl-h" style="margin-top:14px"><b>Classic games</b><small style="color:#cbb5ff">Replay the greats</small></div><div class="cn-lscroll" data-c></div><div class="nl-h" style="margin-top:14px"><b>Learn from the best</b></div><a class="cn-vid" href="https://www.youtube.com/@GothamChess" target="_blank" rel="noopener"><i class="ti ti-brand-youtube"></i><span><b>GothamChess</b><small>Latest game breakdowns on YouTube</small></span></a>';
+  homeBox.innerHTML = '<div class="nl-h"><b>Live games</b><a href="#" data-more>Watch more ›</a></div><div class="cn-lscroll" data-g><div class="cn-msg">Finding live games...</div></div><div class="nl-h" style="margin-top:14px"><b>Live events</b><a href="#chess-events" data-ce-all>All events ›</a></div><div class="cn-lscroll" data-e><div class="cn-msg">Checking events...</div></div><div class="nl-h" style="margin-top:14px"><b>Classic games</b><small style="color:#cbb5ff">Replay the greats</small></div><div class="cn-lscroll" data-c></div><div class="nl-h" style="margin-top:14px"><b>Learn from the best</b></div><a class="cn-vid" href="https://www.youtube.com/@GothamChess" target="_blank" rel="noopener"><i class="ti ti-brand-youtube"></i><span><b>GothamChess</b><small>Latest game breakdowns on YouTube</small></span></a>';
   setTimeout(() => fillClassics(homeBox), 0);
   nb.insertAdjacentElement("beforebegin", homeBox);
   $("[data-more]", homeBox).onclick = e => { e.preventDefault(); window.chessnetWatch && window.chessnetWatch.tv(); };
@@ -14484,7 +14493,27 @@ function parsePgn(text) {
 window.chessnetOpenRound = (...a) => openRound(...a);
 function openRound(id, title, url, tourId, image) {
   const o = overlay(title || "Live event");
-  o.body.innerHTML = (image && /^https:\/\//.test(image) ? '<div class="cn-hero" style="background-image:url(\'' + safe(image) + '\')"></div>' : "") + '<div data-sc></div><div class="cn-sub" data-s>Loading games...</div><div data-l></div>';
+  o.body.innerHTML = (image && /^https:\/\//.test(image) ? '<div class="cn-hero" style="background-image:url(\'' + safe(image) + '\')"></div>' : '<div class="cn-hero" style="background:linear-gradient(135deg,#1b1232,#a51c91);min-height:100px;display:flex;align-items:flex-end;padding:14px"><b style="color:#fff;font-size:16px">' + safe(title || "Event") + "</b></div>") +
+    '<div data-rounds class="ce-rounds" style="display:none"></div>' +
+    '<div data-sc></div><div class="cn-sub" data-s>Loading games...</div><div data-l></div>';
+  // Multi-round strip
+  if (tourId) {
+    (async () => {
+      try {
+        const data = await jget("/api/broadcast/" + encodeURIComponent(tourId));
+        const rounds = (data && data.rounds) || [];
+        const box = $("[data-rounds]", o.body);
+        if (!box || rounds.length < 2) return;
+        box.style.display = "flex";
+        box.innerHTML = rounds.map(r => '<button type="button" data-rid="' + safe(r.id) + '" class="' + (r.id === id ? "on" : "") + '">' + safe(r.name || "Round") + (r.ongoing ? " · LIVE" : "") + "</button>").join("");
+        $$("[data-rid]", box).forEach(b => b.onclick = () => {
+          if (b.dataset.rid === id) return;
+          o.close();
+          openRound(b.dataset.rid, (data.tour && data.tour.name ? data.tour.name + " · " : "") + (b.textContent || ""), url, tourId, image);
+        });
+      } catch (e) {}
+    })();
+  }
   let scDone = false;
   let timer = null;
   const load = async () => {
@@ -16082,5 +16111,260 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
   if (/type=recovery/.test(location.hash || "")) setTimeout(show, 1200);
 })();
 </script>
+
+<style id="ce-styles">
+#chess-events.page-active{display:block}
+#chess-events{padding-bottom:28px}
+#ce-root{margin:0 0 20px}
+.ce-hero{position:relative;border-radius:18px;overflow:hidden;min-height:210px;margin:0 0 16px;background:linear-gradient(135deg,#1b1232,#492467 50%,#a51c91);box-shadow:0 12px 40px rgba(0,0,0,.35);cursor:pointer}
+.ce-hero-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.85}
+.ce-hero-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(12,8,27,.92) 0%,rgba(12,8,27,.35) 55%,rgba(12,8,27,.2) 100%)}
+.ce-hero-body{position:relative;z-index:1;padding:18px 16px 16px;display:flex;flex-direction:column;justify-content:flex-end;min-height:210px}
+.ce-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;padding:5px 10px;border-radius:99px;width:max-content;margin-bottom:10px}
+.ce-badge.live{background:#e5374a;color:#fff;box-shadow:0 0 0 0 rgba(229,55,74,.5);animation:cePulse 1.6s infinite}
+.ce-badge.soon{background:rgba(255,211,77,.2);color:#ffd34d;border:1px solid rgba(255,211,77,.35)}
+.ce-badge.done{background:rgba(255,255,255,.1);color:#cbb5ff;border:1px solid rgba(255,255,255,.12)}
+@keyframes cePulse{0%{box-shadow:0 0 0 0 rgba(229,55,74,.45)}70%{box-shadow:0 0 0 10px rgba(229,55,74,0)}100%{box-shadow:0 0 0 0 rgba(229,55,74,0)}}
+.ce-hero h3{font-size:clamp(20px,6vw,26px);line-height:1.15;margin:0 0 6px;color:#fff;font-weight:800}
+.ce-hero p{margin:0;color:#cbb5ff;font-size:13px;line-height:1.4}
+.ce-hero-cta{margin-top:12px;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(120deg,#f044ad,#922de2);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:800;font-size:13px}
+.ce-filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.ce-filters button{border:1px solid #4a3470;background:#1b1232;color:#cbb5ff;border-radius:99px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer}
+.ce-filters button.on{background:linear-gradient(120deg,#f044ad,#922de2);border-color:transparent;color:#fff}
+.ce-grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:520px){.ce-grid{grid-template-columns:1fr 1fr}}
+.ce-card{background:#161027;border:1px solid #34264f;border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.ce-card:active{transform:scale(.985)}
+.ce-card-im{height:140px;background:linear-gradient(135deg,#2a1749,#492467 40%,#a51c91) center/cover no-repeat;position:relative}
+.ce-card-im::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(12,8,27,.75),transparent 50%)}
+.ce-card-im .ce-badge{position:absolute;left:10px;top:10px;z-index:2;margin:0}
+.ce-card-body{padding:12px 14px 14px}
+.ce-card-body h4{margin:0 0 4px;font-size:15px;line-height:1.25;color:#fff;font-weight:800}
+.ce-card-body p{margin:0;font-size:12.5px;color:#cbb5ff;line-height:1.35}
+.ce-card-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ce-chip{font-size:11px;font-weight:800;padding:4px 8px;border-radius:99px;background:#2a1749;color:#e6d8ff;border:1px solid #3d2a63}
+.ce-empty{text-align:center;padding:28px 16px;color:#cbb5ff;font-size:14px}
+.ce-detail-hero{border-radius:14px;overflow:hidden;min-height:160px;background:linear-gradient(135deg,#1b1232,#a51c91);margin:0 0 12px;position:relative}
+.ce-detail-hero .bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.8}
+.ce-detail-hero .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(12,8,27,.9),rgba(12,8,27,.25))}
+.ce-detail-hero .txt{position:relative;z-index:1;padding:16px;min-height:160px;display:flex;flex-direction:column;justify-content:flex-end}
+.ce-detail-hero h3{margin:0 0 4px;color:#fff;font-size:18px}
+.ce-detail-hero p{margin:0;color:#cbb5ff;font-size:12.5px}
+.ce-rounds{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:0 0 12px}
+.ce-rounds button{flex:0 0 auto;border:1px solid #4a3470;background:#1b1232;color:#fff;border-radius:10px;padding:10px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.ce-rounds button.on{background:linear-gradient(120deg,#f044ad,#922de2);border-color:transparent}
+.ce-score{background:#1b1232;border:1px solid #34264f;border-radius:12px;padding:12px;margin:0 0 12px}
+.ce-score table{width:100%;border-collapse:collapse;font-size:12px;color:#fff}
+.ce-score th{color:#cbb5ff;font-weight:700;text-align:center;padding:4px}
+.ce-score td{text-align:center;padding:5px 3px;border-top:1px solid #2b1f45}
+.ce-score td:first-child{text-align:left;font-weight:800}
+.ce-score .win{color:#55dfa0}.ce-score .loss{color:#ff8a94}.ce-score .draw{color:#ffd34d}
+.ce-home-link{display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(120deg,rgba(240,68,173,.15),rgba(146,45,226,.2));border:1px solid #5a3d85;border-radius:14px;padding:12px 14px;margin:0 0 14px;cursor:pointer;color:#fff;text-decoration:none}
+.ce-home-link b{display:block;font-size:14px}
+.ce-home-link small{color:#cbb5ff;font-size:12px}
+</style>
+<script>
+// ===== CHESSNET CHESS EVENTS (dedicated section) =====
+(function () {
+  const API = "https://lichess.org";
+  const root = () => document.getElementById("ce-root");
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+
+  let cache = { at: 0, rows: [] };
+  let filter = "live";
+
+  async function jget(path, nd) {
+    const res = await fetch(API + path, { headers: { Accept: nd ? "application/x-ndjson" : "application/json" } });
+    if (!res.ok) throw new Error("Lichess error " + res.status);
+    if (nd) return (await res.text()).split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+    return res.json();
+  }
+
+  function statusOf(r) {
+    if (r.round && r.round.ongoing) return "live";
+    const start = r.round && r.round.startsAt ? r.round.startsAt : 0;
+    if (start && start > Date.now()) return "soon";
+    if (r.tour && r.tour.dates && r.tour.dates[1] && r.tour.dates[1] < Date.now() - 864e5) return "done";
+    if (r.round && r.round.finished) return "done";
+    return "soon";
+  }
+
+  function whenText(r) {
+    const st = statusOf(r);
+    if (st === "live") return "Live now";
+    if (r.round && r.round.startsAt) {
+      const d = new Date(r.round.startsAt);
+      return d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    }
+    return r.round && r.round.name ? r.round.name : "";
+  }
+
+  function imgOf(r) {
+    return (r.tour && r.tour.image) || "";
+  }
+
+  function badge(st) {
+    if (st === "live") return '<span class="ce-badge live"><i style="width:7px;height:7px;border-radius:50%;background:#fff;display:inline-block"></i> LIVE</span>';
+    if (st === "soon") return '<span class="ce-badge soon">UPCOMING</span>';
+    return '<span class="ce-badge done">FINISHED</span>';
+  }
+
+  async function loadRows(force) {
+    if (!force && cache.rows.length && Date.now() - cache.at < 60000) return cache.rows;
+    const rows = (await jget("/api/broadcast?nb=40", true)).filter(r => r.tour && r.round);
+    rows.sort((a, b) => {
+      const sa = statusOf(a) === "live" ? 0 : statusOf(a) === "soon" ? 1 : 2;
+      const sb = statusOf(b) === "live" ? 0 : statusOf(b) === "soon" ? 1 : 2;
+      if (sa !== sb) return sa - sb;
+      return (b.round.startsAt || 0) - (a.round.startsAt || 0);
+    });
+    cache = { at: Date.now(), rows: rows };
+    return rows;
+  }
+
+  function openEvent(r) {
+    const tourId = r.tour.id;
+    const roundId = r.round.id;
+    const title = (r.tour.name || "Event") + (r.round.name ? " · " + r.round.name : "");
+    const image = imgOf(r);
+    const url = r.round.url || r.tour.url || "";
+    if (window.chessnetOpenRound) {
+      window.chessnetOpenRound(roundId, title, url, tourId, image);
+      return;
+    }
+    // fallback rich overlay
+    detailOverlay(r);
+  }
+
+  async function detailOverlay(r) {
+    // light fallback if openRound missing
+    const o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:5000;background:rgba(5,0,20,.88);display:flex;align-items:flex-end;justify-content:center";
+    const box = document.createElement("div");
+    box.style.cssText = "width:100%;max-width:480px;max-height:92vh;overflow:auto;background:#0c081b;border-radius:18px 18px 0 0;padding:16px";
+    box.innerHTML = "<p style='color:#cbb5ff'>Open this event on Lichess.</p><p><a style='color:#f044ad' target='_blank' rel='noopener' href='" + esc(r.round.url || "#") + "'>Open</a></p>";
+    o.appendChild(box);
+    o.onclick = e => { if (e.target === o) o.remove(); };
+    document.body.appendChild(o);
+  }
+
+  function paint(rows) {
+    const el = root();
+    if (!el) return;
+    const live = rows.filter(r => statusOf(r) === "live");
+    const soon = rows.filter(r => statusOf(r) === "soon");
+    const done = rows.filter(r => statusOf(r) === "done");
+    let list = rows;
+    if (filter === "live") list = live.length ? live : rows.slice(0, 12);
+    else if (filter === "soon") list = soon;
+    else if (filter === "done") list = done;
+    else list = rows;
+
+    const featured = (live[0] || soon[0] || rows[0]) || null;
+    let html = "";
+
+    // Home strip teaser is separate; here full page
+    if (featured) {
+      const st = statusOf(featured);
+      const im = imgOf(featured);
+      html += '<div class="ce-hero" data-feat="1">' +
+        '<div class="ce-hero-bg" style="' + (im ? "background-image:url('" + esc(im) + "')" : "") + '"></div>' +
+        '<div class="ce-hero-body">' + badge(st) +
+        "<h3>" + esc(featured.tour.name) + "</h3>" +
+        "<p>" + esc(featured.round.name || "") + (whenText(featured) ? " · " + esc(whenText(featured)) : "") + "</p>" +
+        '<span class="ce-hero-cta">' + (st === "live" ? "Watch live on Chessnet" : st === "done" ? "Open results & review" : "View event") + " →</span>" +
+        "</div></div>";
+    }
+
+    html += '<div class="ce-filters">' +
+      [["live","Live now"],["all","All events"],["soon","Upcoming"],["done","Finished"]].map(f =>
+        '<button type="button" data-f="' + f[0] + '" class="' + (filter === f[0] ? "on" : "") + '">' + f[1] + "</button>"
+      ).join("") + "</div>";
+
+    if (!list.length) {
+      html += '<div class="ce-empty">No events in this filter right now. Try All events.</div>';
+    } else {
+      html += '<div class="ce-grid">';
+      list.forEach((r, idx) => {
+        if (featured && filter === "live" && idx === 0 && r.tour.id === featured.tour.id && r.round.id === featured.round.id) return; // already in hero
+        const st = statusOf(r);
+        const im = imgOf(r);
+        html += '<article class="ce-card" data-i="' + idx + '">' +
+          '<div class="ce-card-im" style="' + (im ? "background-image:url('" + esc(im) + "')" : "") + '">' + badge(st) + "</div>" +
+          '<div class="ce-card-body"><h4>' + esc(r.tour.name) + "</h4><p>" + esc(r.round.name || "") + "</p>" +
+          '<div class="ce-card-meta"><span class="ce-chip">' + esc(whenText(r)) + "</span>" +
+          (r.tour.tier ? '<span class="ce-chip">Tier ' + esc(r.tour.tier) + "</span>" : "") +
+          "</div></div></article>";
+      });
+      html += "</div>";
+    }
+
+    html += '<p class="muted" style="margin-top:16px;font-size:12px;text-align:center">Events from Lichess broadcasts worldwide — including major and smaller opens when they are streamed.</p>';
+    el.innerHTML = html;
+
+    const feat = $("[data-feat]", el);
+    if (feat && featured) feat.onclick = () => openEvent(featured);
+    $$("[data-f]", el).forEach(b => b.onclick = () => { filter = b.dataset.f; paint(rows); });
+    // map visible cards
+    const visible = [];
+    list.forEach((r, idx) => {
+      if (featured && filter === "live" && idx === 0 && r.tour.id === featured.tour.id && r.round.id === featured.round.id) return;
+      visible.push(r);
+    });
+    $$(".ce-card", el).forEach((card, i) => {
+      card.onclick = () => openEvent(visible[i] || list[i]);
+    });
+  }
+
+  async function render(force) {
+    const el = root();
+    if (!el) return;
+    if (!el.dataset.ready) el.innerHTML = '<p class="muted">Loading live and upcoming events…</p>';
+    try {
+      const rows = await loadRows(force);
+      el.dataset.ready = "1";
+      paint(rows);
+    } catch (e) {
+      el.innerHTML = '<div class="ce-empty">Could not load events. ' + esc(e.message) + '<br><button type="button" class="btn" id="ce-retry" style="margin-top:12px">Retry</button></div>';
+      const r = document.getElementById("ce-retry");
+      if (r) r.onclick = () => render(true);
+    }
+  }
+
+  function onPage() {
+    const sec = document.getElementById("chess-events");
+    if (sec && sec.classList.contains("page-active")) render(false);
+  }
+
+  window.addEventListener("hashchange", onPage);
+  window.addEventListener("load", () => { if (location.hash === "#chess-events") setTimeout(onPage, 200); });
+  // showPage uses replaceState and may not fire hashchange — watch the section class
+  const secEl = document.getElementById("chess-events");
+  if (secEl) {
+    new MutationObserver(() => { if (secEl.classList.contains("page-active")) render(false); })
+      .observe(secEl, { attributes: true, attributeFilter: ["class"] });
+  }
+  setInterval(() => {
+    const sec = document.getElementById("chess-events");
+    if (sec && sec.classList.contains("page-active") && !document.hidden) render(true);
+  }, 90000);
+  // also expose for nav
+  document.addEventListener("click", e => {
+    const link = e.target.closest && e.target.closest('a[href="#chess-events"]');
+    if (link) setTimeout(onPage, 50);
+  });
+
+  // Home teaser → Events page
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("[data-ce-all]");
+    if (a) { e.preventDefault(); location.hash = "#chess-events"; }
+  });
+
+  window.chessnetEventsRefresh = () => render(true);
+})();
+</script>
+
 </body>
 </html>
