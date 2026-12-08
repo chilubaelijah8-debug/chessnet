@@ -12844,8 +12844,8 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   // ===================== CHESS NEWS (Lichess broadcasts) =====================
   (async function news() {
     try {
-      const rows = await jget("/api/broadcast?nb=12", true);
-      const items = rows.filter(r => r.tour && r.round).sort((a, b) => (b.round.ongoing ? 1 : 0) - (a.round.ongoing ? 1 : 0) || (b.round.startsAt || 0) - (a.round.startsAt || 0)).slice(0, 8);
+      const rows = await jget("/api/broadcast?nb=24", true);
+      const items = rows.map(r => (typeof cnNormalizeBroadcast === "function" ? cnNormalizeBroadcast(r) : (r.tour && r.round ? r : null))).filter(Boolean).sort((a, b) => (b.round.ongoing ? 1 : 0) - (a.round.ongoing ? 1 : 0) || (b.round.startsAt || 0) - (a.round.startsAt || 0)).slice(0, 10);
       if (!items.length) return;
       const box = $("#nl-news", home);
       box.innerHTML = "";
@@ -14311,6 +14311,28 @@ function overlay(title) {
 
 // ===== LIVE: top games + live events =====
 let homeBox = null;
+
+// Normalize Lichess broadcast entries ({tour, rounds[]} → {tour, round})
+function cnPickBroadcastRound(entry) {
+  if (!entry) return null;
+  if (entry.round && entry.round.id) return entry.round;
+  const rounds = entry.rounds || [];
+  if (!rounds.length) return null;
+  const live = rounds.find(r => r.ongoing);
+  if (live) return live;
+  const up = rounds.filter(r => r.startsAt && r.startsAt > Date.now() && !r.finished).sort((a, b) => a.startsAt - b.startsAt);
+  if (up.length) return up[0];
+  const fin = rounds.filter(r => r.finished || r.finishedAt).sort((a, b) => (b.startsAt || 0) - (a.startsAt || 0));
+  if (fin.length) return fin[0];
+  return rounds[rounds.length - 1];
+}
+function cnNormalizeBroadcast(entry) {
+  const tour = entry && entry.tour;
+  const round = cnPickBroadcastRound(entry);
+  if (!tour || !round) return null;
+  return { tour: tour, round: round, rounds: entry.rounds || [round] };
+}
+
 function ensureLive() {
   const nb = document.getElementById("nl-newsbox");
   if (!nb) return null;
@@ -14355,7 +14377,7 @@ async function fillEvents() {
   const box = ensureLive(); if (!box) return;
   const e = $("[data-e]", box);
   try {
-    const rows = (await jget("/api/broadcast?nb=14", "application/x-ndjson")).filter(r => r.tour && r.round);
+    const rows = (await jget("/api/broadcast?nb=30", "application/x-ndjson")).map(r => cnNormalizeBroadcast(r)).filter(Boolean);
     const items = rows.sort((a, b) => (b.round.ongoing ? 1 : 0) - (a.round.ongoing ? 1 : 0) || (b.round.startsAt || 0) - (a.round.startsAt || 0)).slice(0, 8);
     if (!items.length) { e.innerHTML = '<div class="cn-msg">No events right now.</div>'; return; }
     e.innerHTML = "";
@@ -16173,7 +16195,7 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
 
   let cache = { at: 0, rows: [] };
-  let filter = "live";
+  let filter = "all";
 
   async function jget(path, nd) {
     const res = await fetch(API + path, { headers: { Accept: nd ? "application/x-ndjson" : "application/json" } });
@@ -16182,12 +16204,36 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
     return res.json();
   }
 
+  // Lichess returns { tour, rounds: [] } — pick the best round for cards
+  function pickRound(entry) {
+    if (!entry) return null;
+    if (entry.round && entry.round.id) return entry.round;
+    const rounds = entry.rounds || (entry.tour && entry.tour.rounds) || [];
+    if (!rounds.length) return null;
+    const live = rounds.find(r => r.ongoing);
+    if (live) return live;
+    const upcoming = rounds.filter(r => r.startsAt && r.startsAt > Date.now() && !r.finished).sort((a, b) => a.startsAt - b.startsAt);
+    if (upcoming.length) return upcoming[0];
+    const finished = rounds.filter(r => r.finished || r.finishedAt).sort((a, b) => (b.startsAt || b.finishedAt || 0) - (a.startsAt || a.finishedAt || 0));
+    if (finished.length) return finished[0];
+    return rounds[rounds.length - 1];
+  }
+
+  function normalize(entry) {
+    const tour = entry.tour || entry;
+    const round = pickRound(entry);
+    if (!tour || !tour.id || !round || !round.id) return null;
+    return { tour: tour, round: round, rounds: entry.rounds || [round], group: entry.group };
+  }
+
   function statusOf(r) {
     if (r.round && r.round.ongoing) return "live";
+    if (r.round && (r.round.finished || r.round.finishedAt)) return "done";
     const start = r.round && r.round.startsAt ? r.round.startsAt : 0;
     if (start && start > Date.now()) return "soon";
-    if (r.tour && r.tour.dates && r.tour.dates[1] && r.tour.dates[1] < Date.now() - 864e5) return "done";
-    if (r.round && r.round.finished) return "done";
+    // any live round in the tour?
+    if (r.rounds && r.rounds.some(x => x.ongoing)) return "live";
+    if (r.rounds && r.rounds.every(x => x.finished || x.finishedAt)) return "done";
     return "soon";
   }
 
@@ -16202,7 +16248,7 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
   }
 
   function imgOf(r) {
-    return (r.tour && r.tour.image) || "";
+    return (r.tour && (r.tour.image || r.tour.imageUrl)) || "";
   }
 
   function badge(st) {
@@ -16212,16 +16258,38 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
   }
 
   async function loadRows(force) {
-    if (!force && cache.rows.length && Date.now() - cache.at < 60000) return cache.rows;
-    const rows = (await jget("/api/broadcast?nb=40", true)).filter(r => r.tour && r.round);
-    rows.sort((a, b) => {
+    if (!force && cache.rows.length && Date.now() - cache.at < 45000) return cache.rows;
+    let raw = [];
+    try {
+      raw = await jget("/api/broadcast?nb=50", true);
+    } catch (e1) {
+      // fallback top endpoint
+      try {
+        const top = await jget("/api/broadcast/top", false);
+        raw = [].concat(top.active || [], top.upcoming || [], (top.past && top.past.currentPageResults) || []);
+      } catch (e2) {
+        throw e1;
+      }
+    }
+    const rows = (raw || []).map(normalize).filter(Boolean);
+    // de-dupe by tour id, keep best status
+    const byTour = new Map();
+    rows.forEach(r => {
+      const id = r.tour.id;
+      const prev = byTour.get(id);
+      if (!prev) { byTour.set(id, r); return; }
+      const rank = s => s === "live" ? 0 : s === "soon" ? 1 : 2;
+      if (rank(statusOf(r)) < rank(statusOf(prev))) byTour.set(id, r);
+    });
+    const list = Array.from(byTour.values());
+    list.sort((a, b) => {
       const sa = statusOf(a) === "live" ? 0 : statusOf(a) === "soon" ? 1 : 2;
       const sb = statusOf(b) === "live" ? 0 : statusOf(b) === "soon" ? 1 : 2;
       if (sa !== sb) return sa - sb;
       return (b.round.startsAt || 0) - (a.round.startsAt || 0);
     });
-    cache = { at: Date.now(), rows: rows };
-    return rows;
+    cache = { at: Date.now(), rows: list };
+    return list;
   }
 
   function openEvent(r) {
@@ -16234,20 +16302,7 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
       window.chessnetOpenRound(roundId, title, url, tourId, image);
       return;
     }
-    // fallback rich overlay
-    detailOverlay(r);
-  }
-
-  async function detailOverlay(r) {
-    // light fallback if openRound missing
-    const o = document.createElement("div");
-    o.style.cssText = "position:fixed;inset:0;z-index:5000;background:rgba(5,0,20,.88);display:flex;align-items:flex-end;justify-content:center";
-    const box = document.createElement("div");
-    box.style.cssText = "width:100%;max-width:480px;max-height:92vh;overflow:auto;background:#0c081b;border-radius:18px 18px 0 0;padding:16px";
-    box.innerHTML = "<p style='color:#cbb5ff'>Open this event on Lichess.</p><p><a style='color:#f044ad' target='_blank' rel='noopener' href='" + esc(r.round.url || "#") + "'>Open</a></p>";
-    o.appendChild(box);
-    o.onclick = e => { if (e.target === o) o.remove(); };
-    document.body.appendChild(o);
+    if (url) window.open(url, "_blank");
   }
 
   function paint(rows) {
@@ -16257,64 +16312,70 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
     const soon = rows.filter(r => statusOf(r) === "soon");
     const done = rows.filter(r => statusOf(r) === "done");
     let list = rows;
-    if (filter === "live") list = live.length ? live : rows.slice(0, 12);
+    if (filter === "live") list = live;
     else if (filter === "soon") list = soon;
     else if (filter === "done") list = done;
     else list = rows;
 
-    const featured = (live[0] || soon[0] || rows[0]) || null;
+    // If filter empty, still show message with counts
+    const featured = (filter === "all" ? (live[0] || soon[0] || rows[0]) : list[0]) || null;
     let html = "";
 
-    // Home strip teaser is separate; here full page
     if (featured) {
       const st = statusOf(featured);
       const im = imgOf(featured);
+      const info = featured.tour.info || {};
+      const sub = [featured.round.name, info.location || info.players, whenText(featured)].filter(Boolean).join(" · ");
       html += '<div class="ce-hero" data-feat="1">' +
         '<div class="ce-hero-bg" style="' + (im ? "background-image:url('" + esc(im) + "')" : "") + '"></div>' +
         '<div class="ce-hero-body">' + badge(st) +
         "<h3>" + esc(featured.tour.name) + "</h3>" +
-        "<p>" + esc(featured.round.name || "") + (whenText(featured) ? " · " + esc(whenText(featured)) : "") + "</p>" +
-        '<span class="ce-hero-cta">' + (st === "live" ? "Watch live on Chessnet" : st === "done" ? "Open results & review" : "View event") + " →</span>" +
+        "<p>" + esc(sub) + "</p>" +
+        '<span class="ce-hero-cta">' + (st === "live" ? "Watch live on Chessnet" : st === "done" ? "Open games & review" : "View event") + " →</span>" +
         "</div></div>";
     }
 
     html += '<div class="ce-filters">' +
-      [["live","Live now"],["all","All events"],["soon","Upcoming"],["done","Finished"]].map(f =>
-        '<button type="button" data-f="' + f[0] + '" class="' + (filter === f[0] ? "on" : "") + '">' + f[1] + "</button>"
+      [["all","All events"],["live","Live now"],["soon","Upcoming"],["done","Finished"]].map(f =>
+        '<button type="button" data-f="' + f[0] + '" class="' + (filter === f[0] ? "on" : "") + '">' + f[1] +
+        (f[0] === "live" && live.length ? " (" + live.length + ")" : "") +
+        (f[0] === "all" && rows.length ? " (" + rows.length + ")" : "") +
+        "</button>"
       ).join("") + "</div>";
 
     if (!list.length) {
-      html += '<div class="ce-empty">No events in this filter right now. Try All events.</div>';
+      html += '<div class="ce-empty">No events in this filter right now.' +
+        (rows.length ? ' Try <button type="button" data-f="all" style="background:none;border:0;color:#f044ad;font-weight:800;cursor:pointer">All events (' + rows.length + ")</button>." : " Pull to refresh or check your connection.") +
+        "</div>";
     } else {
       html += '<div class="ce-grid">';
       list.forEach((r, idx) => {
-        if (featured && filter === "live" && idx === 0 && r.tour.id === featured.tour.id && r.round.id === featured.round.id) return; // already in hero
+        if (featured && r.tour.id === featured.tour.id && r.round.id === featured.round.id && idx === 0) {
+          // still show in grid for "all" so the list isn't sparse — skip only if we want
+        }
         const st = statusOf(r);
         const im = imgOf(r);
+        const info = r.tour.info || {};
         html += '<article class="ce-card" data-i="' + idx + '">' +
           '<div class="ce-card-im" style="' + (im ? "background-image:url('" + esc(im) + "')" : "") + '">' + badge(st) + "</div>" +
-          '<div class="ce-card-body"><h4>' + esc(r.tour.name) + "</h4><p>" + esc(r.round.name || "") + "</p>" +
+          '<div class="ce-card-body"><h4>' + esc(r.tour.name) + "</h4><p>" + esc(r.round.name || info.format || "") +
+          (info.players ? " · " + esc(info.players) : "") + "</p>" +
           '<div class="ce-card-meta"><span class="ce-chip">' + esc(whenText(r)) + "</span>" +
+          (info.location ? '<span class="ce-chip">' + esc(info.location) + "</span>" : "") +
           (r.tour.tier ? '<span class="ce-chip">Tier ' + esc(r.tour.tier) + "</span>" : "") +
           "</div></div></article>";
       });
       html += "</div>";
     }
 
-    html += '<p class="muted" style="margin-top:16px;font-size:12px;text-align:center">Events from Lichess broadcasts worldwide — including major and smaller opens when they are streamed.</p>';
+    html += '<p class="muted" style="margin-top:16px;font-size:12px;text-align:center">Official and community broadcasts from around the world · open any card to watch or review on Chessnet</p>';
     el.innerHTML = html;
 
     const feat = $("[data-feat]", el);
     if (feat && featured) feat.onclick = () => openEvent(featured);
     $$("[data-f]", el).forEach(b => b.onclick = () => { filter = b.dataset.f; paint(rows); });
-    // map visible cards
-    const visible = [];
-    list.forEach((r, idx) => {
-      if (featured && filter === "live" && idx === 0 && r.tour.id === featured.tour.id && r.round.id === featured.round.id) return;
-      visible.push(r);
-    });
     $$(".ce-card", el).forEach((card, i) => {
-      card.onclick = () => openEvent(visible[i] || list[i]);
+      card.onclick = () => openEvent(list[i]);
     });
   }
 
@@ -16325,6 +16386,12 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
     try {
       const rows = await loadRows(force);
       el.dataset.ready = "1";
+      if (!rows.length) {
+        el.innerHTML = '<div class="ce-empty">No broadcasts returned right now.<br><button type="button" class="btn" id="ce-retry" style="margin-top:12px">Retry</button></div>';
+        const r = document.getElementById("ce-retry");
+        if (r) r.onclick = () => render(true);
+        return;
+      }
       paint(rows);
     } catch (e) {
       el.innerHTML = '<div class="ce-empty">Could not load events. ' + esc(e.message) + '<br><button type="button" class="btn" id="ce-retry" style="margin-top:12px">Retry</button></div>';
@@ -16340,7 +16407,6 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
 
   window.addEventListener("hashchange", onPage);
   window.addEventListener("load", () => { if (location.hash === "#chess-events") setTimeout(onPage, 200); });
-  // showPage uses replaceState and may not fire hashchange — watch the section class
   const secEl = document.getElementById("chess-events");
   if (secEl) {
     new MutationObserver(() => { if (secEl.classList.contains("page-active")) render(false); })
@@ -16350,16 +16416,9 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
     const sec = document.getElementById("chess-events");
     if (sec && sec.classList.contains("page-active") && !document.hidden) render(true);
   }, 90000);
-  // also expose for nav
   document.addEventListener("click", e => {
     const link = e.target.closest && e.target.closest('a[href="#chess-events"]');
     if (link) setTimeout(onPage, 50);
-  });
-
-  // Home teaser → Events page
-  document.addEventListener("click", e => {
-    const a = e.target.closest && e.target.closest("[data-ce-all]");
-    if (a) { e.preventDefault(); location.hash = "#chess-events"; }
   });
 
   window.chessnetEventsRefresh = () => render(true);
