@@ -11907,7 +11907,10 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         if (b.dataset.list === "all") { pf.listType = "all"; drawHistory(); loadGames("all"); }
         else { pf.type = pf.listType = b.dataset.list; drawProfile(); }
       });
-      box.querySelectorAll("[data-game]").forEach(b => b.onclick = () => window.chessnetCommentator?.game(b.dataset.game));
+      box.querySelectorAll("[data-game]").forEach(b => b.onclick = () => {
+        if (window.chessnetReview && window.chessnetReview.open) window.chessnetReview.open(b.dataset.game, "white");
+        else window.chessnetCommentator?.game(b.dataset.game);
+      });
       const more = box.querySelector("[data-more]");
       if (more) more.onclick = () => { pf.shown += 8; drawHistory(); };
       const retry = box.querySelector("[data-retry]");
@@ -14995,17 +14998,27 @@ function classify(an) {
     // Great: strong reply that punishes opponent mistake
     const prev = idx > 0 ? ms[idx - 1] : null;
     if (k !== "brilliant" && prev && (prev.k === "blunder" || prev.k === "mistake") && after >= 58 && loss < 5) k = "great";
-    // Opening book-ish best
-    if (m.i <= 10 && loss < 2.5 && k !== "brilliant" && k !== "great") k = "best";
+    // Opening book
+    if (m.i <= 12 && loss < 3 && k !== "brilliant" && k !== "great") k = "book";
     // Best move match
-    if (m.best && m.uci && m.best === m.uci && loss < 3 && k === "good") k = "best";
+    if (m.best && m.uci && m.best === m.uci && loss < 3 && (k === "good" || k === "excellent")) k = "best";
+    // Miss: failed to punish a clear opponent mistake
+    if (prev && (prev.k === "blunder" || prev.k === "mistake") && loss >= 12 && after < before - 5) k = "miss";
     m.k = k;
   });
   return an;
 }
 const KIND = {
-  brilliant: ["!!", "#00e5c0", "Brilliant"], great: ["!", "#5b9dff", "Great move"], best: ["★", "#55dfa0", "Best"], excellent: ["✓", "#8fe07a", "Excellent"],
-  good: ["✓", "#b5c66a", "Good"], inaccuracy: ["?!", "#ffd34d", "Inaccuracy"], mistake: ["?", "#ffa94d", "Mistake"], blunder: ["??", "#ff4d5e", "Blunder"]
+  brilliant: ["!!", "#00e5c0", "Brilliant"],
+  great: ["!", "#5b9dff", "Great"],
+  best: ["★", "#55dfa0", "Best"],
+  excellent: ["👍", "#8fe07a", "Excellent"],
+  good: ["✓", "#b5c66a", "Good"],
+  book: ["📖", "#e8b86d", "Book"],
+  inaccuracy: ["?!", "#ffd34d", "Inaccuracy"],
+  mistake: ["?", "#ffa94d", "Mistake"],
+  miss: ["✕", "#ff7a59", "Miss"],
+  blunder: ["??", "#ff4d5e", "Blunder"]
 };
 function sqIdx(s) { return (8 - Number(s[1])) * 8 + (s.charCodeAt(0) - 97); }
 function moveSquares(fen, san) { try { const t = new Chess(fen); const m = t.move(san, { sloppy: true }); return m ? [sqIdx(m.from), sqIdx(m.to)] : null; } catch (e) { return null; } }
@@ -15013,67 +15026,167 @@ function moveSquares(fen, san) { try { const t = new Chess(fen); const m = t.mov
 // one screen: board, move label, controls
 function reviewScreen(o, gm, an, color) {
   classify(an);
-  const me = color === "white", flip = !me;
-  const nm = c => (gm.players[c].user && gm.players[c].user.name) || (gm.players[c].aiLevel ? "Stockfish " + gm.players[c].aiLevel : "Anonymous");
-  const rt = c => gm.players[c].rating ? " " + gm.players[c].rating : "";
-  const mine = an.moves.filter(m => m.white === me), theirs = an.moves.filter(m => m.white !== me);
-  const acc = l => { const a = avg(l.map(m => m.acc)); return a == null ? "-" : Math.round(a) + "%"; };
-  const top = flip ? "white" : "black", bot = flip ? "black" : "white";
-  let i = an.n && an.moves.length ? 0 : 0, hint = false;
-  const strip = an.moves.map(m => '<button type="button" class="rv-m" data-i="' + m.i + '"><i style="background:' + KIND[m.k][1] + '"></i>' + (m.white ? Math.ceil(m.i / 2) + "." : "") + safe(m.san) + "</button>").join("");
-  o.body.innerHTML = '<div class="rv1"><div class="rv-pl"><span><b>' + safe(nm(top)) + "</b>" + safe(rt(top)) + '</span><em>' + (top === color ? acc(mine) : acc(theirs)) + ' accuracy</em></div>' +
-    '<div class="rv-bw"><div class="rv-eb"><div data-eb></div></div><div data-bd></div></div>' +
-    '<div class="rv-pl"><span><b>' + safe(nm(bot)) + "</b>" + safe(rt(bot)) + '</span><em>' + (bot === color ? acc(mine) : acc(theirs)) + ' accuracy</em></div>' +
-    '<div class="rv-lbl" data-l></div>' +
-    '<div class="rv-nav"><button type="button" data-n="s">⏮</button><button type="button" data-n="p">‹</button><button type="button" data-n="h" class="hint">Best move</button><button type="button" data-n="n">›</button><button type="button" data-n="e">⏭</button></div>' +
-    '<div class="rv-mv" data-mv>' + strip + '</div>' +
-    '<details class="rv-sum"><summary>Full summary: accuracy, strengths, weaknesses</summary>' + reviewHtml(gm, an, color) + "</details></div>";
-  const draw = () => {
-    const m = i ? an.moves[i - 1] : null, fen = i ? m.fen : an.moves[0] ? an.moves[0].before : null;
-    const hl = {};
-    if (m) { const sq = moveSquares(m.before, m.san); if (sq) { hl[sq[0]] = "from"; hl[sq[1]] = "to"; } }
-    if (m && hint && m.best) { const bs = moveSquares(m.before, m.best); if (bs) { hl[bs[0]] = "bfrom"; hl[bs[1]] = "bto"; } }
-    const flipIdx = {}; Object.keys(hl).forEach(k => { flipIdx[k] = hl[k]; });
-    $("[data-bd]", o.body).innerHTML = miniBoard(fen, flip, flip ? Object.fromEntries(Object.entries(hl).map(([k, v]) => [63 - k, v])) : hl);
-    const cp = i ? m.cpAfter : an.cps[0] || 0, w = winPct(cp);
-    $("[data-eb] ", o.body).style.cssText = "height:" + (flip ? 100 - w : w) + "%;" + (flip ? "top:0;background:#222" : "bottom:0;background:#f2f2f7");
-    const eb = $("[data-eb]", o.body).parentNode; eb.style.background = flip ? "#f2f2f7" : "#222";
-    const l = $("[data-l]", o.body);
-    if (!m) l.innerHTML = '<div class="rv-k"><b>Start of the game</b><p>' + (gm.opening ? safe(gm.opening.name) : "Use ‹ › to step through every move.") + "</p></div>";
-    else {
-      const K = KIND[m.k], who = m.white === me ? "Your move" : "Opponent's move";
-      const bad = ["inaccuracy", "mistake", "blunder"].includes(m.k);
-      l.innerHTML = '<div class="rv-k"><span class="rv-ic" style="background:' + K[1] + '">' + K[0] + "</span><div><b>" + Math.ceil(m.i / 2) + (m.white ? ". " : "... ") + safe(m.san) + " · " + K[2] + "</b><p>" + who + " · " + advText(m.cpAfter) +
-        (bad ? (m.best ? ". Better was <b>" + safe(m.best) + "</b>." : ".") + " Lost about " + Math.round(m.loss) + "% winning chances." : m.k === "brilliant" ? ". A sacrifice that works." : m.k === "great" ? ". A strong reply to the last mistake." : "") + "</p></div></div>";
-    }
-    $$(".rv-m", o.body).forEach(b => b.classList.toggle("on", Number(b.dataset.i) === i));
-    const on = $(".rv-m.on", o.body); if (on) on.parentNode.scrollLeft = on.offsetLeft - 80;
-    const hb = $('[data-n="h"]', o.body); hb.classList.toggle("on", hint); hb.style.visibility = m && m.best && ["inaccuracy", "mistake", "blunder"].includes(m.k) ? "visible" : "hidden";
+  const me = color === "white";
+  const nm = c => {
+    const p = gm.players && gm.players[c];
+    if (!p) return c === "white" ? "White" : "Black";
+    return (p.user && p.user.name) || (p.aiLevel != null ? "Stockfish " + p.aiLevel : "Anonymous");
   };
-  const go = n => {
-    const old = i;
-    i = Math.max(0, Math.min(an.moves.length, n));
-    if (i !== old && i) {
-      const mv = an.moves[i - 1];
-      try { window.chessnetSound && window.chessnetSound.play(/x/.test(mv.san) ? "capture" : "move"); } catch (e) {}
-      if (mv && mv.k === "brilliant") {
-        try { if (navigator.vibrate) navigator.vibrate([18, 40, 28]); } catch (e) {}
-        try { window.chessnetSound && window.chessnetSound.play("capture"); } catch (e) {}
+  const rt = c => {
+    const p = gm.players && gm.players[c];
+    return p && p.rating ? p.rating : "—";
+  };
+  const mine = an.moves.filter(m => m.white === me);
+  const theirs = an.moves.filter(m => m.white !== me);
+  const avgAcc = list => {
+    const xs = list.map(m => m.acc).filter(x => typeof x === "number");
+    if (!xs.length) return null;
+    return Math.round(xs.reduce((a, b) => a + b, 0) / xs.length * 10) / 10;
+  };
+  const countK = (list, k) => list.filter(m => m.k === k).length;
+  const myAcc = avgAcc(mine);
+  const opAcc = avgAcc(theirs);
+  const keys = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"];
+  const row = k => {
+    const K = KIND[k] || ["·", "#888", k];
+    return '<div class="rv-sum-row">' +
+      '<span class="rv-sum-n you">' + countK(mine, k) + "</span>" +
+      '<span class="rv-sum-ic" style="background:' + K[1] + '">' + K[0] + "</span>" +
+      '<span class="rv-sum-lab">' + K[2] + "</span>" +
+      '<span class="rv-sum-n opp">' + countK(theirs, k) + "</span></div>";
+  };
+
+  function paintSummary() {
+    o.body.innerHTML =
+      '<div class="rv-cover">' +
+        '<div class="rv-cover-head">' +
+          '<div class="rv-cover-pl you"><b>' + safe(nm(me ? "white" : "black")) + "</b><small>" + safe(rt(me ? "white" : "black")) + "</small></div>" +
+          '<div class="rv-cover-vs">vs</div>' +
+          '<div class="rv-cover-pl opp"><b>' + safe(nm(me ? "black" : "white")) + "</b><small>" + safe(rt(me ? "black" : "white")) + "</small></div>" +
+        "</div>" +
+        '<div class="rv-acc">' +
+          '<div><span class="rv-acc-lab">Accuracy</span><strong class="you">' + (myAcc != null ? myAcc : "—") + "</strong></div>" +
+          '<div><span class="rv-acc-lab">Accuracy</span><strong class="opp">' + (opAcc != null ? opAcc : "—") + "</strong></div>" +
+        "</div>" +
+        '<div class="rv-sum-list">' + keys.map(row).join("") + "</div>" +
+        '<div class="rv-rating">' +
+          '<div><span>Game rating</span><b class="you">' + safe(rt(me ? "white" : "black")) + "</b></div>" +
+          '<div><span>Game rating</span><b class="opp">' + safe(rt(me ? "black" : "white")) + "</b></div>" +
+        "</div>" +
+        (gm.opening && gm.opening.name ? '<p class="rv-open">' + safe(gm.opening.name) + "</p>" : "") +
+        '<button type="button" class="rv-start" data-start>Start Review</button>' +
+      "</div>";
+    $("[data-start]", o.body).onclick = () => paintBoard(0);
+  }
+
+  function paintBoard(startAt) {
+    const flip = !me;
+    let i = Math.max(0, Math.min(an.moves.length, startAt || 0));
+    let hint = false;
+    const strip = an.moves.map(m =>
+      '<button type="button" class="rv-m" data-i="' + m.i + '"><i style="background:' + (KIND[m.k] || KIND.good)[1] + '"></i>' +
+      (m.white ? Math.ceil(m.i / 2) + "." : "") + safe(m.san) + "</button>"
+    ).join("");
+    o.body.innerHTML =
+      '<div class="rv1">' +
+        '<button type="button" class="rv-back-sum" data-sum>‹ Summary</button>' +
+        '<div class="rv-pl"><span><b>' + safe(nm(flip ? "white" : "black")) + "</b> " + safe(rt(flip ? "white" : "black")) +
+        '</span><em>' + (flip === me ? (myAcc != null ? myAcc + "%" : "—") : (opAcc != null ? opAcc + "%" : "—")) + " accuracy</em></div>" +
+        '<div class="rv-bw"><div class="rv-eb"><div data-eb></div></div><div data-bd></div></div>' +
+        '<div class="rv-pl"><span><b>' + safe(nm(flip ? "black" : "white")) + "</b> " + safe(rt(flip ? "black" : "white")) +
+        '</span><em>' + (flip !== me ? (myAcc != null ? myAcc + "%" : "—") : (opAcc != null ? opAcc + "%" : "—")) + " accuracy</em></div>" +
+        '<div class="rv-lbl" data-l></div>' +
+        '<div class="rv-nav">' +
+          '<button type="button" data-n="s">⏮</button>' +
+          '<button type="button" data-n="p">‹</button>' +
+          '<button type="button" data-n="h" class="hint">Best move</button>' +
+          '<button type="button" data-n="n">›</button>' +
+          '<button type="button" data-n="e">⏭</button>' +
+        "</div>" +
+        '<div class="rv-mv" data-mv>' + strip + "</div>" +
+      "</div>";
+
+    $("[data-sum]", o.body).onclick = paintSummary;
+
+    const draw = () => {
+      const m = i ? an.moves[i - 1] : null;
+      const fen = i ? m.fen : (an.moves[0] ? an.moves[0].before : null);
+      const hl = {};
+      if (m) {
+        const sq = moveSquares(m.before, m.san);
+        if (sq) { hl[sq[0]] = "from"; hl[sq[1]] = "to"; }
       }
-    }
-    hint = false;
-    draw();
-  };
-  o.body.onclick = e => {
-    const n = e.target.closest("[data-n]"), b = e.target.closest(".rv-m");
-    if (b) go(Number(b.dataset.i));
-    else if (n) { const a = n.dataset.n; if (a === "s") go(0); else if (a === "e") go(an.moves.length); else if (a === "p") go(i - 1); else if (a === "n") go(i + 1); else if (a === "h") { hint = !hint; draw(); } }
-  };
-  const key = e => { if (o._closed) { document.removeEventListener("keydown", key); return; } if (e.key === "ArrowLeft") go(i - 1); else if (e.key === "ArrowRight") go(i + 1); };
-  document.addEventListener("keydown", key);
-  // start on the biggest mistake of yours, or the first move
-  const worst = mine.slice().sort((a, b) => b.loss - a.loss)[0];
-  go(worst && worst.loss >= 10 ? worst.i : 0); if (!(worst && worst.loss >= 10)) draw();
+      if (m && hint && m.best) {
+        const bs = moveSquares(m.before, m.best);
+        if (bs) { hl[bs[0]] = "bfrom"; hl[bs[1]] = "bto"; }
+      }
+      $("[data-bd]", o.body).innerHTML = miniBoard(
+        fen, flip,
+        flip ? Object.fromEntries(Object.entries(hl).map(([k, v]) => [63 - Number(k), v])) : hl
+      );
+      const cp = i ? m.cpAfter : (an.cps && an.cps[0]) || 0;
+      const w = winPct(cp);
+      const eb = $("[data-eb]", o.body);
+      if (eb) {
+        eb.style.cssText = "height:" + (flip ? 100 - w : w) + "%;" + (flip ? "top:0;background:#222" : "bottom:0;background:#f2f2f7");
+        if (eb.parentNode) eb.parentNode.style.background = flip ? "#f2f2f7" : "#222";
+      }
+      const l = $("[data-l]", o.body);
+      if (!m) {
+        l.innerHTML = '<div class="rv-k"><b>Start of the game</b><p>' + (gm.opening ? safe(gm.opening.name) : "Use ‹ › to step through every move.") + "</p></div>";
+      } else {
+        const K = KIND[m.k] || KIND.good;
+        const who = m.white === me ? "Your move" : "Opponent's move";
+        const bad = ["inaccuracy", "mistake", "miss", "blunder"].includes(m.k);
+        l.innerHTML = '<div class="rv-k"><span class="rv-ic" style="background:' + K[1] + '">' + K[0] + "</span><div><b>" +
+          Math.ceil(m.i / 2) + (m.white ? ". " : "... ") + safe(m.san) + " · " + K[2] + "</b><p>" + who + " · " + advText(m.cpAfter) +
+          (bad ? (m.best ? ". Better was <b>" + safe(m.best) + "</b>." : ".") + " Lost about " + Math.round(m.loss) + "% winning chances." :
+            m.k === "brilliant" ? ". A standout idea." :
+            m.k === "great" ? ". Strong reply." :
+            m.k === "book" ? ". Opening theory." : "") +
+          "</p></div></div>";
+      }
+      $$(".rv-m", o.body).forEach(b => b.classList.toggle("on", Number(b.dataset.i) === i));
+      const on = $(".rv-m.on", o.body);
+      if (on && on.parentNode) on.parentNode.scrollLeft = on.offsetLeft - 80;
+      const hb = $('[data-n="h"]', o.body);
+      if (hb) {
+        hb.classList.toggle("on", hint);
+        hb.style.visibility = m && m.best && badKinds(m.k) ? "visible" : "hidden";
+      }
+    };
+    const badKinds = k => ["inaccuracy", "mistake", "miss", "blunder"].includes(k);
+    const go = n => {
+      const old = i;
+      i = Math.max(0, Math.min(an.moves.length, n));
+      if (i !== old && i) {
+        const mv = an.moves[i - 1];
+        try { window.chessnetSound && window.chessnetSound.play(/x/.test(mv.san) ? "capture" : "move"); } catch (e) {}
+        if (mv && mv.k === "brilliant") {
+          try { if (navigator.vibrate) navigator.vibrate([18, 40, 28]); } catch (e) {}
+        }
+      }
+      hint = false;
+      draw();
+    };
+    o.body.onclick = e => {
+      const n = e.target.closest("[data-n]");
+      const b = e.target.closest(".rv-m");
+      if (b) { go(Number(b.dataset.i)); return; }
+      if (!n) return;
+      const a = n.dataset.n;
+      if (a === "s") go(0);
+      else if (a === "p") go(i - 1);
+      else if (a === "n") go(i + 1);
+      else if (a === "e") go(an.moves.length);
+      else if (a === "h") { hint = !hint; draw(); }
+    };
+    const worst = mine.slice().sort((a, b) => b.loss - a.loss)[0];
+    go(worst && worst.loss >= 12 ? worst.i : (startAt || 0));
+    if (!(worst && worst.loss >= 12) && !startAt) draw();
+  }
+
+  paintSummary();
 }
 function gmFromPgn(pgn) {
   const h = {};
@@ -16733,6 +16846,35 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
 .cn-td-stand-row .pts{font-weight:900;color:#ffd34d}
 .cn-td-stand-row small{color:#9e8db8}
 .cn-td-round{text-align:center;margin-top:14px;padding:10px;color:#cbb5ff;font-weight:800;font-size:13px;letter-spacing:.3px}
+</style>
+
+
+<style id="rv-cover-css">
+.rv-cover{padding:8px 4px 16px;color:#fff}
+.rv-cover-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.rv-cover-pl{flex:1;text-align:center}
+.rv-cover-pl b{display:block;font-size:14px;font-weight:800}
+.rv-cover-pl small{color:#cbb5ff;font-size:12px}
+.rv-cover-vs{color:#9e8db8;font-weight:800;font-size:12px}
+.rv-acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.rv-acc>div{background:#1b1232;border:1px solid #34264f;border-radius:12px;padding:12px;text-align:center}
+.rv-acc-lab{display:block;font-size:11px;color:#cbb5ff;font-weight:700;margin-bottom:4px}
+.rv-acc strong{font-size:28px;font-weight:900}
+.rv-acc strong.you,.rv-sum-n.you,.rv-rating b.you{color:#fff}
+.rv-acc strong.opp,.rv-sum-n.opp,.rv-rating b.opp{color:#cbb5ff}
+.rv-sum-list{background:#161027;border:1px solid #34264f;border-radius:14px;padding:8px 10px;margin-bottom:12px}
+.rv-sum-row{display:grid;grid-template-columns:40px 36px 1fr 40px;align-items:center;gap:6px;padding:8px 4px;border-bottom:1px solid #2b1f45}
+.rv-sum-row:last-child{border-bottom:0}
+.rv-sum-n{font-weight:900;font-size:16px;text-align:center}
+.rv-sum-ic{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#0c081b;margin:0 auto}
+.rv-sum-lab{font-size:13px;font-weight:700;color:#e8e0ff}
+.rv-rating{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.rv-rating>div{background:#1b1232;border:1px solid #34264f;border-radius:12px;padding:10px;text-align:center}
+.rv-rating span{display:block;font-size:11px;color:#cbb5ff;margin-bottom:4px}
+.rv-rating b{font-size:20px;font-weight:900}
+.rv-open{text-align:center;color:#cbb5ff;font-size:12.5px;margin:0 0 12px}
+.rv-start{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:16px;font-weight:900;cursor:pointer;background:linear-gradient(120deg,#55dfa0,#26c6b9);color:#0c081b}
+.rv-back-sum{background:transparent;border:0;color:#cbb5ff;font-weight:800;font-size:13px;padding:4px 0 10px;cursor:pointer}
 </style>
 
 </body>
