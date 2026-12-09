@@ -15677,7 +15677,7 @@ function guessMove() {
   let i = 0, score = 0, tries = 0;
   const paint = () => {
     const fen = ch.fen();
-    o.body.innerHTML = '<p class="cn-sub"><b>' + pick.name + '</b> · Move ' + (i + 1) + ' of ' + full.length + ' · Score ' + score + '/' + tries + '</p><div id="pz-board" class="pz-board cn-rb" style="max-width:360px;margin:8px auto"></div><p class="cn-msg" data-m>What did ' + (ch.turn() === "w" ? "White" : "Black") + " play?</p><div data-opts style="display:grid;gap:8px"></div>";
+    o.body.innerHTML = '<p class="cn-sub"><b>' + pick.name + '</b> · Move ' + (i + 1) + ' of ' + full.length + ' · Score ' + score + '/' + tries + '</p><div id="pz-board" class="pz-board cn-rb" style="max-width:360px;margin:8px auto"></div><p class="cn-msg" data-m>What did ' + (ch.turn() === "w" ? "White" : "Black") + ' play?</p><div data-opts style="display:grid;gap:8px"></div>';
     // draw board simple
     const board = ch.board(), white = true;
     let h = "";
