@@ -14514,87 +14514,288 @@ function parsePgn(text) {
 }
 window.chessnetOpenRound = (...a) => openRound(...a);
 function openRound(id, title, url, tourId, image) {
-  const o = overlay(title || "Live event");
-  o.body.innerHTML = (image && /^https:\/\//.test(image) ? '<div class="cn-hero" style="background-image:url(\'' + safe(image) + '\')"></div>' : '<div class="cn-hero" style="background:linear-gradient(135deg,#1b1232,#a51c91);min-height:100px;display:flex;align-items:flex-end;padding:14px"><b style="color:#fff;font-size:16px">' + safe(title || "Event") + "</b></div>") +
-    '<div data-rounds class="ce-rounds" style="display:none"></div>' +
-    '<div data-sc></div><div class="cn-sub" data-s>Loading games...</div><div data-l></div>';
-  // Multi-round strip
+  const o = overlay(title || "Event");
+  o.body.innerHTML =
+    '<div class="cn-td">' +
+      '<div class="cn-td-hero">' +
+        (image && /^https:\/\//.test(image)
+          ? '<div class="cn-td-bg" style="background-image:url(\'' + safe(image) + '\')"></div>'
+          : '<div class="cn-td-bg cn-td-grad"></div>') +
+        '<div class="cn-td-hero-txt"><h3>' + safe(title || "Event") + '</h3><p data-meta>Loading event…</p></div>' +
+      '</div>' +
+      '<div class="cn-td-actions">' +
+        '<button type="button" class="cn-btn" data-remind style="flex:1;padding:12px!important"><i class="ti ti-bell"></i> Set reminder</button>' +
+        (url ? '<a class="cn-btn o" target="_blank" rel="noopener" href="' + safe(url) + '" style="padding:12px!important">Lichess</a>' : "") +
+      '</div>' +
+      '<div data-rounds class="ce-rounds" style="display:none;margin:0 0 10px"></div>' +
+      '<div data-sc></div>' +
+      '<div class="cn-td-tabs">' +
+        '<button type="button" data-tab="boards" class="on">Boards</button>' +
+        '<button type="button" data-tab="players">Players</button>' +
+      '</div>' +
+      '<input class="cn-td-search" data-q type="search" placeholder="Search boards or players…">' +
+      '<div class="cn-sub" data-s style="margin:8px 0"></div>' +
+      '<div data-l class="cn-td-boards"></div>' +
+      '<div data-players class="cn-td-players" style="display:none"></div>' +
+      '<div class="cn-td-round" data-round></div>' +
+    '</div>';
+
+  let tab = "boards";
+  let allGames = [];
+  let tourData = null;
+  let scDone = false;
+  let timer = null;
+  let q = "";
+
+  // Reminder
+  const remindBtn = $("[data-remind]", o.body);
+  if (remindBtn) {
+    const key = "cn_ev_remind_" + (tourId || id);
+    const paintRem = () => {
+      try {
+        const t = localStorage.getItem(key);
+        remindBtn.innerHTML = t
+          ? '<i class="ti ti-bell-check"></i> Reminder on'
+          : '<i class="ti ti-bell"></i> Set reminder';
+      } catch (e) {}
+    };
+    paintRem();
+    remindBtn.onclick = () => {
+      try {
+        if (localStorage.getItem(key)) {
+          localStorage.removeItem(key);
+          if (window.chessnetToast) window.chessnetToast("Reminder off");
+          else alert("Reminder off");
+          paintRem();
+          return;
+        }
+        const starts = tourData && tourData.rounds
+          ? (tourData.rounds.find(r => r.id === id) || {}).startsAt
+          : null;
+        const when = starts || (Date.now() + 3600e3);
+        localStorage.setItem(key, String(when));
+        if (window.chessnetRemind && tourId) {
+          try { window.chessnetRemind(tourId, title || "Event", when); } catch (e) {}
+        }
+        // browser notification permission (optional)
+        if ("Notification" in window && Notification.permission === "default") {
+          Notification.requestPermission().catch(() => {});
+        }
+        if (window.chessnetToast) window.chessnetToast("Reminder set");
+        else alert("Reminder set for this event");
+        paintRem();
+      } catch (e) {
+        alert("Could not save reminder");
+      }
+    };
+  }
+
+  // Tabs
+  $$("[data-tab]", o.body).forEach(b => {
+    b.onclick = () => {
+      tab = b.dataset.tab;
+      $$("[data-tab]", o.body).forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
+      $("[data-l]", o.body).style.display = tab === "boards" ? "" : "none";
+      $("[data-players]", o.body).style.display = tab === "players" ? "" : "none";
+    };
+  });
+
+  $("[data-q]", o.body).oninput = e => {
+    q = (e.target.value || "").trim().toLowerCase();
+    paintBoards();
+    paintPlayers();
+  };
+
+  function lidFromUrl(u) {
+    const mm = u ? String(u).match(/lichess\.org\/(?:embed\/)?(?:game\/)?([a-zA-Z0-9]{8})/) : null;
+    return mm ? mm[1] : null;
+  }
+
+  function playerLine(name, title, elo, result, color) {
+    const resCls = result === "1" ? "win" : result === "0" ? "loss" : result === "1/2" ? "draw" : "";
+    const resTxt = result === "1" ? "1" : result === "0" ? "0" : result === "1/2" ? "½" : "•";
+    return '<div class="cn-td-pl ' + (color || "") + '">' +
+      (title ? '<span class="cn-td-title">' + safe(title) + "</span> " : "") +
+      "<b>" + safe(name || "Player") + "</b>" +
+      (elo ? ' <span class="cn-td-elo">' + safe(elo) + "</span>" : "") +
+      ' <span class="cn-td-score ' + resCls + '">' + resTxt + "</span></div>";
+  }
+
+  function resultSides(res, whiteName) {
+    // returns {w, b} as "1" "0" "1/2" or ""
+    if (!res || res === "*") return { w: "", b: "" };
+    if (res === "1-0") return { w: "1", b: "0" };
+    if (res === "0-1") return { w: "0", b: "1" };
+    if (res === "1/2-1/2") return { w: "1/2", b: "1/2" };
+    return { w: "", b: "" };
+  }
+
+  function paintBoards() {
+    const l = $("[data-l]", o.body);
+    if (!l) return;
+    l.innerHTML = "";
+    let games = allGames.slice();
+    if (q) {
+      games = games.filter(g => {
+        const h = g.h || {};
+        const blob = ((h.White || "") + " " + (h.Black || "") + " " + (h.WhiteTitle || "") + " " + (h.BlackTitle || "")).toLowerCase();
+        return blob.includes(q);
+      });
+    }
+    games.sort((a, b) => (b.h.Result === "*") - (a.h.Result === "*"));
+    if (!games.length) {
+      l.innerHTML = '<p class="cn-msg">No boards match your search.</p>';
+      return;
+    }
+    const grid = document.createElement("div");
+    grid.className = "cn-td-grid";
+    games.forEach(g => {
+      const h = g.h || {};
+      const live = h.Result === "*";
+      const sides = resultSides(h.Result);
+      const u = h.Site || h.GameURL || "";
+      const card = document.createElement("article");
+      card.className = "cn-td-card" + (live ? " live" : "");
+      card.innerHTML =
+        '<div class="cn-td-board">' + (typeof miniBoard === "function" ? miniBoard(g.fen) : "") +
+        (live ? '<span class="cn-live cn-td-live"><i></i>LIVE</span>' : '<span class="cn-td-res">' + safe(h.Result || "") + "</span>") +
+        "</div>" +
+        playerLine(h.White, h.WhiteTitle, h.WhiteElo, sides.w, "w") +
+        playerLine(h.Black, h.BlackTitle, h.BlackElo, sides.b, "b") +
+        '<div class="cn-td-card-act">' +
+          (live
+            ? '<button type="button" class="cn-btn" data-watch>Watch</button>'
+            : '<button type="button" class="cn-btn" data-rev>Review</button>') +
+        "</div>";
+      const watch = card.querySelector("[data-watch]");
+      const rev = card.querySelector("[data-rev]");
+      if (watch) watch.onclick = e => {
+        e.stopPropagation();
+        const lid = lidFromUrl(u);
+        if (lid && window.chessnetWatch && window.chessnetWatch.game) window.chessnetWatch.game(lid);
+        else if (lid) window.open("https://lichess.org/" + lid, "_blank");
+        else if (u) window.open(u, "_blank");
+      };
+      if (rev) rev.onclick = e => {
+        e.stopPropagation();
+        const lid = lidFromUrl(u);
+        if (lid && window.chessnetReview) window.chessnetReview.open(lid, "white");
+        else if (g.pgn && window.chessnetReview && window.chessnetReview.openPgn) window.chessnetReview.openPgn(g.pgn, "white");
+        else if (u) window.open(u, "_blank");
+      };
+      card.onclick = () => {
+        if (live && watch) watch.click();
+        else if (rev) rev.click();
+      };
+      grid.appendChild(card);
+    });
+    l.appendChild(grid);
+  }
+
+  function paintPlayers() {
+    const box = $("[data-players]", o.body);
+    if (!box) return;
+    const map = new Map();
+    allGames.forEach(g => {
+      const h = g.h || {};
+      const sides = resultSides(h.Result);
+      const add = (name, title, elo, score) => {
+        if (!name) return;
+        const k = name.toLowerCase();
+        const row = map.get(k) || { name: name, title: title || "", elo: elo || "", pts: 0, games: 0 };
+        row.games++;
+        if (score === "1") row.pts += 1;
+        else if (score === "1/2") row.pts += 0.5;
+        if (title) row.title = title;
+        if (elo) row.elo = elo;
+        map.set(k, row);
+      };
+      add(h.White, h.WhiteTitle, h.WhiteElo, sides.w);
+      add(h.Black, h.BlackTitle, h.BlackElo, sides.b);
+    });
+    let list = Array.from(map.values()).sort((a, b) => b.pts - a.pts || (Number(b.elo) || 0) - (Number(a.elo) || 0));
+    if (q) list = list.filter(p => (p.name + " " + p.title).toLowerCase().includes(q));
+    if (!list.length) {
+      box.innerHTML = '<p class="cn-msg">No players found.</p>';
+      return;
+    }
+    box.innerHTML = '<div class="cn-td-stand">' +
+      list.map((p, i) =>
+        '<div class="cn-td-stand-row"><span class="rk">' + (i + 1) + '</span><span class="nm">' +
+        (p.title ? '<span class="cn-td-title">' + safe(p.title) + '</span> ' : '') +
+        safe(p.name) + (p.elo ? ' <small>' + safe(p.elo) + '</small>' : '') +
+        '</span><span class="pts">' + p.pts + '</span></div>'
+      ).join('') +
+      '</div>';
+  }
+
+  // Rounds strip
   if (tourId) {
     (async () => {
       try {
         const data = await jget("/api/broadcast/" + encodeURIComponent(tourId));
+        tourData = data;
         const rounds = (data && data.rounds) || [];
+        const tour = data && data.tour;
+        const meta = $("[data-meta]", o.body);
+        if (meta && tour) {
+          const info = tour.info || {};
+          const bits = [];
+          if (info.format) bits.push(info.format);
+          if (info.tc) bits.push(info.tc);
+          if (info.location) bits.push(info.location);
+          if (info.players) bits.push(info.players);
+          meta.textContent = bits.join(" · ") || (title || "");
+        }
         const box = $("[data-rounds]", o.body);
-        if (!box || rounds.length < 2) return;
-        box.style.display = "flex";
-        box.innerHTML = rounds.map(r => '<button type="button" data-rid="' + safe(r.id) + '" class="' + (r.id === id ? "on" : "") + '">' + safe(r.name || "Round") + (r.ongoing ? " · LIVE" : "") + "</button>").join("");
-        $$("[data-rid]", box).forEach(b => b.onclick = () => {
-          if (b.dataset.rid === id) return;
-          o.close();
-          openRound(b.dataset.rid, (data.tour && data.tour.name ? data.tour.name + " · " : "") + (b.textContent || ""), url, tourId, image);
-        });
+        if (box && rounds.length) {
+          box.style.display = "flex";
+          box.innerHTML = rounds.map(r =>
+            '<button type="button" data-rid="' + safe(r.id) + '" class="' + (r.id === id ? "on" : "") + '">' +
+            safe(r.name || "Round") + (r.ongoing ? " · LIVE" : r.finished ? " ✓" : "") + "</button>"
+          ).join("");
+          $$("[data-rid]", box).forEach(b => b.onclick = () => {
+            if (b.dataset.rid === id) return;
+            o.close();
+            openRound(b.dataset.rid, (tour && tour.name ? tour.name + " · " : "") + (b.textContent || "").replace(" · LIVE", "").replace(" ✓", ""), url, tourId, image || (tour && tour.image));
+          });
+        }
+        const cur = rounds.find(r => r.id === id);
+        const roundEl = $("[data-round]", o.body);
+        if (roundEl && cur) {
+          roundEl.textContent = (cur.name || "Round") + (cur.finished || cur.finishedAt ? " ✓" : cur.ongoing ? " · LIVE" : "");
+        }
       } catch (e) {}
     })();
   }
-  let scDone = false;
-  let timer = null;
+
   const load = async () => {
     if (o._closed) return;
     try {
       const res = await fetch(API + "/api/broadcast/round/" + encodeURIComponent(id) + ".pgn", { headers: HD("application/x-chess-pgn") });
       if (!res.ok) throw new Error("Lichess error " + res.status);
-      const games = parsePgn(await res.text());
-      const l = $("[data-l]", o.body); if (!l) return;
-      const liveN = games.filter(g => g.h.Result === "*").length;
-      $("[data-s]", o.body).innerHTML = games.length + " games · " + (liveN ? '<span class="cn-live"><i></i>' + liveN + " live</span>" : "all finished") + (url ? ' · <a href="' + safe(url) + '" target="_blank" rel="noopener">Open on Lichess</a>' : "");
-      const evs = [];
-      for (let i = 0; i < games.length; i += 3) evs.push(...await Promise.all(games.slice(i, i + 3).map(g => g.fen ? cloudEval(g.fen) : Promise.resolve({ cp: 0, src: "material" }))));
-      if (o._closed) return;
-      if (games.length === 1 && tourId && !scDone) { scDone = true; matchScore(tourId, games[0].h, $("[data-sc]", o.body), () => o._closed); }
-      if (games.length === 1 && tourId && games[0].h.Result === "*" && !o._pr) { o._pr = true; const pb = document.createElement("div"); $("[data-sc]", o.body).insertAdjacentElement("afterend", pb); predictBox(id, tourId, games[0].h, pb, () => o._closed); }
-      l.innerHTML = "";
-      games.sort((a, b) => (b.h.Result === "*") - (a.h.Result === "*")).forEach((g, i) => {
-        const ev = evs[games.indexOf(g)] || { cp: 0, src: "material" }, h = g.h, live = h.Result === "*";
-        const el = document.createElement("div"); el.className = "cn-rg";
-        el.innerHTML = miniBoard(g.fen) + '<div><div class="cn-pl"><b>' + safe((h.BlackTitle ? h.BlackTitle + " " : "") + h.Black) + "</b> <span>" + safe(h.BlackElo || "") + '</span></div><div class="cn-pl"><b>' + safe((h.WhiteTitle ? h.WhiteTitle + " " : "") + h.White) + "</b> <span>" + safe(h.WhiteElo || "") + "</span></div>" +
-          (live ? '<span class="cn-live"><i></i>LIVE</span>' : '<span class="cn-res">' + safe(h.Result) + "</span>") + (live ? evalBar(ev.cp, ev.src) : "") +
-          (live ? '<button type="button" class="cn-btn" data-watch style="margin-top:8px;width:100%;padding:8px!important">Watch on Chessnet</button>' : '<button type="button" class="cn-btn" data-rev style="margin-top:8px;width:100%;padding:8px!important">Review this game</button>') + "</div>";
-        const u = h.GameURL || h.Site;
-        const lidFromUrl = (url) => {
-          const mm = url ? String(url).match(/lichess\.org\/(?:embed\/)?(?:game\/)?([a-zA-Z0-9]{8})/) : null;
-          return mm ? mm[1] : null;
-        };
-        const rev = el.querySelector("[data-rev]");
-        const watch = el.querySelector("[data-watch]");
-        if (rev) {
-          rev.onclick = (e) => {
-            e.stopPropagation();
-            const lid = lidFromUrl(u);
-            if (lid && window.chessnetReview) window.chessnetReview.open(lid, "white");
-            else if (g.pgn && window.chessnetReview && window.chessnetReview.openPgn) window.chessnetReview.openPgn(g.pgn, "white");
-            else if (u) window.open(u, "_blank");
-          };
-        }
-        if (watch) {
-          watch.onclick = (e) => {
-            e.stopPropagation();
-            const lid = lidFromUrl(u);
-            if (lid && window.chessnetWatch && window.chessnetWatch.game) window.chessnetWatch.game(lid);
-            else if (lid) window.open("https://lichess.org/" + lid, "_blank");
-            else if (u) window.open(u, "_blank");
-          };
-        }
-        if (!rev && !watch && u && /^https:\/\/lichess\.org\//.test(u)) {
-          el.onclick = () => window.open(u, "_blank");
-        }
-        l.appendChild(el);
-      });
-    } catch (e) { const s = $("[data-s]", o.body); if (s) s.textContent = navigator.onLine === false ? "You are offline." : e.message; }
+      allGames = parsePgn(await res.text());
+      const liveN = allGames.filter(g => g.h.Result === "*").length;
+      $("[data-s]", o.body).innerHTML = allGames.length + " games" +
+        (liveN ? ' · <span class="cn-live"><i></i>' + liveN + " live</span>" : " · all finished");
+      if (allGames.length === 1 && tourId && !scDone) {
+        scDone = true;
+        matchScore(tourId, allGames[0].h, $("[data-sc]", o.body), () => o._closed);
+      }
+      paintBoards();
+      paintPlayers();
+    } catch (e) {
+      const s = $("[data-s]", o.body);
+      if (s) s.textContent = navigator.onLine === false ? "You are offline." : (e.message || "Could not load games");
+    }
     if (!o._closed) timer = setTimeout(load, 15000);
   };
-  const close0 = o.close; o.close = () => { clearTimeout(timer); close0(); }; $("[data-x]", o).onclick = o.close;
+  const close0 = o.close;
+  o.close = () => { clearTimeout(timer); close0(); };
+  $("[data-x]", o).onclick = o.close;
   load();
 }
+
 document.addEventListener("click", e => {
   const a = e.target.closest && e.target.closest(".nl-nc");
   if (!a) return;
@@ -16424,6 +16625,47 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
   window.chessnetEventsRefresh = () => render(true);
 })();
 </script>
+
+
+<style id="cn-td-styles">
+.cn-td{padding-bottom:12px}
+.cn-td-hero{position:relative;border-radius:16px;overflow:hidden;min-height:150px;margin:0 0 12px;background:#1b1232}
+.cn-td-bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.cn-td-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(12,8,27,.92),rgba(12,8,27,.25))}
+.cn-td-grad{background:linear-gradient(135deg,#1b1232,#492467 45%,#a51c91)!important}
+.cn-td-hero-txt{position:relative;z-index:1;padding:16px;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end}
+.cn-td-hero-txt h3{margin:0 0 4px;color:#fff;font-size:17px;line-height:1.2}
+.cn-td-hero-txt p{margin:0;color:#cbb5ff;font-size:12.5px;line-height:1.35}
+.cn-td-actions{display:flex;gap:8px;margin:0 0 12px}
+.cn-td-tabs{display:flex;gap:0;border-bottom:1px solid #34264f;margin:0 0 10px}
+.cn-td-tabs button{flex:1;background:transparent;border:0;color:#cbb5ff;font-weight:800;font-size:14px;padding:12px 8px;cursor:pointer;position:relative}
+.cn-td-tabs button.on{color:#fff}
+.cn-td-tabs button.on::after{content:"";position:absolute;left:20%;right:20%;bottom:0;height:3px;border-radius:3px 3px 0 0;background:linear-gradient(90deg,#f044ad,#922de2)}
+.cn-td-search{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid #3d2a63;background:#161027;color:#fff;font-size:14px;margin:0 0 8px}
+.cn-td-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(min-width:520px){.cn-td-grid{grid-template-columns:1fr 1fr}}
+.cn-td-card{background:#161027;border:1px solid #34264f;border-radius:14px;padding:8px;cursor:pointer;transition:transform .12s,border-color .12s}
+.cn-td-card.live{border-color:rgba(240,68,173,.45);box-shadow:0 0 0 1px rgba(240,68,173,.12)}
+.cn-td-card:active{transform:scale(.98)}
+.cn-td-board{position:relative;border-radius:8px;overflow:hidden;margin-bottom:6px}
+.cn-td-board .cn-mb,.cn-td-board svg{width:100%!important;height:auto!important;display:block}
+.cn-td-live{position:absolute;left:6px;top:6px;z-index:2}
+.cn-td-res{position:absolute;right:6px;top:6px;z-index:2;background:rgba(12,8,27,.8);color:#fff;font-size:11px;font-weight:800;padding:3px 6px;border-radius:6px}
+.cn-td-pl{display:flex;align-items:center;gap:4px;font-size:11.5px;line-height:1.25;padding:2px 2px;color:#fff;flex-wrap:wrap}
+.cn-td-pl b{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%}
+.cn-td-title{color:#ffd34d;font-weight:900;font-size:10px}
+.cn-td-elo{color:#9e8db8;font-size:10px}
+.cn-td-score{margin-left:auto;font-weight:900;font-size:12px}
+.cn-td-score.win{color:#55dfa0}.cn-td-score.loss{color:#ff8a94}.cn-td-score.draw{color:#ffd34d}
+.cn-td-card-act{margin-top:6px}
+.cn-td-card-act .cn-btn{width:100%;padding:8px!important;font-size:12px!important}
+.cn-td-stand{display:grid;gap:0}
+.cn-td-stand-row{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:10px 6px;border-bottom:1px solid #2b1f45;color:#fff;font-size:13px}
+.cn-td-stand-row .rk{color:#9e8db8;font-weight:800}
+.cn-td-stand-row .pts{font-weight:900;color:#ffd34d}
+.cn-td-stand-row small{color:#9e8db8}
+.cn-td-round{text-align:center;margin-top:14px;padding:10px;color:#cbb5ff;font-weight:800;font-size:13px;letter-spacing:.3px}
+</style>
 
 </body>
 </html>
