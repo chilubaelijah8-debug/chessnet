@@ -9075,20 +9075,28 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
 .ko .ko-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--c-161027,#161027);border:1px solid var(--c-2b1f45,#2b1f45);border-radius:8px;padding:10px;margin-bottom:6px}
 .ko .ko-item small,.ko .ko-sub{display:block;color:var(--c-9e8db8,#9e8db8);font-size:11px;margin-top:3px}
 .ko .ko-scroll{overflow-x:auto;padding-bottom:8px;margin-top:8px}
-.ko .ko-cols{display:flex;gap:10px;align-items:stretch}
-.ko .ko-col{flex:1 0 138px;display:flex;flex-direction:column}
-.ko .ko-round{text-align:center;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--c-a994cc,#a994cc);margin-bottom:4px}
-.ko .ko-matches{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:8px}
-.ko .ko-match{background:var(--c-161027,#161027);border:1px solid var(--c-34264f,#34264f);border-radius:7px;overflow:hidden;cursor:pointer;font-size:11px}
-.ko .ko-match.sel{border-color:var(--c-f044ad,#f044ad)}
-.ko .ko-side{display:flex;justify-content:space-between;gap:5px;padding:7px 7px;border-left:3px solid transparent}
-.ko .ko-side+.ko-side{border-top:1px solid var(--c-241a3b,#241a3b)}
-.ko .ko-side span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ko .ko-side.won{background:var(--c-2d1c4d,#2d1c4d);border-left-color:var(--c-f044ad,#f044ad);font-weight:bold}
+.ko .ko-scroll{background:linear-gradient(180deg,#120b24 0%,#0c081b 100%);border:1px solid #34264f;border-radius:16px;padding:12px 8px;margin-top:10px}
+.ko .ko-cols{display:flex;gap:14px;align-items:stretch;min-height:280px}
+.ko .ko-col{flex:1 0 150px;display:flex;flex-direction:column;position:relative}
+.ko .ko-round{text-align:center;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#ffd34d;font-weight:900;margin-bottom:8px}
+.ko .ko-matches{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
+.ko .ko-match{background:linear-gradient(180deg,#1b1232,#161027);border:1px solid #3d2a63;border-radius:10px;overflow:hidden;cursor:pointer;font-size:12px;box-shadow:0 6px 16px rgba(0,0,0,.25);transition:border-color .15s,transform .12s}
+.ko .ko-match:active{transform:scale(.98)}
+.ko .ko-match.sel{border-color:#f044ad;box-shadow:0 0 0 1px rgba(240,68,173,.35),0 8px 20px rgba(240,68,173,.15)}
+.ko .ko-match.is-live{border-color:rgba(255,115,125,.55)}
+.ko .ko-side{display:flex;justify-content:space-between;gap:6px;padding:9px 10px;border-left:3px solid transparent;align-items:center}
+.ko .ko-side+.ko-side{border-top:1px solid #241a3b}
+.ko .ko-side span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.ko .ko-side b{font-weight:900;color:#ffd34d;min-width:16px;text-align:right}
+.ko .ko-side.won{background:rgba(240,68,173,.12);border-left-color:#f044ad;font-weight:bold}
 .ko .ko-side.lost{color:#8d7ca8}
-.ko .ko-live{font-size:10px;font-weight:bold;color:#ff737d;text-align:center;padding:2px}
-.ko .ko-champ{margin-top:10px;text-align:center;border:1px solid #e8c35a;border-radius:8px;padding:12px;background:var(--c-161027,#161027)}
-.ko .ko-champ b{display:block;font-size:17px;margin-top:3px}
+.ko .ko-live{font-size:10px;font-weight:900;color:#fff;text-align:center;padding:3px;background:linear-gradient(90deg,#e5374a,#f044ad);letter-spacing:.6px}
+.ko .ko-champ{margin-top:12px;text-align:center;border:1px solid #ffd34d;border-radius:12px;padding:14px;background:linear-gradient(135deg,#2a1749,#1b1232);box-shadow:0 0 24px rgba(255,211,77,.12)}
+.ko .ko-champ b{display:block;font-size:18px;margin-top:4px;color:#ffd34d}
+.ko .ko-final .ko-match{border-color:#ffd34d;min-height:72px}
+.ko .ko-banner{background:linear-gradient(120deg,#492467,#a51c91 50%,#f044ad);border-radius:14px;padding:14px 16px;margin-bottom:10px;color:#fff}
+.ko .ko-banner h3{margin:0 0 4px;font-size:16px}
+.ko .ko-banner p{margin:0;font-size:12px;opacity:.9}
 .ko .ko-detail{background:var(--c-161027,#161027);border:1px solid var(--c-34264f,#34264f);border-radius:8px;padding:11px;margin-top:10px;line-height:1.6}
 .ko .ko-acts{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
 .ko a.ko-link{color:var(--c-f044ad,#f044ad)}
@@ -9818,8 +9826,8 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       const firstDraw = root.dataset.shown !== k.id;
       root.dataset.shown = k.id;
       root.innerHTML = '<button type="button" class="ko-b ko-o" data-back>‹ All knockouts</button>' +
-        "<h3>" + safe(k.name) + '</h3><span class="ko-sub">' + k.size + " players · " + timeName(k) + " · " +
-        (k.rated ? "Rated" : "Casual") + " · " + matchText(k) + '</span><span class="ko-sub">' + safe(startText(k)) + " · Tap a match for details</span>" +
+        '<div class="ko-banner"><h3>' + safe(k.name) + "</h3><p>" + k.size + " players · " + timeName(k) + " · " +
+        (k.rated ? "Rated" : "Casual") + " · " + matchText(k) + " · " + safe(startText(k)) + "</p></div>" +
         '<div class="ko-scroll"><div class="ko-cols ko-mirror">' + mirrorCols() + "</div></div>" +
         '<div class="ko-champ">CHAMPION<b>' + (champion ? safe(nameOf(champion)) : "Not decided yet") + "</b></div>" +
         '<div class="ko-detail" data-detail></div>' +
@@ -13838,92 +13846,36 @@ body{-webkit-tap-highlight-color:transparent}
     const nm = r => r.username || r.name || "Player";
     const [a, b, c] = rows;
     const st = t && t.stats;
-    // Sheet digits (arena): 0 loss, 1 draw, 2+ win variants. Also accept win/draw/loss fields.
     const sheetStats = r => {
       const out = { games: 0, wins: 0, draws: 0, losses: 0 };
-      const sheet = typeof r.sheet === "string" ? r.sheet : (r.sheet && r.sheet.scores) || "";
-      if (sheet && typeof sheet === "string") {
-        for (const ch of sheet) {
-          if (ch === "0") { out.games++; out.losses++; }
-          else if (ch === "1") { out.games++; out.draws++; }
-          else if (ch >= "2" && ch <= "5") { out.games++; out.wins++; }
-        }
+      let sheet = typeof r.sheet === "string" ? r.sheet : "";
+      for (const ch of String(sheet || "")) {
+        if (ch === "0") { out.games++; out.losses++; }
+        else if (ch === "1") { out.games++; out.draws++; }
+        else if (ch >= "2" && ch <= "5") { out.games++; out.wins++; }
       }
-      if (typeof r.games === "number") out.games = r.games;
-      if (typeof r.wins === "number") out.wins = r.wins;
-      if (typeof r.draws === "number") out.draws = r.draws;
-      if (typeof r.losses === "number") out.losses = r.losses;
       return out;
     };
-    const undefeated = r => {
-      const s = sheetStats(r);
-      return s.games >= 3 && s.losses === 0;
-    };
+    const undefeated = r => { const s = sheetStats(r); return s.games >= 3 && s.losses === 0; };
     const story = [];
     const m1 = g(a) - g(b);
-    // 1st
-    let first = '<span class="tag win">1st</span><b>' + safe(nm(a)) + "</b> ";
-    if (finished) {
-      first += undefeated(a)
-        ? "took the title without a single loss — " + g(a) + " points"
-        : "won the tournament with " + g(a) + " points";
-    } else {
-      first += "leads on " + g(a) + " points";
-    }
-    if (m1 >= 4) first += ", a clear " + m1 + " ahead of " + safe(nm(b)) + ".";
-    else if (m1 > 0) first += ", " + m1 + " clear of " + safe(nm(b)) + ".";
-    else first += ", level with " + safe(nm(b)) + " and ahead on tie-break.";
-    story.push(first);
-    // 2nd
-    if (b) {
-      const m2 = c ? g(b) - g(c) : null;
-      let second = '<span class="tag silver">2nd</span><b>' + safe(nm(b)) + "</b> ";
-      if (undefeated(b)) second += "also stayed undefeated and ";
-      if (m1 <= 2) second += "stayed on the leader's heels, only " + m1 + " behind";
-      else second += (finished ? "claimed second" : "sits second") + " on " + g(b) + " points";
-      if (m2 != null) {
-        if (m2 > 0) second += " and kept " + safe(nm(c)) + " " + m2 + " points back.";
-        else second += " and edged " + safe(nm(c)) + " on tie-break.";
-      } else second += ".";
-      story.push(second);
-    }
-    // 3rd
-    if (c) {
-      let third = '<span class="tag bronze">3rd</span><b>' + safe(nm(c)) + "</b> ";
-      third += finished ? "completed the podium" : "holds third";
-      if (c.performance) third += " with a performance of " + c.performance;
-      third += ".";
-      story.push(third);
-    }
-    // Overperformer
+    story.push('<span class="tag win">1st</span><b>' + safe(nm(a)) + "</b> · " + g(a) + " pts" +
+      (undefeated(a) ? " · clean sheet" : "") + (m1 > 0 ? " · +" + m1 : ""));
+    if (b) story.push('<span class="tag silver">2nd</span><b>' + safe(nm(b)) + "</b> · " + g(b) + " pts");
+    if (c) story.push('<span class="tag bronze">3rd</span><b>' + safe(nm(c)) + "</b> · " + g(c) + " pts" + (c.performance ? " · perf " + c.performance : ""));
     const best = rows.filter(r => r.performance && r.rating).sort((x, y) => (y.performance - y.rating) - (x.performance - x.rating))[0];
-    if (best && best.performance - best.rating >= 60) {
-      story.push('<span class="tag hot">Hot</span><b>' + safe(nm(best)) + "</b> overperformed by " + (best.performance - best.rating) + " points (perf " + best.performance + " from rating " + best.rating + ").");
+    if (best && best.performance - best.rating >= 80) {
+      story.push('<span class="tag hot">Hot</span><b>' + safe(nm(best)) + "</b> · +" + (best.performance - best.rating) + " vs rating");
     }
-    // Dark horse: best place relative to starting rating rank among field
-    try {
-      const rated = rows.filter(r => r.rating).slice();
-      const byRating = rated.slice().sort((x, y) => y.rating - x.rating);
-      let dark = null, darkDelta = 0;
-      rated.forEach(r => {
-        const expected = byRating.findIndex(x => x === r) + 1;
-        const place = (r.rank || (rows.indexOf(r) + 1));
-        const delta = expected - place; // positive = finished better than rating order
-        if (delta >= 3 && place <= 8 && delta > darkDelta) { dark = r; darkDelta = delta; }
-      });
-      if (dark && nm(dark) !== nm(a)) {
-        story.push('<span class="tag dark">Dark horse</span><b>' + safe(nm(dark)) + "</b> jumped about " + darkDelta + " places above rating order to finish " + (dark.rank || "?") + ".");
-      }
-    } catch (e) {}
-
     const crown = '<svg class="medal" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cnCg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff3a8"/><stop offset="45%" stop-color="#ffd34d"/><stop offset="100%" stop-color="#f044ad"/></linearGradient></defs><path fill="url(#cnCg)" d="M8 22l10 6 14-16 14 16 10-6-4 26H12L8 22z"/><rect x="14" y="44" width="36" height="8" rx="2" fill="#f044ad"/><circle cx="18" cy="22" r="4" fill="#ffe56a"/><circle cx="32" cy="14" r="4" fill="#fff"/><circle cx="46" cy="22" r="4" fill="#ffe56a"/></svg>';
     const silver = '<svg class="medal" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cnSg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#c9c6dc"/><stop offset="100%" stop-color="#7a6fa3"/></linearGradient></defs><circle cx="32" cy="34" r="18" fill="url(#cnSg)" stroke="#f044ad" stroke-width="1.5"/><path d="M22 12h20l-4 12h-12l-4-12z" fill="#a51c91"/><text x="32" y="40" text-anchor="middle" font-size="16" font-weight="900" fill="#2a1749">2</text></svg>';
     const bronze = '<svg class="medal" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="cnBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f0c09a"/><stop offset="55%" stop-color="#d49255"/><stop offset="100%" stop-color="#8a5528"/></linearGradient></defs><circle cx="32" cy="34" r="18" fill="url(#cnBg)" stroke="#f044ad" stroke-width="1.2"/><path d="M22 12h20l-4 12h-12l-4-12z" fill="#a51c91"/><text x="32" y="40" text-anchor="middle" font-size="16" font-weight="900" fill="#2a1749">3</text></svg>';
     const badge = n => n === 1 ? crown : n === 2 ? silver : bronze;
     const bar = (r, n) => '<div class="p' + n + '">' + badge(n) + '<div class="nm">' + safe(nm(r)) + '</div><div class="bar"><b>' + n + "</b><span>" + g(r) + " pts</span></div></div>";
-    const facts = st ? '<div class="cn-facts"><span>' + (st.games ?? 0) + " games</span><span>" + (st.moves ?? 0) + " moves</span>" + (st.averageRating ? "<span>Avg rating " + st.averageRating + "</span>" : "") + (st.berserks ? "<span>" + st.berserks + " berserks</span>" : "") + "</div>" : "";
+    const facts = st ? '<div class="cn-facts"><span>' + (st.games ?? 0) + " games</span><span>" + (st.moves ?? 0) + " moves</span>" + (st.averageRating ? "<span>Avg " + st.averageRating + "</span>" : "") + "</div>" : "";
     return '<div class="cn-lab">' + (finished ? "Final podium" : "Current top 3") + "</div>" +
-      '<div class="cn-podium">' + (b ? bar(b, 2) : "<div></div>") + bar(a, 1) + (c ? bar(c, 3) : "<div></div>") + "</div>" + facts + '<div class="cn-story">' + story.map(x => "<div>" + x + "</div>").join("") + "</div>";
+      '<div class="cn-podium">' + (b ? bar(b, 2) : "<div></div>") + bar(a, 1) + (c ? bar(c, 3) : "<div></div>") + "</div>" + facts +
+      '<div class="cn-story">' + story.map(x => "<div>" + x + "</div>").join("") + "</div>";
   };
 
   window.chessnetTournamentReport = function (rows, t, finished) {
@@ -13931,11 +13883,9 @@ body{-webkit-tap-highlight-color:transparent}
     const pts = r => Number(r.score ?? r.points ?? 0);
     const nm = r => r.username || r.name || "Player";
     const sheetStats = r => {
-      const out = { games: 0, wins: 0, draws: 0, losses: 0, streak: 0, bestStreak: 0 };
-      let sheet = "";
-      if (typeof r.sheet === "string") sheet = r.sheet;
-      else if (r.sheet && typeof r.sheet.scores === "string") sheet = r.sheet.scores;
-      else if (r.sheet && Array.isArray(r.sheet.scores)) sheet = r.sheet.scores.join("");
+      const out = { games: 0, wins: 0, draws: 0, losses: 0, bestStreak: 0, streak: 0 };
+      let sheet = typeof r.sheet === "string" ? r.sheet : (r.sheet && r.sheet.scores) || "";
+      if (Array.isArray(sheet)) sheet = sheet.join("");
       if (sheet) {
         for (const ch of String(sheet)) {
           if (ch === "0") { out.games++; out.losses++; out.streak = 0; }
@@ -13943,119 +13893,44 @@ body{-webkit-tap-highlight-color:transparent}
           else if (ch >= "2" && ch <= "5") { out.games++; out.wins++; out.streak++; if (out.streak > out.bestStreak) out.bestStreak = out.streak; }
         }
       }
-      if (typeof r.games === "number") out.games = Math.max(out.games, r.games);
-      if (typeof r.wins === "number") out.wins = r.wins;
-      if (typeof r.draws === "number") out.draws = r.draws;
-      if (typeof r.losses === "number") out.losses = r.losses;
       return out;
     };
-    const undefeated = [];
-    const streaks = [];
-    rows.forEach(r => {
-      const s = sheetStats(r);
-      if (s.games >= 3 && s.losses === 0) undefeated.push({ r: r, s: s });
-      if (s.bestStreak >= 3) streaks.push({ r: r, s: s });
-    });
-    undefeated.sort((a, b) => pts(b.r) - pts(a.r));
-    streaks.sort((a, b) => b.s.bestStreak - a.s.bestStreak || pts(b.r) - pts(a.r));
-
-    const over = rows.filter(r => r.performance && r.rating)
-      .map(r => ({ r: r, d: r.performance - r.rating }))
-      .filter(x => x.d >= 50)
-      .sort((a, b) => b.d - a.d);
-
-    const rated = rows.filter(r => r.rating);
-    const byRating = rated.slice().sort((x, y) => y.rating - x.rating);
-    const dark = [];
-    rated.forEach(r => {
-      const expected = byRating.findIndex(x => (x.username || x.name) === (r.username || r.name)) + 1;
-      const place = r.rank || (rows.indexOf(r) + 1);
-      const delta = expected - place;
-      if (delta >= 3 && place <= Math.min(12, rows.length)) dark.push({ r: r, delta: delta, expected: expected, place: place });
-    });
-    dark.sort((a, b) => b.delta - a.delta);
-
     const top = rows[0];
-    const field = rows.length;
-    const avgR = (() => {
-      const rs = rows.map(r => r.rating).filter(x => typeof x === "number");
-      return rs.length ? Math.round(rs.reduce((a, b) => a + b, 0) / rs.length) : null;
-    })();
-    const avgP = (() => {
-      const rs = rows.map(r => r.performance).filter(x => typeof x === "number");
-      return rs.length ? Math.round(rs.reduce((a, b) => a + b, 0) / rs.length) : null;
-    })();
-
-    const cards = [];
-    // Headline
+    const chips = [];
+    // Winner
     if (top) {
       const s = sheetStats(top);
-      let line = "<b>" + safe(nm(top)) + "</b> " + (finished ? "won" : "leads") + " this field of " + field;
-      if (avgR) line += " (avg rating " + avgR + ")";
-      line += " on <b>" + pts(top) + "</b> points";
-      if (s.games) line += " from " + s.wins + "W " + s.draws + "D " + s.losses + "L";
-      line += ".";
-      cards.push({ k: "title", t: "Event summary", x: line });
+      chips.push({ c: "#f044ad", t: "Winner", x: "<b>" + safe(nm(top)) + "</b> · " + pts(top) + " pts" + (s.games ? " · " + s.wins + "W" : "") });
     }
-    if (undefeated.length) {
-      cards.push({
-        k: "clean",
-        t: "Undefeated",
-        x: undefeated.slice(0, 4).map(u => "<b>" + safe(nm(u.r)) + "</b> (" + u.s.wins + "W " + u.s.draws + "D)").join(" · ")
-      });
+    // Undefeated
+    const und = rows.map(r => ({ r, s: sheetStats(r) })).filter(x => x.s.games >= 3 && x.s.losses === 0).slice(0, 3);
+    if (und.length) chips.push({ c: "#55dfa0", t: "Clean", x: und.map(u => safe(nm(u.r))).join(", ") });
+    // Streak
+    const streak = rows.map(r => ({ r, s: sheetStats(r) })).filter(x => x.s.bestStreak >= 4).sort((a, b) => b.s.bestStreak - a.s.bestStreak)[0];
+    if (streak) chips.push({ c: "#ff8a4c", t: "Streak", x: "<b>" + safe(nm(streak.r)) + "</b> ×" + streak.s.bestStreak });
+    // Overperform
+    const over = rows.filter(r => r.performance && r.rating).map(r => ({ r, d: r.performance - r.rating })).filter(x => x.d >= 80).sort((a, b) => b.d - a.d).slice(0, 2);
+    if (over.length) chips.push({ c: "#ffd34d", t: "Hot", x: over.map(o => safe(nm(o.r)) + " +" + o.d).join(" · ") });
+    // Dark horse
+    const rated = rows.filter(r => r.rating);
+    const byR = rated.slice().sort((a, b) => b.rating - a.rating);
+    let dark = null, darkD = 0;
+    rated.forEach(r => {
+      const exp = byR.findIndex(x => (x.username || x.name) === (r.username || r.name)) + 1;
+      const place = r.rank || (rows.indexOf(r) + 1);
+      const d = exp - place;
+      if (d >= 4 && place <= 8 && d > darkD) { dark = r; darkD = d; }
+    });
+    if (dark) chips.push({ c: "#7ad7ff", t: "Rise", x: "<b>" + safe(nm(dark)) + "</b> → #" + (dark.rank || "?") });
+    // Tight
+    if (rows.length >= 2 && pts(rows[0]) - pts(rows[1]) <= 2) {
+      chips.push({ c: "#cbb5ff", t: "Tight", x: safe(nm(rows[0])) + " / " + safe(nm(rows[1])) + " · " + (pts(rows[0]) - pts(rows[1])) + " pt" });
     }
-    if (streaks.length) {
-      const best = streaks[0];
-      cards.push({
-        k: "fire",
-        t: "Longest win streak",
-        x: "<b>" + safe(nm(best.r)) + "</b> ran " + best.s.bestStreak + " wins in a row" +
-          (streaks[1] ? "; also " + streaks.slice(1, 3).map(s => safe(nm(s.r)) + " (" + s.s.bestStreak + ")").join(", ") : "") + "."
-      });
-    }
-    if (over.length) {
-      cards.push({
-        k: "hot",
-        t: "Biggest overperformers",
-        x: over.slice(0, 3).map(o => "<b>" + safe(nm(o.r)) + "</b> +" + o.d + " (perf " + o.r.performance + ")").join(" · ")
-      });
-    }
-    if (dark.length) {
-      cards.push({
-        k: "dark",
-        t: "Dark horses",
-        x: dark.slice(0, 3).map(d => "<b>" + safe(nm(d.r)) + "</b> #" + d.place + " (rating rank ~#" + d.expected + ")").join(" · ")
-      });
-    }
-    // Closest battle under top
-    if (rows.length >= 3) {
-      let tight = null;
-      for (let i = 0; i < Math.min(rows.length - 1, 8); i++) {
-        const gap = pts(rows[i]) - pts(rows[i + 1]);
-        if (gap <= 2) { tight = { a: rows[i], b: rows[i + 1], gap: gap, place: i + 1 }; break; }
-      }
-      if (tight) {
-        cards.push({
-          k: "race",
-          t: "Tight race",
-          x: "#" + tight.place + " <b>" + safe(nm(tight.a)) + "</b> and #" + (tight.place + 1) + " <b>" + safe(nm(tight.b)) + "</b> were separated by only " + tight.gap + " point" + (tight.gap === 1 ? "" : "s") + "."
-        });
-      }
-    }
-    if (avgP && avgR) {
-      cards.push({
-        k: "field",
-        t: "Field strength",
-        x: "Average rating " + avgR + ", average performance " + avgP + (avgP > avgR + 20 ? " — the room played above itself." : avgP + 20 < avgR ? " — a tough, punishing field." : " — results matched the ratings closely.")
-      });
-    }
-    if (!cards.length) return "";
-
-    const color = { title: "#f044ad", clean: "#55dfa0", fire: "#ff8a4c", hot: "#ffd34d", dark: "#7ad7ff", race: "#cbb5ff", field: "#9e8db8" };
-    return '<div class="cn-lab" style="margin-top:6px">Tournament analysis</div>' +
-      '<div class="cn-report">' +
-      cards.map(c => '<div class="cn-report-card" style="border-left-color:' + (color[c.k] || "#f044ad") + '"><div class="cn-report-t">' + c.t + "</div><div>" + c.x + "</div></div>").join("") +
-      "</div>";
+    if (!chips.length) return "";
+    return '<div class="cn-lab" style="margin-top:4px">Snapshot</div>' +
+      '<div class="cn-snap">' + chips.map(c =>
+        '<div class="cn-snap-chip" style="border-color:' + c.c + '"><span style="color:' + c.c + '">' + c.t + "</span><div>" + c.x + "</div></div>"
+      ).join("") + "</div>";
   };
 
   window.chessnetFastTournamentAnalysis = async function (opts) {
@@ -16532,7 +16407,7 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
 .ce-hero h3{font-size:clamp(20px,6vw,26px);line-height:1.15;margin:0 0 6px;color:#fff;font-weight:800}
 .ce-hero p{margin:0;color:#cbb5ff;font-size:13px;line-height:1.4}
 .ce-hero-cta{margin-top:12px;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(120deg,#f044ad,#922de2);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:800;font-size:13px}
-.ce-filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.ce-filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.ce-regions{margin-bottom:10px}.ce-regions button{font-size:11px;padding:7px 11px}
 .ce-filters button{border:1px solid #4a3470;background:#1b1232;color:#cbb5ff;border-radius:99px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer}
 .ce-filters button.on{background:linear-gradient(120deg,#f044ad,#922de2);border-color:transparent;color:#fff}
 .ce-grid{display:grid;grid-template-columns:1fr;gap:14px}
@@ -16578,6 +16453,49 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
 
   let cache = { at: 0, rows: [] };
   let filter = "all";
+  let region = localStorage.getItem("cn_event_region") || "auto";
+
+  const REGIONS = {
+    auto: { label: "Near me", keys: [] },
+    world: { label: "World", keys: [] },
+    africa: { label: "Africa", keys: ["africa", "zambia", "zimbabwe", "nigeria", "kenya", "south africa", "ghana", "egypt", "morocco", "uganda", "tanzania", "botswana", "namibia", "rwanda"] },
+    europe: { label: "Europe", keys: ["europe", "geneva", "london", "paris", "berlin", "madrid", "rome", "warsaw", "moscow", "amsterdam", "vienna", "prague", "stockholm", "oslo"] },
+    americas: { label: "Americas", keys: ["america", "usa", "united states", "canada", "mexico", "brazil", "argentina", "chile", "colombia", "peru", "cuba"] },
+    asia: { label: "Asia", keys: ["asia", "india", "china", "japan", "korea", "singapore", "vietnam", "indonesia", "philippines", "thailand", "dubai", "abu dhabi"] },
+    oceania: { label: "Oceania", keys: ["australia", "new zealand", "oceania", "sydney", "melbourne", "auckland"] }
+  };
+
+  // Guess region from timezone / locale
+  function detectRegion() {
+    try {
+      const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "").toLowerCase();
+      const loc = (navigator.language || "").toLowerCase();
+      if (/lusaka|harare|johannesburg|lagos|nairobi|cairo|casablanca|windhoek|maputo/.test(tz) || /af-/.test(loc)) return "africa";
+      if (/europe\//.test(tz) || /^de|^fr|^es|^it|^pl|^ru|^nl|^sv/.test(loc)) return "europe";
+      if (/america\//.test(tz) || /us-|es-mx|pt-br/.test(loc)) return "americas";
+      if (/asia\//.test(tz) || /india|tokyo|shanghai|singapore|dubai/.test(tz)) return "asia";
+      if (/australia|pacific\//.test(tz)) return "oceania";
+    } catch (e) {}
+    return "world";
+  }
+
+  function activeRegionKey() {
+    return region === "auto" ? detectRegion() : region;
+  }
+
+  function textBlob(r) {
+    const t = r.tour || {};
+    const info = t.info || {};
+    return [t.name, info.location, info.players, info.format, (r.round && r.round.name) || ""].join(" ").toLowerCase();
+  }
+
+  function inRegion(r, key) {
+    if (!key || key === "world") return true;
+    const reg = REGIONS[key];
+    if (!reg || !reg.keys.length) return true;
+    const blob = textBlob(r);
+    return reg.keys.some(k => blob.includes(k));
+  }
 
   async function jget(path, nd) {
     const res = await fetch(API + path, { headers: { Accept: nd ? "application/x-ndjson" : "application/json" } });
@@ -16586,18 +16504,17 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
     return res.json();
   }
 
-  // Lichess returns { tour, rounds: [] } — pick the best round for cards
   function pickRound(entry) {
     if (!entry) return null;
     if (entry.round && entry.round.id) return entry.round;
-    const rounds = entry.rounds || (entry.tour && entry.tour.rounds) || [];
+    const rounds = entry.rounds || [];
     if (!rounds.length) return null;
     const live = rounds.find(r => r.ongoing);
     if (live) return live;
-    const upcoming = rounds.filter(r => r.startsAt && r.startsAt > Date.now() && !r.finished).sort((a, b) => a.startsAt - b.startsAt);
-    if (upcoming.length) return upcoming[0];
-    const finished = rounds.filter(r => r.finished || r.finishedAt).sort((a, b) => (b.startsAt || b.finishedAt || 0) - (a.startsAt || a.finishedAt || 0));
-    if (finished.length) return finished[0];
+    const up = rounds.filter(r => r.startsAt && r.startsAt > Date.now() && !r.finished).sort((a, b) => a.startsAt - b.startsAt);
+    if (up.length) return up[0];
+    const fin = rounds.filter(r => r.finished || r.finishedAt).sort((a, b) => (b.startsAt || 0) - (a.startsAt || 0));
+    if (fin.length) return fin[0];
     return rounds[rounds.length - 1];
   }
 
@@ -16610,28 +16527,23 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
 
   function statusOf(r) {
     if (r.round && r.round.ongoing) return "live";
+    if (r.rounds && r.rounds.some(x => x.ongoing)) return "live";
     if (r.round && (r.round.finished || r.round.finishedAt)) return "done";
+    if (r.rounds && r.rounds.length && r.rounds.every(x => x.finished || x.finishedAt)) return "done";
     const start = r.round && r.round.startsAt ? r.round.startsAt : 0;
     if (start && start > Date.now()) return "soon";
-    // any live round in the tour?
-    if (r.rounds && r.rounds.some(x => x.ongoing)) return "live";
-    if (r.rounds && r.rounds.every(x => x.finished || x.finishedAt)) return "done";
     return "soon";
   }
 
   function whenText(r) {
-    const st = statusOf(r);
-    if (st === "live") return "Live now";
+    if (statusOf(r) === "live") return "Live now";
     if (r.round && r.round.startsAt) {
-      const d = new Date(r.round.startsAt);
-      return d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      return new Date(r.round.startsAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     }
     return r.round && r.round.name ? r.round.name : "";
   }
 
-  function imgOf(r) {
-    return (r.tour && (r.tour.image || r.tour.imageUrl)) || "";
-  }
+  function imgOf(r) { return (r.tour && (r.tour.image || r.tour.imageUrl)) || ""; }
 
   function badge(st) {
     if (st === "live") return '<span class="ce-badge live"><i style="width:7px;height:7px;border-radius:50%;background:#fff;display:inline-block"></i> LIVE</span>';
@@ -16642,19 +16554,14 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
   async function loadRows(force) {
     if (!force && cache.rows.length && Date.now() - cache.at < 45000) return cache.rows;
     let raw = [];
-    try {
-      raw = await jget("/api/broadcast?nb=50", true);
-    } catch (e1) {
-      // fallback top endpoint
+    try { raw = await jget("/api/broadcast?nb=60", true); }
+    catch (e1) {
       try {
         const top = await jget("/api/broadcast/top", false);
         raw = [].concat(top.active || [], top.upcoming || [], (top.past && top.past.currentPageResults) || []);
-      } catch (e2) {
-        throw e1;
-      }
+      } catch (e2) { throw e1; }
     }
     const rows = (raw || []).map(normalize).filter(Boolean);
-    // de-dupe by tour id, keep best status
     const byTour = new Map();
     rows.forEach(r => {
       const id = r.tour.id;
@@ -16675,33 +16582,44 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
   }
 
   function openEvent(r) {
-    const tourId = r.tour.id;
-    const roundId = r.round.id;
     const title = (r.tour.name || "Event") + (r.round.name ? " · " + r.round.name : "");
     const image = imgOf(r);
     const url = r.round.url || r.tour.url || "";
-    if (window.chessnetOpenRound) {
-      window.chessnetOpenRound(roundId, title, url, tourId, image);
-      return;
-    }
-    if (url) window.open(url, "_blank");
+    if (window.chessnetOpenRound) window.chessnetOpenRound(r.round.id, title, url, r.tour.id, image);
+    else if (url) window.open(url, "_blank");
   }
 
   function paint(rows) {
     const el = root();
     if (!el) return;
-    const live = rows.filter(r => statusOf(r) === "live");
-    const soon = rows.filter(r => statusOf(r) === "soon");
-    const done = rows.filter(r => statusOf(r) === "done");
-    let list = rows;
+    const rk = activeRegionKey();
+    const regional = rows.filter(r => inRegion(r, rk));
+    // Prefer regional, but if empty show world with a note
+    const pool = regional.length ? regional : rows;
+    const usedFallback = !regional.length && rk !== "world";
+
+    const live = pool.filter(r => statusOf(r) === "live");
+    const soon = pool.filter(r => statusOf(r) === "soon");
+    const done = pool.filter(r => statusOf(r) === "done");
+    let list = pool;
     if (filter === "live") list = live;
     else if (filter === "soon") list = soon;
     else if (filter === "done") list = done;
-    else list = rows;
 
-    // If filter empty, still show message with counts
-    const featured = (filter === "all" ? (live[0] || soon[0] || rows[0]) : list[0]) || null;
+    const featured = (filter === "all" ? (live[0] || soon[0] || pool[0]) : list[0]) || null;
     let html = "";
+
+    // Region chips
+    html += '<div class="ce-filters ce-regions">';
+    Object.keys(REGIONS).forEach(k => {
+      html += '<button type="button" data-region="' + k + '" class="' + (region === k ? "on" : "") + '">' + REGIONS[k].label +
+        (k === "auto" ? " · " + (REGIONS[detectRegion()] || {}).label : "") + "</button>";
+    });
+    html += "</div>";
+
+    if (usedFallback) {
+      html += '<p class="ce-empty" style="padding:8px;margin:0 0 10px">No broadcasts tagged for this region right now — showing worldwide events.</p>';
+    }
 
     if (featured) {
       const st = statusOf(featured);
@@ -16713,63 +16631,60 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
         '<div class="ce-hero-body">' + badge(st) +
         "<h3>" + esc(featured.tour.name) + "</h3>" +
         "<p>" + esc(sub) + "</p>" +
-        '<span class="ce-hero-cta">' + (st === "live" ? "Watch live on Chessnet" : st === "done" ? "Open games & review" : "View event") + " →</span>" +
+        '<span class="ce-hero-cta">' + (st === "live" ? "Watch on Chessnet" : st === "done" ? "Review games" : "Open event") + " →</span>" +
         "</div></div>";
     }
 
     html += '<div class="ce-filters">' +
-      [["all","All events"],["live","Live now"],["soon","Upcoming"],["done","Finished"]].map(f =>
+      [["all","All"],["live","Live"],["soon","Soon"],["done","Done"]].map(f =>
         '<button type="button" data-f="' + f[0] + '" class="' + (filter === f[0] ? "on" : "") + '">' + f[1] +
+        (f[0] === "all" && pool.length ? " (" + pool.length + ")" : "") +
         (f[0] === "live" && live.length ? " (" + live.length + ")" : "") +
-        (f[0] === "all" && rows.length ? " (" + rows.length + ")" : "") +
         "</button>"
       ).join("") + "</div>";
 
     if (!list.length) {
-      html += '<div class="ce-empty">No events in this filter right now.' +
-        (rows.length ? ' Try <button type="button" data-f="all" style="background:none;border:0;color:#f044ad;font-weight:800;cursor:pointer">All events (' + rows.length + ")</button>." : " Pull to refresh or check your connection.") +
-        "</div>";
+      html += '<div class="ce-empty">No events here. Try <button type="button" data-region="world" style="background:none;border:0;color:#f044ad;font-weight:800">World</button>.</div>';
     } else {
       html += '<div class="ce-grid">';
       list.forEach((r, idx) => {
-        if (featured && r.tour.id === featured.tour.id && r.round.id === featured.round.id && idx === 0) {
-          // still show in grid for "all" so the list isn't sparse — skip only if we want
-        }
         const st = statusOf(r);
         const im = imgOf(r);
         const info = r.tour.info || {};
         html += '<article class="ce-card" data-i="' + idx + '">' +
           '<div class="ce-card-im" style="' + (im ? "background-image:url('" + esc(im) + "')" : "") + '">' + badge(st) + "</div>" +
           '<div class="ce-card-body"><h4>' + esc(r.tour.name) + "</h4><p>" + esc(r.round.name || info.format || "") +
+          (info.location ? " · " + esc(info.location) : "") +
           (info.players ? " · " + esc(info.players) : "") + "</p>" +
           '<div class="ce-card-meta"><span class="ce-chip">' + esc(whenText(r)) + "</span>" +
-          (info.location ? '<span class="ce-chip">' + esc(info.location) + "</span>" : "") +
           (r.tour.tier ? '<span class="ce-chip">Tier ' + esc(r.tour.tier) + "</span>" : "") +
           "</div></div></article>";
       });
       html += "</div>";
     }
-
-    html += '<p class="muted" style="margin-top:16px;font-size:12px;text-align:center">Official and community broadcasts from around the world · open any card to watch or review on Chessnet</p>';
+    html += '<p class="muted" style="margin-top:14px;font-size:12px;text-align:center">Region uses event location tags when available · open any card to watch or review on Chessnet</p>';
     el.innerHTML = html;
 
     const feat = $("[data-feat]", el);
     if (feat && featured) feat.onclick = () => openEvent(featured);
     $$("[data-f]", el).forEach(b => b.onclick = () => { filter = b.dataset.f; paint(rows); });
-    $$(".ce-card", el).forEach((card, i) => {
-      card.onclick = () => openEvent(list[i]);
+    $$("[data-region]", el).forEach(b => b.onclick = () => {
+      region = b.dataset.region;
+      try { localStorage.setItem("cn_event_region", region); } catch (e) {}
+      paint(rows);
     });
+    $$(".ce-card", el).forEach((card, i) => { card.onclick = () => openEvent(list[i]); });
   }
 
   async function render(force) {
     const el = root();
     if (!el) return;
-    if (!el.dataset.ready) el.innerHTML = '<p class="muted">Loading live and upcoming events…</p>';
+    if (!el.dataset.ready) el.innerHTML = '<p class="muted">Loading events near you…</p>';
     try {
       const rows = await loadRows(force);
       el.dataset.ready = "1";
       if (!rows.length) {
-        el.innerHTML = '<div class="ce-empty">No broadcasts returned right now.<br><button type="button" class="btn" id="ce-retry" style="margin-top:12px">Retry</button></div>';
+        el.innerHTML = '<div class="ce-empty">No broadcasts returned.<br><button type="button" class="btn" id="ce-retry" style="margin-top:12px">Retry</button></div>';
         const r = document.getElementById("ce-retry");
         if (r) r.onclick = () => render(true);
         return;
@@ -16786,14 +16701,10 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
     const sec = document.getElementById("chess-events");
     if (sec && sec.classList.contains("page-active")) render(false);
   }
-
   window.addEventListener("hashchange", onPage);
   window.addEventListener("load", () => { if (location.hash === "#chess-events") setTimeout(onPage, 200); });
   const secEl = document.getElementById("chess-events");
-  if (secEl) {
-    new MutationObserver(() => { if (secEl.classList.contains("page-active")) render(false); })
-      .observe(secEl, { attributes: true, attributeFilter: ["class"] });
-  }
+  if (secEl) new MutationObserver(() => { if (secEl.classList.contains("page-active")) render(false); }).observe(secEl, { attributes: true, attributeFilter: ["class"] });
   setInterval(() => {
     const sec = document.getElementById("chess-events");
     if (sec && sec.classList.contains("page-active") && !document.hidden) render(true);
@@ -16802,7 +16713,6 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
     const link = e.target.closest && e.target.closest('a[href="#chess-events"]');
     if (link) setTimeout(onPage, 50);
   });
-
   window.chessnetEventsRefresh = () => render(true);
 })();
 </script>
