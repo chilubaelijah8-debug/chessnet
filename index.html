@@ -1259,7 +1259,17 @@ return '<img class="cn-flag" loading="lazy" alt="" src="https://flagcdn.com/w20/
 })();
 </script>
 <style>.cn-flag{width:16px;height:12px;border-radius:2px;object-fit:cover;vertical-align:-1px;margin-right:4px;box-shadow:0 0 0 1px rgba(255,255,255,.18)}</style>
-<style>.pf-deep{margin-top:12px;border-top:1px solid #34264f;padding-top:10px}.pf-deep h4{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#cbb5ff}.pf-di{background:#1b1232;border:1px solid #34264f;border-left:3px solid #1bd8c0;border-radius:12px;padding:10px 12px;margin-bottom:8px}.pf-di b{display:block;font-size:14px}.pf-ev{display:block;font-size:12px;color:#7ffff0;margin:2px 0 4px}.pf-di p{margin:0;font-size:13px;line-height:1.45;color:#eadfff}.pf-plan{background:linear-gradient(120deg,#2a1749,#1b1232);border-radius:12px;padding:10px 12px}.pf-plan ol{margin:6px 0 0 18px;padding:0;font-size:13px}</style></head>
+<style>.pf-deep{margin-top:12px;border-top:1px solid #34264f;padding-top:10px}.pf-deep h4{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#cbb5ff}.pf-di{background:#1b1232;border:1px solid #34264f;border-left:3px solid #1bd8c0;border-radius:12px;padding:10px 12px;margin-bottom:8px}.pf-di b{display:block;font-size:14px}.pf-ev{display:block;font-size:12px;color:#7ffff0;margin:2px 0 4px}.pf-di p{margin:0;font-size:13px;line-height:1.45;color:#eadfff}.pf-plan{background:linear-gradient(120deg,#2a1749,#1b1232);border-radius:12px;padding:10px 12px}.pf-plan ol{margin:6px 0 0 18px;padding:0;font-size:13px}</style><style>
+.rv-ic,.rv-sum-ic,.cn-badge-ic{color:#fff!important;font-weight:900;letter-spacing:-.04em;text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.2),0 1px 3px rgba(0,0,0,.4)}
+.rv-ic .cni,.rv-sum-ic .cni{width:58%;height:58%;filter:drop-shadow(0 1px 0 rgba(0,0,0,.3))}
+.brill{background:radial-gradient(circle at 35% 28%,#5ff0dd,#1bb7a8 60%,#118a80)!important;animation:none!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.2),0 0 8px rgba(27,183,168,.6)!important}
+.mast{background:linear-gradient(135deg,#ff5fd0,#9b4dff 55%,#6a2fe0)!important;position:relative;animation:cnms 2.2s ease-in-out infinite;box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 0 rgba(0,0,0,.25),0 0 0 2px rgba(255,160,235,.45),0 0 16px rgba(190,80,255,.9)!important;font-size:.82em}
+.mast:after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%);background-size:250% 100%;animation:cnsh 2.2s linear infinite;pointer-events:none}
+@keyframes cnms{50%{box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 0 rgba(0,0,0,.25),0 0 0 4px rgba(255,160,235,.3),0 0 26px rgba(210,90,255,1)}}
+.rv-kb{border-color:#c04bff;background:linear-gradient(120deg,#2a0f45,#3a1458);box-shadow:0 0 20px rgba(192,75,255,.35)}.rv-kb b{color:#ffb3f0}
+@media (prefers-reduced-motion:reduce){.mast,.mast:after{animation:none}}
+</style>
+</head>
 
 <body>
 <div id="cn-splash" aria-label="Chessnet is opening"><img src="/icon-192.png" alt=""><b><span>CHESS</span>NET</b><i></i></div>
@@ -4785,7 +4795,7 @@ body.online-lock{overflow:hidden}
 .online-status{text-align:center;margin:8px 0;color:var(--c-e8dcff,#e8dcff);font-size:14px}
 .online-draw{margin:8px 0;padding:10px;border-radius:10px;background:var(--c-281641,#281641);text-align:center;font-size:13px}
 .online-draw button{margin:6px 4px 0}
-body:has(.online-overlay.open) #cn-install-banner{display:none!important}
+body:has(.online-overlay.open) #cn-install-banner,body:has(#nl-watch.open) #cn-install-banner,body:has(.cn-over.open) #cn-install-banner{display:none!important}
 .on-ab{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
 .on-ib{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;border:1px solid #3b2a63;background:#1b1232;color:#eadfff;font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer}
 .on-ib .cni{width:22px;height:22px}.on-ib:active{transform:scale(.96);background:#2a1c4a}.on-ib:disabled{opacity:.35}
@@ -12511,6 +12521,11 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
     const chat = one(".cc-over.open");
     if (chat) list.push(() => click(chat, ".cc-top button"));
 
+    // full-screen views: tournament list/review/round pages and the live watch screen
+    document.querySelectorAll("body > .cn-over.open").forEach(o => list.push(() => { if (!click(o, "[data-x]")) o.remove(); }));
+    const watching = one("#nl-watch.open");
+    if (watching) list.push(() => click(watching, "[data-x]"));
+
     const talk = one(".cm-over.open");
     if (talk) {
       const earlier = talk.querySelector("[data-back]");
@@ -12537,6 +12552,15 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   }
 
   let at = (history.state && history.state.cnDepth) || 0; // steps stored in the phone's history
+  let exitArmed = false, exitTimer = null;
+  try {
+    // a base entry behind the app, so Back on Home can ask "press again to exit"
+    if (!history.state || (history.state.cnDepth == null && !history.state.cnRoot)) {
+      history.replaceState({ cnRoot: 1 }, "", location.href);
+      history.pushState({ cnDepth: 0 }, "", location.href);
+      at = 0;
+    }
+  } catch (e) {}
   let moving = false, queued = null;
   const pageHash = () => {
     const active = main.querySelector(":scope > section.page-active");
@@ -12561,6 +12585,16 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   const later = () => { if (!queued) queued = setTimeout(sync, 40); };
 
   window.addEventListener("popstate", event => {
+    if (event.state && event.state.cnRoot && !moving) {
+      if (exitArmed) { exitArmed = false; clearTimeout(exitTimer); history.back(); return; }
+      exitArmed = true;
+      toast("Press back again to exit");
+      history.pushState({ cnDepth: 0 }, "", pageHash());
+      at = 0;
+      clearTimeout(exitTimer);
+      exitTimer = setTimeout(() => { exitArmed = false; }, 2000);
+      return;
+    }
     const target = (event.state && event.state.cnDepth) || 0;
     if (moving) {
       moving = false;
@@ -13109,7 +13143,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   })();
 
   // ===================== WATCH LIVE (board + advantage line) =====================
-  const glyph = { K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+  const glyph = { K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟\uFE0E", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟\uFE0E" };
   const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
   const W = document.createElement("div");
   W.id = "nl-watch";
@@ -13191,14 +13225,48 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   }
   async function watchGame(id) {
     const seq = ++wSeq; hist.length = 0; lastFen = "";
-    $("#nlw-title", W).textContent = "Club game";
+    $("#nlw-title", W).textContent = "Live game";
     wView({ id: id }); wUpdate({ fen: START }, seq);
-    try {
-      await readLines("/api/stream/game/" + id, seq, ev => {
-        if (ev.players) { wPlayers([{ color: "white", user: ev.players.white.user, rating: ev.players.white.rating }, { color: "black", user: ev.players.black.user, rating: ev.players.black.rating }]); }
-        if (ev.fen) wUpdate(ev, seq);
-      });
-    } catch (e) { if (seq === wSeq) $("#nlw-body", W).insertAdjacentHTML("afterbegin", '<p class="nlw-note">Could not load this game. It may have just ended.</p>'); }
+    const msg = t => { const o = $("#nlw-msg", W); if (o) o.remove(); if (t) $("#nlw-body", W).insertAdjacentHTML("afterbegin", '<p class="nlw-note" id="nlw-msg">' + t + "</p>"); };
+    msg("Loading the game...");
+    let got = false, over = false, tries = 0;
+    const apply = d => { got = true; msg(""); wUpdate(d, seq); };
+    // live feed (positions as they are played)
+    (async () => {
+      try {
+        await readLines("/api/stream/game/" + id, seq, ev => {
+          if (ev.players && ev.players.white) wPlayers([{ color: "white", user: ev.players.white.user, rating: ev.players.white.rating }, { color: "black", user: ev.players.black.user, rating: ev.players.black.rating }]);
+          const fen = ev.fen || (ev.d && ev.d.fen);
+          if (fen) apply({ fen: fen, lm: ev.lm || ev.lastMove, wc: ev.wc, bc: ev.bc });
+          if (ev.status && ev.status !== "started" && ev.status !== "created") over = true;
+        });
+      } catch (e) {}
+    })();
+    // safety net: read the moves directly, so the board is never empty or stuck
+    const poll = async () => {
+      if (seq !== wSeq) return;
+      try {
+        const r = await fetch(API + "/game/export/" + encodeURIComponent(id) + "?moves=true&clocks=false&evals=false&opening=false&tags=false", { headers: { Accept: "application/json" } });
+        if (r.ok) {
+          const g = await r.json();
+          if (seq !== wSeq) return;
+          if (g.players && g.players.white) wPlayers([{ color: "white", user: g.players.white.user, rating: g.players.white.rating }, { color: "black", user: g.players.black.user, rating: g.players.black.rating }]);
+          const c = new Chess(); String(g.moves || "").split(" ").filter(Boolean).forEach(m => c.move(m, { sloppy: true }));
+          const h = c.history({ verbose: true }), last = h[h.length - 1];
+          if (c.fen() !== lastFen) apply({ fen: c.fen(), lm: last ? last.from + last.to : "" });
+          else if (!got) apply({ fen: c.fen() });
+          if (g.status && g.status !== "started" && g.status !== "created") {
+            over = true;
+            msg("Game finished: " + (g.winner ? (g.winner === "white" ? "White" : "Black") + " won" : "draw") + " (" + String(g.status).replace(/([A-Z])/g, " $1").toLowerCase() + ").");
+            return;
+          }
+          tries = 0;
+        } else tries++;
+      } catch (e) { tries++; }
+      if (tries >= 4 && !got) { msg('Could not load this game. It may have just ended. <button type="button" class="nl-go" id="nlw-retry">Try again</button>'); const bt = $("#nlw-retry", W); if (bt) bt.onclick = () => watchGame(id); return; }
+      if (!over) setTimeout(poll, got ? 4000 : 1500);
+    };
+    setTimeout(poll, 1200);
   }
   async function watchClub() {
     wSeq++; if (wCtrl) { try { wCtrl.abort(); } catch (e) {} }
@@ -15010,7 +15078,7 @@ function reviewHtml(gm, an, color) {
   const me = color === "white", mine = an.moves.filter(m => m.white === me), theirs = an.moves.filter(m => m.white !== me);
   const nm = c => (gm.players[c].user && gm.players[c].user.name) || (gm.players[c].aiLevel ? "Stockfish level " + gm.players[c].aiLevel : "Anonymous");
   const myN = nm(color), opN = nm(me ? "black" : "white");
-  const GOODK = ["brilliant", "great", "best", "excellent", "good"];
+  const GOODK = ["masterpiece", "brilliant", "great", "best", "excellent", "good"];
   const count = (list, c) => list.filter(m => c === "good" ? GOODK.includes(m.k || m.cls) : (m.k || m.cls) === c).length;
   const accMe = avg(mine.map(m => m.acc)), accOp = avg(theirs.map(m => m.acc));
   const res = gm.winner ? (gm.winner === color ? "You won" : "You lost") : "Draw";
@@ -15051,7 +15119,7 @@ function reviewHtml(gm, an, color) {
   const row = (lab, c, cls) => '<tr class="' + cls + '"><td>' + lab + "</td><td>" + count(mine, c) + "</td><td>" + count(theirs, c) + "</td></tr>";
   return '<div class="cn-rv"><div class="cn-sub"><b>' + res + "</b> " + how + (gm.opening ? " · " + safe(gm.opening.name) : "") + "</div>" +
     '<div class="cn-accs">' + ring(accMe, myN, true) + ring(accOp, opN, false) + "</div>" + svg +
-    '<table class="cn-ct"><tr><th></th><th>You</th><th>Opponent</th></tr>' + row("Brilliant", "brilliant", "g") + row("Great", "great", "g") + row("Best", "best", "g") + row("Other good moves", "good", "g") + row("Inaccuracies", "inaccuracy", "i") + row("Mistakes", "mistake", "m") + row("Blunders", "blunder", "b") + "</table>" +
+    '<table class="cn-ct"><tr><th></th><th>You</th><th>Opponent</th></tr>' + (count(mine, "masterpiece") + count(theirs, "masterpiece") ? row("Masterpiece", "masterpiece", "g") : "") + row("Brilliant", "brilliant", "g") + row("Great", "great", "g") + row("Best", "best", "g") + row("Other good moves", "good", "g") + row("Inaccuracies", "inaccuracy", "i") + row("Mistakes", "mistake", "m") + row("Blunders", "blunder", "b") + "</table>" +
     '<div class="cn-lab">Your accuracy by phase</div>' + phHtml +
     '<div class="cn-lab">Strengths</div><ul class="cn-ls ok">' + (good.length ? good.map(x => "<li>" + safe(x) + "</li>").join("") : "<li>Keep playing: more games give a clearer picture.</li>") + "</ul>" +
     '<div class="cn-lab">Work on</div><ul class="cn-ls no">' + (work.length ? work.map(x => "<li>" + safe(x) + "</li>").join("") : "<li>Nothing stands out. Well played.</li>") + "</ul>" +
@@ -15074,14 +15142,19 @@ function classify(an) {
       const mine = fen => material(fen, m.white) - material(fen, !m.white);
       const sacrificed = mine(nf) <= mine(m.before) - 2 && mine(m.fen) <= mine(m.before) - 0;
       const afterNext = next ? (m.white ? winPct(next.cpAfter) : 100 - winPct(next.cpAfter)) : after;
-      if (sacrificed && afterNext >= before - 3 && afterNext >= 45 && after >= 45) k = "brilliant";
+      const given = mine(m.before) - mine(nf);
+      if (sacrificed && afterNext >= before - 3 && afterNext >= 45 && after >= 45) {
+        k = "brilliant";
+        // Masterpiece: a real piece is given up, the game was not yet won, and it turns into a clearly winning position
+        if (given >= 3 && before <= 62 && afterNext >= 80 && loss < 1.5 && m.i >= 8) k = "masterpiece";
+      }
       else if (after >= 88 && before <= 55 && loss < 2) k = "great";
     }
     // Great: strong reply that punishes opponent mistake
     const prev = idx > 0 ? ms[idx - 1] : null;
-    if (k !== "brilliant" && prev && (prev.k === "blunder" || prev.k === "mistake") && after >= 58 && loss < 5) k = "great";
+    if (k !== "brilliant" && k !== "masterpiece" && prev && (prev.k === "blunder" || prev.k === "mistake") && after >= 58 && loss < 5) k = "great";
     // Opening book
-    if (m.i <= 12 && loss < 3 && k !== "brilliant" && k !== "great") k = "book";
+    if (m.i <= 12 && loss < 3 && k !== "brilliant" && k !== "masterpiece" && k !== "great") k = "book";
     // Best move match
     if (m.best && m.uci && m.best === m.uci && loss < 3 && (k === "good" || k === "excellent")) k = "best";
     // Miss: failed to punish a clear opponent mistake
@@ -15091,16 +15164,17 @@ function classify(an) {
   return an;
 }
 const KIND = {
-  brilliant: [ico("spark"), "#1bd8c0", "Brilliant"],
-  great: ["!", "#5b9dff", "Great"],
-  best: [ico("star"), "#55dfa0", "Best"],
-  excellent: [ico("check2"), "#8fe07a", "Excellent"],
-  good: [ico("check"), "#b5c66a", "Good"],
-  book: [ico("book"), "#e0b070", "Book"],
-  inaccuracy: ["?!", "#ffd34d", "Inaccuracy"],
-  mistake: ["?", "#ffa94d", "Mistake"],
-  miss: [ico("x"), "#ff7a59", "Miss"],
-  blunder: ["??", "#ff4d5e", "Blunder"]
+  masterpiece: ["!!!", "#b04dff", "Masterpiece"],
+  brilliant: ["!!", "#1bb7a8", "Brilliant"],
+  great: ["!", "#5b8fd6", "Great"],
+  best: [ico("star"), "#7fb23a", "Best"],
+  excellent: [ico("thumb"), "#7cc85a", "Excellent"],
+  good: [ico("check"), "#8fa07a", "Good"],
+  book: [ico("book"), "#b08a5e", "Book"],
+  inaccuracy: ["?!", "#e6b422", "Inaccuracy"],
+  mistake: ["?", "#e8912d", "Mistake"],
+  miss: [ico("x"), "#e5645a", "Miss"],
+  blunder: ["??", "#d33b3b", "Blunder"]
 };
 function sqIdx(s) { return (8 - Number(s[1])) * 8 + (s.charCodeAt(0) - 97); }
 function moveSquares(fen, san) { try { const t = new Chess(fen); const m = t.move(san, { sloppy: true }); return m ? [sqIdx(m.from), sqIdx(m.to)] : null; } catch (e) { return null; } }
@@ -15128,12 +15202,13 @@ function reviewScreen(o, gm, an, color) {
   const countK = (list, k) => list.filter(m => m.k === k).length;
   const myAcc = avgAcc(mine);
   const opAcc = avgAcc(theirs);
-  const keys = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"];
+  const keys = ["masterpiece", "brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"];
   const row = k => {
+    if (k === "masterpiece" && !countK(mine, k) && !countK(theirs, k)) return "";
     const K = KIND[k] || ["·", "#888", k];
     return '<div class="rv-sum-row">' +
       '<span class="rv-sum-n you">' + countK(mine, k) + "</span>" +
-      '<span class="rv-sum-ic' + (k === "brilliant" ? " brill" : "") + '" style="background:' + K[1] + '">' + K[0] + "</span>" +
+      '<span class="rv-sum-ic' + (k === "masterpiece" ? " mast" : "") + '" style="background:' + K[1] + '">' + K[0] + "</span>" +
       '<span class="rv-sum-lab">' + K[2] + "</span>" +
       '<span class="rv-sum-n opp">' + countK(theirs, k) + "</span></div>";
   };
@@ -15166,7 +15241,7 @@ function reviewScreen(o, gm, an, color) {
       const lines = [
         "Chessnet Game Review",
         nm(me ? "white" : "black") + " " + (myAcc != null ? myAcc : "—") + "%  vs  " + nm(me ? "black" : "white") + " " + (opAcc != null ? opAcc : "—") + "%",
-        "Brilliant " + countK(mine, "brilliant") + " · Great " + countK(mine, "great") + " · Blunders " + countK(mine, "blunder"),
+        (countK(mine, "masterpiece") ? "Masterpiece " + countK(mine, "masterpiece") + " · " : "") + "Brilliant " + countK(mine, "brilliant") + " · Great " + countK(mine, "great") + " · Blunders " + countK(mine, "blunder"),
         "Rated " + rt(me ? "white" : "black") + " vs " + rt(me ? "black" : "white")
       ].join("\n");
       if (navigator.share) navigator.share({ title: "Chessnet Review", text: lines }).catch(() => {});
@@ -15234,10 +15309,10 @@ function reviewScreen(o, gm, an, color) {
         const K = KIND[m.k] || KIND.good;
         const who = m.white === me ? "Your move" : "Opponent's move";
         const bad = ["inaccuracy", "mistake", "miss", "blunder"].includes(m.k);
-        l.innerHTML = '<div class="rv-k' + (m.k === "brilliant" ? " rv-kb" : "") + '"><span class="rv-ic' + (m.k === "brilliant" ? " brill" : "") + '" style="background:' + K[1] + '">' + K[0] + "</span><div><b>" +
+        l.innerHTML = '<div class="rv-k' + (m.k === "masterpiece" ? " rv-kb" : "") + '"><span class="rv-ic' + (m.k === "masterpiece" ? " mast" : "") + '" style="background:' + K[1] + '">' + K[0] + "</span><div><b>" +
           Math.ceil(m.i / 2) + (m.white ? ". " : "... ") + safe(m.san) + " · " + K[2] + "</b><p>" + who + " · " + advText(m.cpAfter) +
           (bad ? (m.best ? ". Better was <b>" + safe(m.best) + "</b>." : ".") + " Lost about " + Math.round(m.loss) + "% winning chances." :
-            m.k === "brilliant" ? ". Brilliant: a strong, hard-to-find move that gives something up for a bigger gain." :
+            m.k === "masterpiece" ? ". Masterpiece: a piece given up on purpose, and it turns the game into a win. Very rare." : m.k === "brilliant" ? ". Brilliant: a strong, hard-to-find move that gives something up for a bigger gain." :
             m.k === "great" ? ". Strong reply." :
             m.k === "book" ? ". Opening theory." : "") +
           "</p></div></div>";
@@ -15258,7 +15333,7 @@ function reviewScreen(o, gm, an, color) {
       if (i !== old && i) {
         const mv = an.moves[i - 1];
         try { window.chessnetSound && window.chessnetSound.play(/x/.test(mv.san) ? "capture" : "move"); } catch (e) {}
-        if (mv && mv.k === "brilliant") {
+        if (mv && (mv.k === "brilliant" || mv.k === "masterpiece")) {
           try { if (navigator.vibrate) navigator.vibrate([18, 40, 28]); } catch (e) {}
         }
       }
@@ -17219,7 +17294,7 @@ window.chessnetFastTournamentAnalysis=async function(opts){
         srcNote=an.source||srcNote;
         ["white","black"].forEach(function(c){var nmc=nm(g.players[c]),ms=an.moves.filter(function(m){return m.white===(c==="white")});
           if(ms.length>=8){var a=acc[nmc]||(acc[nmc]={n:nmc,s:0,c:0});a.s+=ms.reduce(function(x,m){return x+m.acc},0)/ms.length;a.c++}
-          ms.forEach(function(m){if(m.k==="brilliant")brill.push({p:nmc,san:m.san,no:Math.ceil(m.i/2),id:g.id,c:c});
+          ms.forEach(function(m){if(m.k==="brilliant"||m.k==="masterpiece")brill.push({mp:m.k==="masterpiece",p:nmc,san:m.san,no:Math.ceil(m.i/2),id:g.id,c:c});
             if(m.k==="blunder"&&(!blund||m.loss>blund.loss))blund={p:nmc,san:m.san,no:Math.ceil(m.i/2),loss:m.loss,id:g.id,c:c}});
           if(g.winner===c){var low=Math.min.apply(null,an.cps.map(function(cp){var w=50+50*(2/(1+Math.exp(-0.00368208*cp))-1);return c==="white"?w:100-w}));
             if(low<=15&&(!comeback||low<comeback.low))comeback={p:nmc,low:low,id:g.id,c:c}}});
@@ -17230,7 +17305,7 @@ window.chessnetFastTournamentAnalysis=async function(opts){
     var al=Object.keys(acc).map(function(k){return{n:k,a:acc[k].s/acc[k].c,c:acc[k].c}}).sort(function(a,b){return b.a-a.a}).slice(0,6);
     var h=[];
     if(al.length)h.push(card("#1bd8c0","target","Most accurate players",al.map(function(x,i){return"<b>"+(i+1)+". "+esc(x.n)+"</b> "+x.a.toFixed(1)+"% <small>("+x.c+" game"+(x.c>1?"s":"")+")</small>"}).join("<br>")));
-    if(brill.length)h.push(card("#1bd8c0","spark","Brilliant moves",brill.slice(0,6).map(function(b){return"<b>"+esc(b.p)+"</b> played "+esc(b.san)+" on move "+b.no+' <a href="#" data-rv="'+esc(b.id)+'" data-c="'+b.c+'">Review</a>'}).join("<br>")));
+    if(brill.length)h.push(card("#1bd8c0","spark","Brilliant moves",brill.slice(0,6).map(function(b){return(b.mp?"<b>Masterpiece</b> by ":"")+"<b>"+esc(b.p)+"</b> played "+esc(b.san)+" on move "+b.no+' <a href="#" data-rv="'+esc(b.id)+'" data-c="'+b.c+'">Review</a>'}).join("<br>")));
     if(comeback)h.push(card("#5b9dff","up","Best comeback","<b>"+esc(comeback.p)+"</b> won after being almost lost (only "+Math.round(comeback.low)+'% winning chances) <a href="#" data-rv="'+esc(comeback.id)+'" data-c="'+comeback.c+'">Review</a>'));
     if(blund)h.push(card("#ff4d5e","x","Costliest blunder","<b>"+esc(blund.p)+"</b> played "+esc(blund.san)+" on move "+blund.no+", losing about "+Math.round(blund.loss)+'% winning chances <a href="#" data-rv="'+esc(blund.id)+'" data-c="'+blund.c+'">Review</a>'));
     var ds=box.querySelector("[data-deep]");
@@ -17288,6 +17363,41 @@ window.cnSyncNow=check;
 #cn-sync button{border:0;border-radius:10px;padding:9px 14px;font-weight:800;font-family:inherit;background:#1bd8c0;color:#04201e}
 #cn-sync button.x{background:transparent;color:#cbb5ff;padding:6px}
 @keyframes cnSy{from{transform:translateY(-20px);opacity:0}}
+</style>
+<script>
+// ===== one theme for every board: reads your chosen board colours and piece style =====
+(function(){
+var last="";
+function ls(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
+window.cnTheme=function(){
+  var b=ls("chessnet_board_theme","space"),pc=ls("chessnet_piece_set","space"),key=b+"|"+pc;
+  if(key===last||!document.body)return;last=key;
+  var pr=document.createElement("div");pr.setAttribute("data-board",b);pr.setAttribute("data-pieces",pc);
+  pr.style.cssText="position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden";
+  pr.innerHTML='<div id="chess-board" style="width:10px;height:10px"><div class="chess-square chess-light"></div><div class="chess-square chess-dark"></div></div><span class="piece w">K</span><span class="piece b">K</span>';
+  document.body.appendChild(pr);
+  try{
+    var g=function(el){return getComputedStyle(el)},bd=g(pr.firstChild),L=g(pr.firstChild.children[0]),D=g(pr.firstChild.children[1]),W=g(pr.children[1]),B=g(pr.children[2]);
+    var r=document.documentElement.style,set=function(k,v){if(v)r.setProperty(k,v)};
+    set("--cnt-bg",bd.backgroundColor);set("--cnt-l",L.backgroundColor);set("--cnt-d",D.backgroundColor);
+    set("--cnt-wc",W.color);set("--cnt-wsw",W.webkitTextStrokeWidth);set("--cnt-wsc",W.webkitTextStrokeColor);set("--cnt-wsh",W.textShadow);
+    set("--cnt-bc",B.color);set("--cnt-bsw",B.webkitTextStrokeWidth);set("--cnt-bsc",B.webkitTextStrokeColor);set("--cnt-bsh",B.textShadow);
+  }catch(e){}
+  pr.remove();
+};
+document.addEventListener("DOMContentLoaded",function(){window.cnTheme();setInterval(window.cnTheme,2500)});
+window.addEventListener("focus",function(){window.cnTheme()});
+})();
+</script>
+<style>
+.cn-mb{background:var(--cnt-bg,transparent)}
+.cn-mb .l{background:var(--cnt-l,#b9a6dd)}.cn-mb .d{background:var(--cnt-d,#6b4ba3)}
+.cn-mb .wh{color:var(--cnt-wc,#fff);-webkit-text-stroke:var(--cnt-wsw,0) var(--cnt-wsc,transparent);text-shadow:var(--cnt-wsh,0 0 1px #000)}
+.cn-mb .bk{color:var(--cnt-bc,#17102a);-webkit-text-stroke:var(--cnt-bsw,0) var(--cnt-bsc,transparent);text-shadow:var(--cnt-bsh,none)}
+.nlw-b{background:var(--cnt-bg,transparent)}
+.nlw-b i.l{background:var(--cnt-l,#e8dcff)}.nlw-b i.d{background:var(--cnt-d,#7a5cc0)}
+.nlw-b i.w{color:var(--cnt-wc,#fff);-webkit-text-stroke:var(--cnt-wsw,0) var(--cnt-wsc,transparent);text-shadow:var(--cnt-wsh,0 1px 2px #000)}
+.nlw-b i.k{color:var(--cnt-bc,#150d28);-webkit-text-stroke:var(--cnt-bsw,0) var(--cnt-bsc,transparent);text-shadow:var(--cnt-bsh,none)}
 </style>
 </body>
 </html>
