@@ -1223,14 +1223,50 @@ header .main-nav a[href="#quick-match"]{font-size:15px}
 
 <script>window.cnClean=function(t,n){t=String(t||"");if(/^\s*</.test(t)||/<html/i.test(t))return"that did not work (Lichess sent a web page, not an answer). Reconnect Lichess and try again.";try{var j=JSON.parse(t);t=j.error||j.message||(j.errors&&JSON.stringify(j.errors))||t}catch(e){}return String(t).slice(0,n||160)};</script>
 <style>/* cn-report-global */.cn-report{display:grid;gap:8px;margin:0 0 14px}.cn-report-card{background:linear-gradient(90deg,rgba(26,16,48,.95),#1b1232);border:1px solid #34264f;border-left:3px solid #f044ad;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;color:#fff}.cn-report-t{font-size:10px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:#cbb5ff;margin-bottom:4px}</style>
-</head>
+<script>
+// round games from a Lichess broadcast. If Lichess refuses the logged-in request (403), ask again as a visitor: these games are public.
+window.cnRoundFetch=async function(id){var u="https://lichess.org/api/broadcast/round/"+encodeURIComponent(id)+".pgn",t="";try{t=localStorage.getItem("chessnet_lichess_token")||""}catch(e){}
+var h={Accept:"application/x-chess-pgn"};if(t)h.Authorization="Bearer "+t;var r=await fetch(u,{headers:h});if(t&&(r.status===401||r.status===403)){r=await fetch(u,{headers:{Accept:"application/x-chess-pgn"}})}return r};
+</script>
+<script>
+(function(){var SP='<svg id="cn-sprite" width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="cni-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 2.8l2.8 6 6.5.8-4.8 4.5 1.3 6.5L12 17.3 6.2 20.6l1.3-6.5L2.7 9.6l6.5-.8z"/></symbol><symbol id="cni-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="cni-check2" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M2.5 12.8l4.2 4.2L14 8.5M10.5 15.5l1.5 1.5L21.5 7.5"/></symbol><symbol id="cni-book" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zM12 6.5v13"/></symbol><symbol id="cni-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="cni-spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1.5l2.3 7.2 7.2 2.3-7.2 2.3L12 20.5l-2.3-7.2L2.5 11l7.2-2.3z"/><path fill="currentColor" stroke="none" d="M19 15.5l.9 2.6 2.6.9-2.6.9L19 22.5l-.9-2.6-2.6-.9 2.6-.9z"/></symbol><symbol id="cni-lock" viewBox="0 0 24 24"><rect fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" x="5" y="10.5" width="14" height="10" rx="2.5"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8 10.5V8a4 4 0 018 0v2.5"/></symbol><symbol id="cni-undo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9 7L4.5 11.5 9 16M5 11.5h8.5a5.5 5.5 0 010 11H11" transform="translate(0,-2)"/></symbol><symbol id="cni-flag" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5.5 21V4M5.5 5h12l-2.5 4 2.5 4h-12"/></symbol><symbol id="cni-half" viewBox="0 0 24 24"><circle fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" cx="12" cy="12" r="8.5"/><path fill="currentColor" stroke="none" d="M12 3.5a8.5 8.5 0 010 17z"/></symbol><symbol id="cni-flip" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 9h14l-3.5-3.5M20 15H6l3.5 3.5"/></symbol><symbol id="cni-trophy" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M7.5 4h9v5.5a4.5 4.5 0 01-9 0zM7.5 6H4.5c0 3 1.2 4.5 3.3 4.8M16.5 6h3c0 3-1.2 4.5-3.3 4.8M12 14v4M8.5 20.5h7"/></symbol><symbol id="cni-flame" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12.4 2.5c.6 3-1.2 4.7-2.8 6.5C8.2 10.600 7 12.300 7 14.800a5 5 0 0010 0c0-1.700-.7-3-1.600-4.200-.3 1.100-1 1.800-1.800 2 .5-3.500-.2-7.200-1.200-10.100z"/></symbol><symbol id="cni-target" viewBox="0 0 24 24"><circle fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" cx="12" cy="12" r="8.5"/><circle fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" cx="12" cy="12" r="4.5"/><circle fill="currentColor" stroke="none" cx="12" cy="12" r="1.600"/></symbol><symbol id="cni-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 15l5-5 3.500 3.500L20 7M14.500 7H20v5.500"/></symbol><symbol id="cni-puzzle" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9 4.5a2 2 0 014 0V6h4.500v4.500h-1.500a2 2 0 100 4h1.500V19H13v-1.500a2 2 0 10-4 0V19H4.500v-4.500H6a2 2 0 100-4H4.500V6H9z"/></symbol><symbol id="cni-bolt" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M13.500 2L5 13.500h6L10 22l9-12h-6.200z"/></symbol><symbol id="cni-crown" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3.500 8l4.300 4 4.200-6.500L16.200 12l4.300-4-1.700 11h-13.600z"/></symbol><symbol id="cni-eye" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle fill="currentColor" stroke="none" cx="12" cy="12" r="2.800"/></symbol><symbol id="cni-first" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 5v14"/><path fill="currentColor" stroke="none" d="M19 5.500v13L9 12z"/></symbol><symbol id="cni-last" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M18 5v14"/><path fill="currentColor" stroke="none" d="M5 5.500v13L15 12z"/></symbol><symbol id="cni-prev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></symbol><symbol id="cni-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></symbol><symbol id="cni-pause" viewBox="0 0 24 24"><rect fill="currentColor" stroke="none" x="6" y="5" width="4" height="14" rx="1.200"/><rect fill="currentColor" stroke="none" x="14" y="5" width="4" height="14" rx="1.200"/></symbol><symbol id="cni-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4.500v15l12-7.500z"/></symbol><symbol id="cni-clock" viewBox="0 0 24 24"><circle fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" cx="12" cy="12" r="8.500"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 7v5.500l3.500 2"/></symbol><symbol id="cni-medal" viewBox="0 0 24 24"><circle fill="currentColor" stroke="none" cx="12" cy="9.500" r="6"/><path fill="currentColor" stroke="none" d="M7.500 14l-2 7.500 6.500-2.500 6.500 2.500-2-7.500a8 8 0 01-9 0z" opacity=".75"/></symbol><symbol id="cni-dot" viewBox="0 0 24 24"><circle fill="currentColor" stroke="none" cx="12" cy="12" r="5"/></symbol><symbol id="cni-heart" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 21s-8.500-5.200-8.500-11.200A4.800 4.800 0 0112 7a4.800 4.800 0 018.500 2.800C20.500 15.800 12 21 12 21z"/></symbol><symbol id="cni-thumb" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8 11v9H4.500v-9zM8 11l3.500-7c1.800 0 2.800 1.300 2.500 3L13.500 10h5a2 2 0 012 2.400l-1.300 6a2.500 2.500 0 01-2.400 1.600H8"/></symbol><symbol id="cni-wow" viewBox="0 0 24 24"><circle fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" cx="12" cy="12" r="9"/><circle fill="currentColor" stroke="none" cx="9" cy="10" r="1.200"/><circle fill="currentColor" stroke="none" cx="15" cy="10" r="1.200"/><ellipse fill="currentColor" stroke="none" cx="12" cy="15.500" rx="2" ry="2.500"/></symbol><symbol id="cni-smile" viewBox="0 0 24 24"><circle fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" cx="12" cy="12" r="9"/><circle fill="currentColor" stroke="none" cx="9" cy="10" r="1.200"/><circle fill="currentColor" stroke="none" cx="15" cy="10" r="1.200"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8 14.500c1 2.200 2.500 3 4 3s3-.8 4-3"/></symbol><symbol id="cni-clap" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M7 13.500l-2-3.500a1.500 1.500 0 012.600-1.500L9 11M9 11l-2-3.500a1.500 1.500 0 012.600-1.500l3 5M12.600 10l1.400-2.500a1.500 1.500 0 012.600 1.500L15 12M15 12l2-3a1.500 1.500 0 012.500 1.600L17 16a6 6 0 01-10 1.500L5.500 15"/></symbol><symbol id="cni-pawn" viewBox="0 0 24 24"><circle fill="currentColor" stroke="none" cx="12" cy="6.500" r="3.200"/><path fill="currentColor" stroke="none" d="M9.500 11h5l-.8 3.800c1.500.8 2.800 2.400 3.100 5.200H7.200c.3-2.800 1.600-4.400 3.100-5.200z"/></symbol><symbol id="cni-lite" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 2.500l2.500 6.200 6.500.4-5 4.200 1.700 6.400L12 16l-5.700 3.700L8 13.300 3 9.100l6.500-.4z"/></symbol><symbol id="cni-gear" viewBox="0 0 24 24"><circle fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" cx="12" cy="12" r="3.2"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.100 2.100M16.400 16.400l2.100 2.100M18.500 5.500l-2.100 2.100M7.600 16.400l-2.100 2.100"/></symbol><symbol id="cni-sound" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M15.500 9a4 4 0 010 6M18 6.500a7.500 7.500 0 010 11"/></symbol><symbol id="cni-mute" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M16 9.500l5 5M21 9.500l-5 5"/></symbol></defs></svg>';
+function put(){if(document.getElementById("cn-sprite")||!document.body)return;var d=document.createElement("div");d.innerHTML=SP;document.body.insertBefore(d.firstChild,document.body.firstChild)}
+if(document.body)put();else document.addEventListener("DOMContentLoaded",put);
+window.ico=function(n,c){return '<svg class="cni '+(c||"")+'" aria-hidden="true"><use href="#cni-'+n+'"/></svg>'};
+})();
+</script>
+<style>
+.cni{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none;display:inline-block;overflow:visible}
+.cni.lg{width:1.6em;height:1.6em}.cni.gold{color:#ffd34d}.cni.silver{color:#cfd6e4}.cni.bronze{color:#d98b4e}.cn-bd i .cni{width:22px;height:22px}.cn-bd .on i .cni{color:#ffd34d}
+.cn-bd i{display:flex;align-items:center;justify-content:center}
+</style>
+<style>
+.rv-ic .cni,.rv-sum-ic .cni{width:62%;height:62%;vertical-align:0}
+.rv-ic,.rv-sum-ic{line-height:1}
+.brill{background:radial-gradient(circle at 35% 30%,#7ffff0,#14c9b4 55%,#0a8f89)!important;box-shadow:0 0 0 2px rgba(127,255,240,.35),0 0 14px rgba(27,216,192,.75)!important;position:relative;color:#04201e!important;animation:cnbr 2.4s ease-in-out infinite}
+.brill:after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.65) 50%,transparent 65%);background-size:250% 100%;animation:cnsh 2.4s linear infinite}
+@keyframes cnsh{from{background-position:150% 0}to{background-position:-100% 0}}
+@keyframes cnbr{50%{box-shadow:0 0 0 3px rgba(127,255,240,.25),0 0 22px rgba(27,216,192,.95)}}
+.rv-kb{border-color:#1bd8c0;background:linear-gradient(120deg,#12302f,#1b1232);box-shadow:0 0 18px rgba(27,216,192,.25)}
+.rv-kb b{color:#7ffff0}
+@media (prefers-reduced-motion:reduce){.brill,.brill:after{animation:none}}
+</style>
+<script>
+(function(){
+var M={};"ARG:ar ARM:am AUS:au AUT:at AZE:az BEL:be BIH:ba BLR:by BRA:br BUL:bg CAN:ca CHI:cl CHN:cn COL:co CRO:hr CUB:cu CZE:cz DEN:dk DOM:do ECU:ec EGY:eg ENG:gb-eng ESP:es EST:ee FIN:fi FRA:fr GEO:ge GER:de GRE:gr HUN:hu IND:in INA:id IRI:ir IRL:ie ISR:il ISL:is ITA:it JPN:jp KAZ:kz KEN:ke KGZ:kg LAT:lv LTU:lt LUX:lu MAR:ma MDA:md MEX:mx MGL:mn MNE:me NED:nl NGR:ng NOR:no NZL:nz PAR:py PER:pe PHI:ph POL:pl POR:pt QAT:qa ROU:ro RSA:za RUS:ru SCO:gb-sct SGP:sg SLO:si SRB:rs SUI:ch SVK:sk SWE:se TUR:tr UKR:ua URU:uy USA:us UZB:uz VEN:ve VIE:vn WLS:gb-wls ZAM:zm ZIM:zw FID:un TUN:tn ALG:dz UAE:ae KSA:sa MAS:my THA:th PAK:pk BAN:bd SRI:lk NEP:np MKD:mk ALB:al CYP:cy MLT:mt BOL:bo CRC:cr GUA:gt PUR:pr TKM:tm TJK:tj AZ:az".split(" ").forEach(function(x){var a=x.split(":");M[a[0]]=a[1]});
+window.cnFlag=function(c){if(!c)return"";c=String(c).trim();var k=M[c.toUpperCase()]||(/^[A-Za-z]{2}$/.test(c)?c.toLowerCase():"");if(!k||k==="un")return"";
+return '<img class="cn-flag" loading="lazy" alt="" src="https://flagcdn.com/w20/'+k+'.png" onerror="this.remove()">'};
+})();
+</script>
+<style>.cn-flag{width:16px;height:12px;border-radius:2px;object-fit:cover;vertical-align:-1px;margin-right:4px;box-shadow:0 0 0 1px rgba(255,255,255,.18)}</style>
+<style>.pf-deep{margin-top:12px;border-top:1px solid #34264f;padding-top:10px}.pf-deep h4{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#cbb5ff}.pf-di{background:#1b1232;border:1px solid #34264f;border-left:3px solid #1bd8c0;border-radius:12px;padding:10px 12px;margin-bottom:8px}.pf-di b{display:block;font-size:14px}.pf-ev{display:block;font-size:12px;color:#7ffff0;margin:2px 0 4px}.pf-di p{margin:0;font-size:13px;line-height:1.45;color:#eadfff}.pf-plan{background:linear-gradient(120deg,#2a1749,#1b1232);border-radius:12px;padding:10px 12px}.pf-plan ol{margin:6px 0 0 18px;padding:0;font-size:13px}</style></head>
 
 <body>
 <div id="cn-splash" aria-label="Chessnet is opening"><img src="/icon-192.png" alt=""><b><span>CHESS</span>NET</b><i></i></div>
 
 
 <header>
-  <div class="logo">CHESS<span>NET</span> ♟</div>
+  <div class="logo">CHESS<span>NET</span> <svg class="cni"><use href="#cni-pawn"/></svg></div>
 
   <nav class="main-nav">
     <a href="#home"><span><i class="ti ti-home" aria-hidden="true"></i></span><em>Home</em></a>
@@ -1258,7 +1294,7 @@ header .main-nav a[href="#quick-match"]{font-size:15px}
 
   <!-- HOME -->
   <section class="home-hero">
-    <h1>Welcome to Chessnet! ♟</h1>
+    <h1>Welcome to Chessnet!</h1>
     <p>Your chess community. Your competition. Your rankings.</p>
     <p>Connect with players, compete and build your chess journey.</p>
   </section>
@@ -1276,7 +1312,7 @@ header .main-nav a[href="#quick-match"]{font-size:15px}
   </a>
 
   <a href="#chessnet-groups" class="home-shortcut">
-    <span class="shortcut-icon">♟</span>
+    <span class="shortcut-icon"><svg class="cni"><use href="#cni-pawn"/></svg></span>
     <span><strong>My Groups</strong><small>Your chess communities</small></span>
   </a>
 
@@ -1328,7 +1364,7 @@ header .main-nav a[href="#quick-match"]{font-size:15px}
 
   <!-- GROUPS -->
   <section id="chessnet-groups">
-    <h2 class="section-title">♟ Chessnet Groups</h2>
+    <h2 class="section-title">Chessnet Groups</h2>
     <p class="muted">Create communities, invite players and manage your groups.</p>
 
     <div class="panel" style="margin-top:15px">
@@ -1488,7 +1524,7 @@ header .main-nav a[href="#quick-match"]{font-size:15px}
 
 
 <footer>
-  CHESSNET ♟<br><br>
+  CHESSNET<br><br>
   Connecting chess communities worldwide.
 </footer>
 
@@ -1510,7 +1546,7 @@ header .main-nav a[href="#quick-match"]{font-size:15px}
 
 <!-- LOGGED-IN DASHBOARD -->
 <section id="user-dashboard">
-  <h2 style="color:#d4af37">Welcome to Chessnet! ♟</h2>
+  <h2 style="color:#d4af37">Welcome to Chessnet!</h2>
   <p style="margin-top:12px">You are logged in as:</p>
   <p id="logged-in-email" style="margin-top:8px;overflow-wrap:anywhere"></p>
   <button id="logout-button">Log Out</button>
@@ -1705,7 +1741,7 @@ async function loadConnectedAccounts(userId) {
 
     ratingCard.innerHTML = `
       <h3 style="margin-bottom:15px">
-        ♟ My Lichess Ratings
+        My Lichess Ratings
       </h3>
 
       <div style="
@@ -2442,7 +2478,7 @@ async function loadGameHistory(username) {
 
   async function render() {
     section.innerHTML = `
-      <h3 style="margin-bottom:6px">♟ Game History</h3>
+      <h3 style="margin-bottom:6px">Game History</h3>
       <div style="color:var(--c-cbb5ff,#cbb5ff);font-size:13px;margin-bottom:15px">
         Recent games from Lichess · ${safe(username)}
       </div>
@@ -3270,7 +3306,7 @@ async function loadWeaknessAnalysis(username) {
           badge.style.fontSize = "12px";
 
           if (isPlaying) {
-            badge.textContent = "♟ Playing";
+            badge.textContent = "Playing";
             badge.style.color = "#e6bd65";
           } else if (isOnline) {
             badge.textContent = "● Online";
@@ -4290,7 +4326,7 @@ body.game-lock{overflow:hidden}
   const play = document.createElement("button");
   play.type = "button";
   play.className = "btn play-match-btn";
-  play.textContent = "▶ Play Match (Full Screen)";
+  play.textContent = "Play Match (Full Screen)";
   play.style.cssText = "width:100%;margin-bottom:6px";
   controls.insertAdjacentElement("afterend", play);
 
@@ -4299,7 +4335,7 @@ body.game-lock{overflow:hidden}
   head.className = "gm-head";
   head.innerHTML =
     '<span class="gm-title"></span>' +
-    '<button type="button" class="btn btn-outline gm-exit">✕ Exit</button>';
+    '<button type="button" class="btn btn-outline gm-exit"><svg class="cni"><use href="#cni-x"/></svg> Exit</button>';
   panel.insertBefore(head, panel.firstChild);
 
   // Player bars: opponent above the board, you below
@@ -4378,7 +4414,7 @@ body.game-lock{overflow:hidden}
 
     const option = timeSelect.options[timeSelect.selectedIndex];
     head.querySelector(".gm-title").textContent =
-      "♟ " + timeCategory().name + " · " + (option ? option.text : "") +
+      timeCategory().name + " · " + (option ? option.text : "") +
       " · Local game";
 
     panel.classList.add("game-mode");
@@ -4749,6 +4785,14 @@ body.online-lock{overflow:hidden}
 .online-status{text-align:center;margin:8px 0;color:var(--c-e8dcff,#e8dcff);font-size:14px}
 .online-draw{margin:8px 0;padding:10px;border-radius:10px;background:var(--c-281641,#281641);text-align:center;font-size:13px}
 .online-draw button{margin:6px 4px 0}
+body:has(.online-overlay.open) #cn-install-banner{display:none!important}
+.on-ab{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+.on-ib{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;border:1px solid #3b2a63;background:#1b1232;color:#eadfff;font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer}
+.on-ib .cni{width:22px;height:22px}.on-ib:active{transform:scale(.96);background:#2a1c4a}.on-ib:disabled{opacity:.35}
+.on-ib.danger{color:#ff8a96;border-color:#5a2a40}
+.on-cf{grid-column:1/-1;display:flex;align-items:center;gap:8px;width:100%;background:#1b1232;border:1px solid #5a2a40;border-radius:14px;padding:10px}
+.on-cf b{flex:1;font-size:14px}.on-cy,.on-cn{border-radius:10px;padding:9px 16px;font-weight:800;border:0;font-family:inherit}
+.on-cy{background:#ff4d5e;color:#fff}.on-cn{background:#2a1c4a;color:#eadfff}
 .online-actions{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
 .gameover-box.loss .gameover-title{color:#ff737d}
 </style>
@@ -4807,7 +4851,7 @@ body.online-lock{overflow:hidden}
     return "move";
   }
   const OPT_KEY = "chessnet_game_opts";
-  const OPT_DEFAULT = { zen: false, coords: true, legal: true, last: true, autoq: false, confirmResign: true, confirmDraw: true, sound: true, vibrate: true, tenths: true };
+  const OPT_DEFAULT = { zen: false, coords: true, legal: true, last: true, premove: true, autoq: false, confirmResign: true, confirmDraw: true, sound: true, vibrate: true, tenths: true };
   let opts = Object.assign({}, OPT_DEFAULT);
   try { opts = Object.assign(opts, JSON.parse(localStorage.getItem(OPT_KEY) || "{}")); } catch (e) {}
   function saveOpts() { try { localStorage.setItem(OPT_KEY, JSON.stringify(opts)); } catch (e) {} applyOpts(); }
@@ -4972,7 +5016,7 @@ body.online-lock{overflow:hidden}
 
     inner.innerHTML =
       '<div class="online-top"><span><i class="ti ti-world" aria-hidden="true"></i> Play Online · Lichess</span>' +
-      '<button type="button" class="btn btn-outline" id="on-exit">✕ Exit</button></div>' +
+      '<button type="button" class="btn btn-outline" id="on-exit"><svg class="cni"><use href="#cni-x"/></svg> Exit</button></div>' +
       '<div class="online-card">' +
         '<h3 style="margin-bottom:6px">Find an opponent</h3>' +
         '<p class="muted" style="margin-bottom:10px">You will be matched with a real Lichess player. Lichess only allows Rapid and slower games here, and engine help is not allowed.</p>' +
@@ -5295,9 +5339,10 @@ body.online-lock{overflow:hidden}
         '<h3 id="lb-name" style="margin-bottom:6px"></h3>' +
         '<p class="online-count" id="lb-time" style="font-size:20px"></p>' +
         '<div id="lb-pulse" style="margin:10px auto;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle,#f044ad 0%,transparent 70%);animation:cnPulse 1.1s ease-in-out infinite"></div>' +
-        '<p class="online-msg" id="lb-status">Joined · Fast pairing on. Keep this screen open.</p>' +
+        '<p class="online-msg" id="lb-status">Fast pairing is on. Keep this screen open.</p>' +
         '<p class="online-msg" id="lb-quote" style="font-style:italic;color:#cbb5ff;font-size:13px;line-height:1.45;margin:8px 6px 0"></p>' +
         '<p class="online-msg error" id="lb-msg"></p>' +
+        '<div id="lb-live"></div>' +
         '<div id="lb-st" class="ts-box"><div class="ts-me">Loading standings...</div></div>' +
         '<button type="button" class="btn" id="lb-leave" style="width:100%;margin-top:10px">Pause tournament</button>' +
         '<a class="btn btn-outline" id="lb-link" target="_blank" rel="noopener" style="display:block;margin-top:8px">Full standings on Lichess</a>' +
@@ -5328,7 +5373,8 @@ body.online-lock{overflow:hidden}
     inner.querySelector("#lb-name").textContent = t.name;
     inner.querySelector("#lb-link").href = API + (t.kind === "swiss" ? "/swiss/" : "/tournament/") + t.id;
     inner.querySelector("#lb-leave").onclick = togglePause;
-    setPaused(TS.id === t.id && TS.paused); drawStandings(); loadStandings();
+    setPaused(TS.id === t.id && TS.paused); drawStandings(); setTimeout(() => { if (lobby && lobby.id === t.id) loadStandings(); }, 1500);
+    setTimeout(() => { try { if (lobby && lobby.id === t.id && window.cnLiveBoards) window.cnLiveBoards(inner.querySelector("#lb-live"), t); } catch (e) {} }, 2500);
     const tick = () => {
       const el = inner.querySelector("#lb-time");
       if (!el) return;
@@ -5525,7 +5571,7 @@ body.online-lock{overflow:hidden}
       const speed = line.speed ? line.speed.charAt(0).toUpperCase() + line.speed.slice(1) : "Online";
 
       G.refs.title.textContent =
-        "♟ " + speed + clockText + " · " + (line.rated ? "Rated" : "Casual");
+        speed + clockText + " · " + (line.rated ? "Rated" : "Casual");
 
       applyState(line.state);
     } else if (line.type === "gameState") {
@@ -5618,7 +5664,7 @@ body.online-lock{overflow:hidden}
   function renderGame() {
     setTimeout(() => drawStandings(), 60);
     inner.innerHTML =
-      '<div class="online-top"><span id="on-title">♟ Online game</span><span class="on-tools"><button type="button" class="on-ico" id="on-snd" aria-label="Sound"></button><button type="button" class="on-ico" id="on-zen" aria-label="Zen mode">ZEN</button><button type="button" class="on-ico" id="on-set" aria-label="Game options"><i class="ti ti-settings"></i></button></span></div>' +
+      '<div class="online-top"><span id="on-title">Online game</span><span class="on-tools"><button type="button" class="on-ico" id="on-snd" aria-label="Sound"></button><button type="button" class="on-ico" id="on-zen" aria-label="Zen mode">ZEN</button><button type="button" class="on-ico" id="on-set" aria-label="Game options"><svg class="cni"><use href="#cni-gear"/></svg></button></span></div>' +
       (lobby ? '<div class="tstrip" id="tstrip"><span data-pos></span><button type="button" data-pause>' + (TS.paused ? "Resume" : "Pause") + '</button></div>' : "") +
       '<div class="online-bar" id="on-top"><div><span class="nm"></span><span class="rt"></span></div><span class="ck">--:--</span></div>' +
       '<div id="on-board-holder"></div>' +
@@ -5655,7 +5701,7 @@ body.online-lock{overflow:hidden}
     const snd = inner.querySelector("#on-snd"), zen = inner.querySelector("#on-zen"), set = inner.querySelector("#on-set");
     if (!snd) return;
     const paint = () => {
-      snd.innerHTML = '<i class="ti ti-volume' + (opts.sound ? "" : "-off") + '"></i>';
+      snd.innerHTML = ico(opts.sound ? "sound" : "mute");
       zen.classList.toggle("on", !!opts.zen);
     };
     snd.onclick = () => { opts.sound = !opts.sound; saveOpts(); paint(); };
@@ -5674,6 +5720,7 @@ body.online-lock{overflow:hidden}
       ["legal", "Legal move dots", "Show where the selected piece can go"],
       ["last", "Highlight last move", "Colour the squares of the last move"],
       ["tenths", "Tenths of a second", "Show 0:09.4 when under 10 seconds"],
+      ["premove", "Pre-moves", "Queue a move while it is the opponent's turn"],
       ["autoq", "Auto-queen", "Promote to a queen without asking"],
       ["confirmResign", "Confirm resign", "Ask before you resign"],
       ["confirmDraw", "Confirm draw offer", "Ask before offering a draw"]
@@ -5784,16 +5831,16 @@ body.online-lock{overflow:hidden}
     };
 
     if (G.over) {
-      if (lobby) add("↩ Back to tournament (next game opens by itself)", "btn", showLobby);
+      if (lobby) add(ico("prev") + " Back to tournament (next game opens by itself)", "btn", showLobby);
       else if (!G.knockout && !G.direct) {
-        add("↻ New opponent", "btn", startSearch);
-        if (G.opp && G.opp.id && G.tc && !G.opp.aiLevel) add("⇄ Rematch", "btn btn-outline", rematch);
+        add(ico("flip") + " New opponent", "btn", startSearch);
+        if (G.opp && G.opp.id && G.tc && !G.opp.aiLevel) add(ico("flip") + " Rematch", "btn btn-outline", rematch);
       }
       const finishedId = G.id;
       if (G.moves.length >= 4) add('<i class="ti ti-chart-line"></i> Review game', "btn btn-outline", () => window.chessnetReview?.open(finishedId, G.myColor === "w" ? "white" : "black"));
       // tournament games only (knockout); arena/swiss games are analysed from the tournament page once it has finished
       if (!lobby && (G.knockout || G.direct) && G.moves.length >= 6) add("Analyze game", "btn", () => window.chessnetCommentator?.game(finishedId));
-      add("✕ Exit", "btn btn-outline", closeOverlay);
+      add(ico("x") + " Exit", "btn btn-outline", closeOverlay);
       return;
     }
 
@@ -5812,29 +5859,39 @@ body.online-lock{overflow:hidden}
         post("/api/board/game/" + G.id + "/claim-victory").catch(() => setStatus("Not yet. Lichess lets you claim when the timer ends."));
       });
     }
-    add("½ Offer draw", "btn btn-outline", () => {
-      if (opts.confirmDraw && !confirm("Offer a draw?")) return;
-      post("/api/board/game/" + G.id + "/draw/yes")
-        .then(() => setStatus("Draw offered."))
-        .catch(() => setStatus("Could not offer a draw right now."));
+    // icon bar: Takeback, Draw, Resign, Flip, with an in-page confirm (no browser pop-up)
+    const bar = document.createElement("div");
+    bar.className = "on-ab";
+    const ib = (icon, label, cls, fn, off) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "on-ib " + (cls || ""); if (off) b.disabled = true;
+      b.innerHTML = ico(icon) + "<span>" + label + "</span>";
+      b.onclick = fn; bar.appendChild(b); return b;
+    };
+    const ask = (q, yes) => {
+      bar.innerHTML = '<div class="on-cf"><b>' + q + '</b><button type="button" class="on-cy">Yes</button><button type="button" class="on-cn">Cancel</button></div>';
+      bar.querySelector(".on-cy").onclick = () => { yes(); renderActions(); };
+      bar.querySelector(".on-cn").onclick = () => renderActions();
+    };
+    const canTb = G.moves.length >= 2 && !G.knockout && !lobby;
+    ib("undo", "Takeback", "", () => {
+      post("/api/board/game/" + G.id + "/takeback/yes")
+        .then(() => setStatus("Takeback requested."))
+        .catch(() => setStatus("Takeback is not available now."));
+    }, !canTb);
+    ib("half", "Draw", "", () => {
+      const go = () => post("/api/board/game/" + G.id + "/draw/yes").then(() => setStatus("Draw offered.")).catch(() => setStatus("Could not offer a draw right now."));
+      if (opts.confirmDraw) ask("Offer a draw?", go); else go();
     });
-
-    if (G.moves.length >= 2 && !G.knockout && !lobby) {
-      add("↶ Takeback", "btn btn-outline", () => {
-        post("/api/board/game/" + G.id + "/takeback/yes")
-          .then(() => setStatus("Takeback requested."))
-          .catch(() => setStatus("Takeback is not available now."));
+    if (!(G.moves.length < 2 && (G.knockout || lobby))) {
+      const early = G.moves.length < 2;
+      ib(early ? "x" : "flag", early ? "Abort" : "Resign", "danger", () => {
+        const go = () => post("/api/board/game/" + G.id + (early ? "/abort" : "/resign")).catch(() => {});
+        if (!early && opts.confirmResign) ask("Resign this game?", go); else go();
       });
     }
-    if (G.moves.length < 2 && (G.knockout || lobby)) return;
-
-    add(G.moves.length < 2 ? "✕ Abort" : '<i class="ti ti-flag" aria-hidden="true"></i> Resign', "btn btn-outline", () => {
-      if (G.moves.length < 2) {
-        post("/api/board/game/" + G.id + "/abort").catch(() => {});
-      } else if (!opts.confirmResign || confirm("Resign this game?")) {
-        post("/api/board/game/" + G.id + "/resign").catch(() => {});
-      }
-    });
+    ib("flip", "Flip", "", () => { G.flipView = !G.flipView; renderBoard(); updateBars(); });
+    el.appendChild(bar);
   }
 
   async function rematch() {
@@ -5921,7 +5978,7 @@ body.online-lock{overflow:hidden}
     const el = G.refs.board;
     el.innerHTML = "";
 
-    const flipped = G.myColor === "b";
+    const flipped = (G.myColor === "b") !== !!G.flipView;
     const files = flipped
       ? ["h", "g", "f", "e", "d", "c", "b", "a"]
       : ["a", "b", "c", "d", "e", "f", "g", "h"];
@@ -6046,7 +6103,7 @@ body.online-lock{overflow:hidden}
 
   function onSquareClick(square) {
     if (!G || G.over) return;
-    if (G.chess.turn() !== G.myColor) { onPremoveClick(square); return; }
+    if (G.chess.turn() !== G.myColor) { if (opts.premove) onPremoveClick(square); return; }
 
     const targets = G.selected ? G.legal.filter(m => m.to === square) : [];
 
@@ -7426,7 +7483,7 @@ main .home-shortcuts small{display:block}
       const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
       let node;
       while ((node = walker.nextNode())) {
-        const clean = node.nodeValue.replace(/(📈|📉|🎯|🏆) ?/gu, "");
+        const clean = node.nodeValue.replace(/(\u{1F4C8}|\u{1F4C9}|\u{1F3AF}|\u{1F3C6}) ?/gu, "");
         if (clean !== node.nodeValue) node.nodeValue = clean;
       }
     }
@@ -7645,7 +7702,7 @@ main .home-shortcuts small{display:block}
       ctx.fillStyle = "#fff";
       ctx.font = "bold " + Math.floor(size * 0.42) + "px Arial,sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("♟", size / 2, size / 2 + size * 0.04);
+      
       ctx.font = "bold " + Math.floor(size * 0.12) + "px Arial,sans-serif";
       ctx.fillText("CHESSNET", size / 2, size * 0.86);
       return c.toDataURL("image/png");
@@ -7742,10 +7799,10 @@ main .home-shortcuts small{display:block}
     bar.id = "cn-install-banner";
     bar.innerHTML =
       '<div class="cn-ib-in">' +
-        '<div class="cn-ib-icon" aria-hidden="true">♟</div>' +
+        '<div class="cn-ib-icon" aria-hidden="true"><svg class="cni"><use href="#cni-pawn"/></svg></div>' +
         '<div class="cn-ib-txt"><b>Install Chessnet</b><small>Opens as its own app · Screen Time shows Chessnet, not Chrome</small></div>' +
         '<button type="button" class="cn-ib-go">Install</button>' +
-        '<button type="button" class="cn-ib-x" aria-label="Dismiss">✕</button>' +
+        '<button type="button" class="cn-ib-x" aria-label="Dismiss"><svg class="cni"><use href="#cni-x"/></svg></button>' +
       "</div>";
     document.body.appendChild(bar);
     bar.querySelector(".cn-ib-x").onclick = () => {
@@ -7804,7 +7861,7 @@ main .home-shortcuts small{display:block}
 (function () {
   const url = location.origin + "/";
   const text =
-    "Join me on Chessnet ♟ Chess communities, groups and rating tracking. " +
+    "Join me on Chessnet. Chess communities, groups and rating tracking. " +
     "Open the link, then tap ⋮ → Install app to add it to your phone:";
 
   function popup() {
@@ -7991,7 +8048,7 @@ main .home-shortcuts small{display:block}
     const signup = mode === "signup";
 
     card.innerHTML =
-      '<div style="font-size:40px">♟</div>' +
+      '<div style="font-size:40px"><svg class="cni"><use href="#cni-pawn"/></svg></div>' +
       stepsBar(1) +
       "<h2>" + (signup ? "Create your account" : "Welcome back") + "</h2>" +
       '<p class="gate-sub">' +
@@ -8855,7 +8912,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     loggedIn = !!session;
 
     const name = session && session.user.user_metadata && session.user.user_metadata.display_name;
-    if (heroTitle) heroTitle.textContent = name ? "Welcome, " + name : "Welcome to Chessnet! ♟";
+    if (heroTitle) heroTitle.textContent = name ? "Welcome, " + name : "Welcome to Chessnet!";
 
     syncRatings();
 
@@ -8968,18 +9025,18 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       if (join) join.onclick = async () => {
         const msg = panel.querySelector("[data-msg]");
         join.disabled = true;
-        msg.textContent = "Joining · opening board…";
+        msg.textContent = "Joining...";
         try {
+          // open the waiting room (and its live link to Lichess) first, join in parallel: no waiting
+          window.chessnetTournamentLobby({ id: id, kind: kind, name: name, startsAt: startsAt });
           const res = await fetch(base + "/join", { method: "POST", headers: hdrFn() });
           if (!res.ok) {
             const text = await res.text();
             throw new Error(res.status === 401 || res.status === 403
-              ? "Reconnect Lichess in Chess Accounts, then try again." : "Lichess says: " + text.slice(0, 200));
+              ? "Reconnect Lichess in Chess Accounts, then try again." : "Lichess says: " + (window.cnClean ? window.cnClean(text, 160) : text.slice(0, 160)));
           }
-          msg.textContent = "Joined!";
-          // Open waiting room immediately for fast pairing
-          window.chessnetTournamentLobby({ id: id, kind: kind, name: name, startsAt: startsAt });
-        } catch (e) { msg.textContent = e.message; join.disabled = false; }
+          msg.textContent = "Joined!"; join.disabled = false;
+        } catch (e) { msg.textContent = e.message; join.disabled = false; const lm = document.getElementById("lb-msg"); if (lm) lm.textContent = e.message; }
       };
 
       const out = panel.querySelector("[data-out]");
@@ -9019,7 +9076,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
           const reportHtml = window.chessnetTournamentReport ? window.chessnetTournamentReport(rows, t, finished) : "";
           out.innerHTML = podiumHtml +
             (reportHtml || '<div class="cn-lab">Tournament analysis</div><div class="cn-report"><div class="cn-report-card"><div class="cn-report-t">Standings snapshot</div><div><b>' + safe(rows[0] && (rows[0].username || rows[0].name)) + '</b> leads with ' + safe(rows[0] && (rows[0].score ?? rows[0].points)) + ' points across ' + rows.length + ' players.</div></div></div>') +
-            '<button type="button" class="cn-btn" data-fast style="width:100%;margin:8px 0 12px;padding:12px!important">Analyse all games (fast)</button><div data-fastout></div>' +
+            '<button type="button" class="cn-btn" data-fast style="width:100%;margin:8px 0 12px;padding:12px!important">Analyse all games</button><div data-fastout></div>' +
             "<table><tr><th>#</th><th>PLAYER</th><th>POINTS</th><th>PERFORMANCE</th></tr>" +
             rows.map(r => "<tr><td>" + safe(r.rank) + "</td><td><b>" + safe(r.username) + "</b> <small>" + safe(r.rating) + "</small></td><td>" +
               safe(r.score ?? r.points) + "</td><td>" + safe(r.performance ?? "–") + "</td></tr>").join("") + "</table>";
@@ -9029,7 +9086,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         }
         const who = side => side?.user?.name || side?.user?.id || side?.name || side?.userId || "Player";
         const ended = rows.filter(g => g.status !== "started" && g.status !== "created" && !["aborted", "noStart"].includes(g.status));
-        out.innerHTML = (ended.length ? '<button type="button" class="cn-btn" data-fast style="width:100%;margin-bottom:8px;padding:12px!important">Analyse all games (fast)</button><div data-fastout></div>' : "") +
+        out.innerHTML = (ended.length ? '<button type="button" class="cn-btn" data-fast style="width:100%;margin-bottom:8px;padding:12px!important">Analyse all games</button><div data-fastout></div>' : "") +
           (finished && ended.length ? '<button type="button" data-cmall class="btn btn-outline" style="width:100%;margin-bottom:8px">Slow full commentary (one by one)</button>' : "") +
           '<input placeholder="Search player games"><div></div>';
         const fb2 = out.querySelector("[data-fast]");
@@ -10765,7 +10822,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
   const over = document.createElement("div");
   over.className = "cm-over";
   over.innerHTML = '<div class="cm-in"><div class="cm-top"><button type="button" class="cm-b o" data-back style="display:none">‹ Back</button>' +
-    '<b>Game Commentator</b><button type="button" class="cm-b o" data-close>✕ Close</button></div><div data-page></div></div>';
+    '<b>Game Commentator</b><button type="button" class="cm-b o" data-close><svg class="cni"><use href="#cni-x"/></svg> Close</button></div><div data-page></div></div>';
   document.body.appendChild(over);
   const page = over.querySelector("[data-page]");
   const backButton = over.querySelector("[data-back]");
@@ -11815,6 +11872,67 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         '<div><i style="height:' + Math.round(n / mx * 100) + '%"></i><b>' + n + "</b><small>W" + (i + 1) + "</small></div>").join("") + "</div>" : "<p class='v2-dim'>No games in the last 6 weeks.</p>");
     }
 
+    // deeper reading of the recent games: patterns a strong coach would point out
+    function deepInsights(games, uid) {
+      const out = [];
+      const gl = (Array.isArray(games) ? games : []).filter(g => g && g.players && g.players.white && g.players.black && !["created", "started", "aborted", "noStart"].includes(g.status));
+      if (gl.length < 6) return out;
+      const rec = gl.map(g => {
+        const w = g.players.white, b = g.players.black, white = (w.user && w.user.id) === uid, me = white ? w : b, op = white ? b : w;
+        const res = !g.winner ? 0.5 : (g.winner === (white ? "white" : "black") ? 1 : 0);
+        return { g: g, white: white, res: res, me: me, op: op, n: Math.ceil(String(g.moves || "").split(" ").filter(Boolean).length / 2), t: g.createdAt || 0, st: g.status, open: (g.opening && g.opening.name || "").split(":")[0] };
+      }).sort((x, y) => x.t - y.t);
+      const N = rec.length, pts = rec.reduce((a, r) => a + r.res, 0), pc = x => Math.round(x * 100);
+      const sc = list => list.length ? list.reduce((a, r) => a + r.res, 0) / list.length : null;
+      // 1. converting and holding: how games end
+      const losses = rec.filter(r => r.res === 0), wins = rec.filter(r => r.res === 1);
+      const lostTime = losses.filter(r => r.st === "outoftime" || r.st === "timeout").length;
+      if (losses.length >= 3 && lostTime / losses.length >= 0.3)
+        out.push(["Time is costing you games", lostTime + " of your " + losses.length + " losses were on the clock.", "Chess is often decided by clock management, not only by moves. Spend your thinking time in the 5 to 8 critical moves of the middlegame and play quickly when the move is natural. Set a rule: no move over a minute in the opening."]);
+      // 2. short losses: opening and tactical safety
+      const quickLoss = losses.filter(r => r.n <= 20 && r.st !== "outoftime");
+      if (losses.length >= 3 && quickLoss.length / losses.length >= 0.35)
+        out.push(["You lose early", quickLoss.length + " losses ended before move 20.", "That points to opening traps or one-move tactics, not deep strategy. Before every move run the checks: what does it attack, what does it leave undefended, what is the opponent's most forcing reply (checks, captures, threats)."]);
+      // 3. colour
+      const sw = sc(rec.filter(r => r.white)), sb = sc(rec.filter(r => !r.white));
+      if (sw != null && sb != null && rec.filter(r => r.white).length >= 4 && rec.filter(r => !r.white).length >= 4 && Math.abs(sw - sb) >= 0.18)
+        out.push(["Your " + (sw > sb ? "Black" : "White") + " play is weaker", "You score " + pc(sw) + "% with White and " + pc(sb) + "% with Black.", sw > sb ? "As Black, choose one solid reply to 1.e4 and one to 1.d4 and stay with them for 30 games. Depth in two setups beats variety." : "As White, choose one first move and learn its main plans and typical pawn structures instead of changing every game."]);
+      // 4. openings
+      const ops = {};
+      rec.forEach(r => { if (!r.open) return; const o = ops[r.open] || (ops[r.open] = { n: r.open, c: 0, p: 0 }); o.c++; o.p += r.res; });
+      const ol = Object.keys(ops).map(k => ops[k]).filter(o => o.c >= 3);
+      const worst = ol.slice().sort((a, b) => a.p / a.c - b.p / b.c)[0], best = ol.slice().sort((a, b) => b.p / b.c - a.p / a.c)[0];
+      if (worst && worst.p / worst.c <= 0.34)
+        out.push(["An opening is hurting you", worst.n + ": " + worst.p + " points from " + worst.c + " games.", "Replay those games and find the move where the position first turned bad. Usually it is one repeated idea (a wrong pawn break, a missed development move). Fix that idea or switch to a simpler line."]);
+      else if (best && best.p / best.c >= 0.66)
+        out.push(["Your best weapon", best.n + ": " + best.p + " points from " + best.c + " games.", "Keep it and deepen it: learn the two most common ways opponents deviate. Your comfort here saves you time and energy."]);
+      // 5. tilt: results after a loss
+      let afterL = [], afterW = [];
+      for (let i = 1; i < rec.length; i++) { (rec[i - 1].res === 0 ? afterL : afterW).push(rec[i]); }
+      if (afterL.length >= 4 && afterW.length >= 4 && sc(afterW) - sc(afterL) >= 0.2)
+        out.push(["You play worse right after a loss", "You score " + pc(sc(afterL)) + "% after a loss, but " + pc(sc(afterW)) + "% after a win or draw.", "This is tilt: the next game is played to fix the last one. After a loss, stand up for two minutes and play your next game slower. Stop the session after two losses in a row."]);
+      // 6. rating pressure
+      const hi = rec.filter(r => r.me.rating && r.op.rating && r.op.rating - r.me.rating >= 50), lo = rec.filter(r => r.me.rating && r.op.rating && r.me.rating - r.op.rating >= 50);
+      if (lo.length >= 4 && sc(lo) < 0.62)
+        out.push(["You drop points against lower-rated players", "Only " + pc(sc(lo)) + "% against opponents rated 50+ below you (" + lo.length + " games).", "Weaker players often complicate or play the odd move. Do not rush or try to win quickly. Keep pieces protected, trade when ahead, and make the safe, boring move until the position is clearly won."]);
+      else if (hi.length >= 4 && sc(hi) >= 0.45)
+        out.push(["You hold your own against stronger players", pc(sc(hi)) + "% against opponents rated 50+ above you (" + hi.length + " games).", "Your level is higher than your rating shows. Keep playing stronger opponents; it speeds up growth more than beating weaker ones."]);
+      // 7. engine accuracy where Lichess has computer analysis
+      const acc = rec.map(r => r.me.analysis && r.me.analysis.accuracy).filter(x => typeof x === "number");
+      const bl = rec.map(r => r.me.analysis && r.me.analysis.blunder).filter(x => typeof x === "number");
+      if (acc.length >= 3) {
+        const a = acc.reduce((x, y) => x + y, 0) / acc.length, bpg = bl.length ? bl.reduce((x, y) => x + y, 0) / bl.length : null;
+        out.push(["Accuracy in analysed games", "Average accuracy " + Math.round(a) + "% over " + acc.length + " analysed games" + (bpg != null ? ", about " + bpg.toFixed(1) + " blunders per game." : "."), a >= 85 ? "Your move quality is high. Gains now come from planning and converting advantages, not from avoiding errors." : a >= 70 ? "Good base. The next step is cutting the single big mistake per game; review your biggest swing after each game." : "Most points are lost to single errors. Slow down on forcing moves and check what each of your pieces defends before you move."]);
+      }
+      // 8. game length profile
+      const longW = wins.filter(r => r.n >= 35).length, longL = losses.filter(r => r.n >= 35).length;
+      if (longL >= 3 && longL > longW * 1.5)
+        out.push(["Long games slip away", "In games past move 35 you won " + longW + " and lost " + longL + ".", "Endgames and tired decisions are the issue. Study basic endgames (king and pawn, rook endings: Lucena and Philidor) and keep some clock for the end instead of spending it all by move 25."]);
+      if (!out.length)
+        out.push(["Steady results so far", "You scored " + pts + " from " + N + " recent games with no strong weakness showing.", "Pick one focus: reviewing your biggest mistake after each game, or learning one opening deeply. Consistency beats variety at your level."]);
+      return out.slice(0, 5);
+    }
+
     function drawCoach() {
       const box = root.querySelector("[data-coach]");
       const games = pf.games[pf.type];
@@ -11835,9 +11953,14 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         const bs = pf.weekly.bins, best = bs.indexOf(Math.max(...bs));
         tips.push(["calendar-stats", "", "Your busiest week was W" + (best + 1) + " with " + bs[best] + " games."]);
       }
+      let deep = [];
+      try { deep = deepInsights(games, pf.user.id); } catch (e) { deep = []; }
+      const deepHtml = deep.length ? '<div class="pf-deep"><h4>Deeper reading</h4>' + deep.map(d => '<div class="pf-di"><b>' + safe(d[0]) + '</b><span class="pf-ev">' + safe(d[1]) + '</span><p>' + safe(d[2]) + "</p></div>").join("") +
+        '<div class="pf-plan"><b>Your plan for this week</b><ol>' + deep.slice(0, 3).map(d => "<li>" + safe(d[0]) + "</li>").join("") + "</ol></div></div>" : "";
       box.innerHTML = "<h3>" + icon("sparkles") + "Coach summary</h3>" +
         (tips.length ? tips.map(t => '<div class="pf-tip"><i class="ti ti-' + t[0] + " " + t[1] + '" aria-hidden="true"></i><span>' + safe(t[2]) + "</span></div>").join("")
           : "<p class='v2-dim'>" + (games ? "Play a few more games to get advice." : "Reading your games...") + "</p>") +
+        deepHtml +
         '<p class="v2-dim">Worked out from your rating history and up to 30 recent games. Tap games below to analyse them; with enough analysed, you also get advice on opening, middlegame or endgame.</p>';
     }
 
@@ -11847,7 +11970,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       mine.asked[type] = true;
       try {
         const perfs = type === "all" ? "bullet,blitz,rapid,classical" : type;
-        const games = (await get("/api/games/user/" + mine.user.id + "?max=30&moves=true&accuracy=true&perfType=" + perfs, "application/x-ndjson"))
+        const games = (await get("/api/games/user/" + mine.user.id + "?max=30&moves=true&accuracy=true&opening=true&perfType=" + perfs, "application/x-ndjson"))
           .filter(g => !["created", "started"].includes(g.status));
         mine.games[type] = games;
         if (db && games.length) {
@@ -11873,6 +11996,13 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       } catch (e) {}
       if (pf === mine) { drawGraph(); drawAll(); drawCoach(); drawHistory(); remember(); }
     }
+
+    window.cnRefreshGames = function () {
+      if (!pf || !pf.uid || pf.saved) return;
+      pf.asked = {}; pf.games = {};
+      loadGames(pf.type);
+      if (pf.listType !== pf.type) loadGames(pf.listType);
+    };
 
     function drawHistory() {
       const box = root.querySelector("[data-history]");
@@ -12040,7 +12170,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       const online = people ? people.filter(p => p.state === "on").length : null;
       const streak = puzzleStreak();
       root.innerHTML = '<div class="ply-title">' + icon("player-play") + "Play</div>" +
-        '<select aria-label="Time control">' + SEEKS.map(s => '<option value="' + s[0] + '"' + (choice.seek === s[0] ? " selected" : "") + ">⏱ " + s[1] + "</option>").join("") + "</select>" +
+        '<select aria-label="Time control">' + SEEKS.map(s => '<option value="' + s[0] + '"' + (choice.seek === s[0] ? " selected" : "") + ">" + s[1] + "</option>").join("") + "</select>" +
         options([["yes", "Rated"], ["no", "Casual"]], choice.rated ? "yes" : "no", "rated") +
         '<button type="button" class="v2-main v2-wide" data-start>Start game</button><p class="v2-dim" style="text-align:center">Finds a real opponent on Lichess</p>' +
         way("tournaments", "trophy", "Tournaments", "Arena, Swiss and knockout") +
@@ -12479,7 +12609,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   function toast(title, text, actions, ttl) {
     const el = document.createElement("div");
     el.className = "toast";
-    el.innerHTML = '<div class="toast-t"><b>' + safe(title) + "</b><button type=\"button\" class=\"toast-x\" aria-label=\"Dismiss\">✕</button></div>" +
+    el.innerHTML = '<div class="toast-t"><b>' + safe(title) + "</b><button type=\"button\" class=\"toast-x\" aria-label=\"Dismiss\"><svg class=\"cni\"><use href=\"#cni-x\"/></svg></button></div>" +
       (text ? "<p>" + safe(text) + "</p>" : "") + '<div class="toast-a"></div>';
     const bar = el.querySelector(".toast-a");
     (actions || []).forEach(a => {
@@ -12915,7 +13045,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
         a.href = "#";
         a.innerHTML = '<span class="nl-ni"' + (img ? " style=\"background-image:url('" + safe(img) + "')\"" : "") + '>' +
           (live ? "<em>LIVE</em>" : "") +
-          (!img ? '<span class="nl-fallback">♟</span>' : "") +
+          (!img ? '<span class="nl-fallback"><svg class="cni"><use href="#cni-pawn"/></svg></span>' : "") +
           "</span><b>" + safe(r.tour.name) + "</b><small>" + safe(r.round.name || "") + (when && !live ? " · " + when : "") + (live ? " · Live now" : "") + "</small>";
         a.onclick = e => {
           e.preventDefault();
@@ -13748,11 +13878,11 @@ body{-webkit-tap-highlight-color:transparent}
         b.disabled = true; b.textContent = "Joining...";
         try {
           if (!token()) throw new Error("Connect Lichess in Chess Accounts first.");
+          window.chessnetTournamentLobby({ id: t.id, kind: kind, name: t.fullName || t.name, startsAt: startsAt });
           const res = await fetch(API + "/api/" + (kind === "swiss" ? "swiss" : "tournament") + "/" + encodeURIComponent(t.id) + "/join", { method: "POST", headers: H() });
           if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Reconnect Lichess in Chess Accounts, then try again." : "Lichess says: " + window.cnClean(await res.text(), 140));
           toast("Joined. Your games open here by themselves.");
-          window.chessnetTournamentLobby({ id: t.id, kind: kind, name: t.fullName || t.name, startsAt: startsAt });
-        } catch (e) { toast(e.message); }
+        } catch (e) { toast(e.message); const lm = document.getElementById("lb-msg"); if (lm) lm.textContent = e.message; }
         b.disabled = false; b.textContent = "Join & play here";
       };
       ac.appendChild(b);
@@ -14193,7 +14323,7 @@ async function jget(path, accept) {
   if (!res.ok) { const e = new Error(res.status === 429 ? "Lichess is busy. Try again in a minute." : "Lichess error " + res.status); e.status = res.status; throw e; }
   return accept === "application/x-ndjson" ? (await res.text()).split("\n").filter(l => l.trim()).map(l => JSON.parse(l)) : res.json();
 }
-const GLY = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
+const GLY = { p: "♟\uFE0E", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
 function materialCp(fen) { let s = 0; for (const ch of fen.split(" ")[0]) { const l = ch.toLowerCase(); if (VAL[l] != null && /[a-z]/i.test(ch)) s += (ch === l ? -1 : 1) * VAL[l]; } return s * 100; }
@@ -14218,6 +14348,7 @@ function miniBoard(fen, flip, hl) {
   if (flip) sq = sq.reverse().map(x => x);
   return '<div class="cn-mb">' + sq.map(x => '<i class="' + ((x[0] + x[1]) % 2 ? "d" : "l") + ((hl && hl[x[0] * 8 + x[1]]) ? " " + hl[x[0] * 8 + x[1]] : "") + '">' + (x[2] ? '<b class="' + (x[2] === x[2].toLowerCase() ? "bk" : "wh") + '">' + GLY[x[2].toLowerCase()] + "</b>" : "") + "</i>").join("") + "</div>";
 }
+window.cnMiniBoard = miniBoard;
 function evalBar(cp, src) {
   const w = Math.round(winPct(cp));
   return '<div class="cn-ev" title="' + (src === "engine" ? "Engine evaluation" : "Material count") + '"><div class="cn-evw" style="width:' + w + '%"></div></div><div class="cn-evt">' + advText(cp) + (src === "engine" ? "" : " (material)") + "</div>";
@@ -14310,7 +14441,7 @@ async function fillEvents() {
     items.forEach((r, idx) => {
       const el = document.createElement("div"); el.className = "cn-ev-card";
       const img = r.tour.image || "";
-      el.innerHTML = '<div class="im" style="' + (img ? "background-image:url('" + safe(img) + "')" : "background:linear-gradient(135deg,#2a1749,#a51c91)") + '">' + (r.round.ongoing ? '<span class="cn-live"><i></i>LIVE</span>' : "") + (!img ? '<span style="position:absolute;inset:0;display:grid;place-items:center;font-size:32px;opacity:.35">♟</span>' : "") + "</div><b>" + safe(r.tour.name) + "</b><small>" + safe(r.round.name || "") + (r.round.ongoing ? " · Live" : r.round.startsAt ? " · " + new Date(r.round.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "") + "</small>";
+      el.innerHTML = '<div class="im" style="' + (img ? "background-image:url('" + safe(img) + "')" : "background:linear-gradient(135deg,#2a1749,#a51c91)") + '">' + (r.round.ongoing ? '<span class="cn-live"><i></i>LIVE</span>' : "") + (!img ? '<span style="position:absolute;inset:0;display:grid;place-items:center;font-size:32px;opacity:.35"><svg class="cni"><use href="#cni-pawn"/></svg></span>' : "") + "</div><b>" + safe(r.tour.name) + "</b><small>" + safe(r.round.name || "") + (r.round.ongoing ? " · Live" : r.round.startsAt ? " · " + new Date(r.round.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "") + "</small>";
       el.onclick = () => openRound(r.round.id, r.tour.name + " · " + (r.round.name || ""), r.round.url, r.tour.id, r.tour.image);
       e.appendChild(el);
       if (idx < 4) quickInfo(r.tour.id, r.round.id, el);
@@ -14340,14 +14471,14 @@ async function quickInfo(tourId, roundId, el) {
       q = QI[tourId] = { at: Date.now(), rounds: rounds, score: null };
       if (rounds.length && rounds.length <= 24) {
         const cur = rounds.find(r => r.id === roundId) || rounds[0];
-        const rs = await fetch(API + "/api/broadcast/round/" + encodeURIComponent(cur.id) + ".pgn", { headers: HD("application/x-chess-pgn") });
+        const rs = await window.cnRoundFetch(cur.id);
         const gs = rs.ok ? parsePgn(await rs.text()) : [];
         if (gs.length === 1) {
           const A = gs[0].h.White, B = gs[0].h.Black;
           let a = 0, b = 0, played = 0;
           await Promise.all(rounds.map(async r => {
             try {
-              const x = await fetch(API + "/api/broadcast/round/" + encodeURIComponent(r.id) + ".pgn", { headers: HD("application/x-chess-pgn") });
+              const x = await window.cnRoundFetch(r.id);
               if (!x.ok) return;
               const g = parsePgn(await x.text()).find(y => [y.h.White, y.h.Black].includes(A) && [y.h.White, y.h.Black].includes(B));
               if (!g || g.h.Result === "*") return;
@@ -14383,7 +14514,7 @@ async function matchScore(tourId, h0, box, closed) {
     for (const r of rounds) {
       if (closed && closed()) return;
       try {
-        const rs = await fetch(API + "/api/broadcast/round/" + encodeURIComponent(r.id) + ".pgn", { headers: HD("application/x-chess-pgn") });
+        const rs = await window.cnRoundFetch(r.id);
         if (!rs.ok) continue;
         const list = parsePgn(await rs.text());
         const g = list.find(x => [x.h.White, x.h.Black].includes(A) && [x.h.White, x.h.Black].includes(B));
@@ -14475,16 +14606,16 @@ function openClassic(g) {
   const ch = new Chess(), fens = [ch.fen()], sans = [];
   for (const m of g.p.split(" ")) { const x = ch.move(m, { sloppy: true }); if (!x) break; sans.push(x.san); fens.push(ch.fen()); }
   let i = 0, timer = null;
-  o.body.innerHTML = '<p class="cn-sub">' + safe(g.s) + " · " + safe(g.r) + '</p><div data-bd></div><div class="cn-cn"><button type="button" class="cn-btn o" data-a="s">⏮</button><button type="button" class="cn-btn o" data-a="p">‹</button><button type="button" class="cn-btn" data-a="auto">▶ Play</button><button type="button" class="cn-btn o" data-a="n">›</button><button type="button" class="cn-btn o" data-a="e">⏭</button></div><p class="cn-sub" data-mv></p>' +
+  o.body.innerHTML = '<p class="cn-sub">' + safe(g.s) + " · " + safe(g.r) + '</p><div data-bd></div><div class="cn-cn"><button type="button" class="cn-btn o" data-a="s">'+ico("first")+'</button><button type="button" class="cn-btn o" data-a="p">'+ico("prev")+'</button><button type="button" class="cn-btn" data-a="auto">'+ico("play")+' Play</button><button type="button" class="cn-btn o" data-a="n">'+ico("next")+'</button><button type="button" class="cn-btn o" data-a="e">'+ico("last")+'</button></div><p class="cn-sub" data-mv></p>' +
     (sans.length < g.p.split(" ").length ? '<p class="cn-sub">Replay stops at move ' + sans.length + ".</p>" : "");
   const draw = () => {
     $("[data-bd]", o.body).innerHTML = miniBoard(fens[i]);
     $("[data-mv]", o.body).textContent = i ? "Move " + Math.ceil(i / 2) + (i % 2 ? ". " : "... ") + sans[i - 1] + "  (" + i + "/" + sans.length + ")" : "Start position";
   };
-  const stop = () => { clearInterval(timer); timer = null; const b = $('[data-a="auto"]', o.body); if (b) b.textContent = "▶ Play"; };
+  const stop = () => { clearInterval(timer); timer = null; const b = $('[data-a="auto"]', o.body); if (b) b.innerHTML = ico("play") + " Play"; };
   o.body.addEventListener("click", e => {
     const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a;
-    if (a === "auto") { if (timer) { stop(); return; } if (i >= sans.length) i = 0; b.textContent = "⏸ Pause"; timer = setInterval(() => { if (i >= sans.length || o._closed) { stop(); return; } i++; draw(); window.chessnetSound && window.chessnetSound.move && window.chessnetSound.move(); }, 900); return; }
+    if (a === "auto") { if (timer) { stop(); return; } if (i >= sans.length) i = 0; b.innerHTML = ico("pause") + " Pause"; timer = setInterval(() => { if (i >= sans.length || o._closed) { stop(); return; } i++; draw(); window.chessnetSound && window.chessnetSound.move && window.chessnetSound.move(); }, 900); return; }
     stop(); if (a === "s") i = 0; if (a === "e") i = sans.length; if (a === "p") i = Math.max(0, i - 1); if (a === "n") i = Math.min(sans.length, i + 1); draw();
   });
   const c0 = o.close; o.close = () => { stop(); c0(); }; $("[data-x]", o).onclick = o.close; draw();
@@ -14599,10 +14730,11 @@ function openRound(id, title, url, tourId, image) {
     return mm ? mm[1] : null;
   }
 
-  function playerLine(name, title, elo, result, color) {
+  function playerLine(name, title, elo, result, color, fed) {
     const resCls = result === "1" ? "win" : result === "0" ? "loss" : result === "1/2" ? "draw" : "";
     const resTxt = result === "1" ? "1" : result === "0" ? "0" : result === "1/2" ? "½" : "•";
     return '<div class="cn-td-pl ' + (color || "") + '">' +
+      (fed && window.cnFlag ? window.cnFlag(fed) : "") +
       (title ? '<span class="cn-td-title">' + safe(title) + "</span> " : "") +
       "<b>" + safe(name || "Player") + "</b>" +
       (elo ? ' <span class="cn-td-elo">' + safe(elo) + "</span>" : "") +
@@ -14648,8 +14780,8 @@ function openRound(id, title, url, tourId, image) {
         '<div class="cn-td-board">' + (typeof miniBoard === "function" ? miniBoard(g.fen) : "") +
         (live ? '<span class="cn-live cn-td-live"><i></i>LIVE</span>' : '<span class="cn-td-res">' + safe(h.Result || "") + "</span>") +
         "</div>" +
-        playerLine(h.White, h.WhiteTitle, h.WhiteElo, sides.w, "w") +
-        playerLine(h.Black, h.BlackTitle, h.BlackElo, sides.b, "b") +
+        playerLine(h.White, h.WhiteTitle, h.WhiteElo, sides.w, "w", h.WhiteFed) +
+        playerLine(h.Black, h.BlackTitle, h.BlackElo, sides.b, "b", h.BlackFed) +
         '<div class="cn-td-card-act">' +
           (live
             ? '<button type="button" class="cn-btn" data-watch>Watch</button>'
@@ -14740,27 +14872,28 @@ function openRound(id, title, url, tourId, image) {
           box.style.display = "flex";
           box.innerHTML = rounds.map(r =>
             '<button type="button" data-rid="' + safe(r.id) + '" class="' + (r.id === id ? "on" : "") + '">' +
-            safe(r.name || "Round") + (r.ongoing ? " · LIVE" : r.finished ? " ✓" : "") + "</button>"
+            safe(r.name || "Round") + (r.ongoing ? " · LIVE" : r.finished ? " · Done" : "") + "</button>"
           ).join("");
           $$("[data-rid]", box).forEach(b => b.onclick = () => {
             if (b.dataset.rid === id) return;
             o.close();
-            openRound(b.dataset.rid, (tour && tour.name ? tour.name + " · " : "") + (b.textContent || "").replace(" · LIVE", "").replace(" ✓", ""), url, tourId, image || (tour && tour.image));
+            openRound(b.dataset.rid, (tour && tour.name ? tour.name + " · " : "") + (b.textContent || "").replace(" · LIVE", "").replace(" · Done", ""), url, tourId, image || (tour && tour.image));
           });
         }
         const cur = rounds.find(r => r.id === id);
         const roundEl = $("[data-round]", o.body);
         if (roundEl && cur) {
-          roundEl.textContent = (cur.name || "Round") + (cur.finished || cur.finishedAt ? " ✓" : cur.ongoing ? " · LIVE" : "");
+          roundEl.textContent = (cur.name || "Round") + (cur.finished || cur.finishedAt ? " · Done" : cur.ongoing ? " · LIVE" : "");
         }
       } catch (e) {}
     })();
   }
 
+  let soonFlag = false; const soon0 = () => soonFlag;
   const load = async () => {
     if (o._closed) return;
     try {
-      const res = await fetch(API + "/api/broadcast/round/" + encodeURIComponent(id) + ".pgn", { headers: HD("application/x-chess-pgn") });
+      const res = await window.cnRoundFetch(id);
       if (!res.ok) throw new Error("Lichess error " + res.status);
       allGames = parsePgn(await res.text());
       const liveN = allGames.filter(g => g.h.Result === "*").length;
@@ -14782,9 +14915,11 @@ function openRound(id, title, url, tourId, image) {
       paintPlayers();
     } catch (e) {
       const s = $("[data-s]", o.body);
-      if (s) s.textContent = navigator.onLine === false ? "You are offline." : (e.message || "Could not load games");
+      const soon = /Lichess error (403|404)/.test(e.message || ""); soonFlag = soon;
+      if (s) s.textContent = navigator.onLine === false ? "You are offline." : soon ? "No games yet. They appear here when the round starts." : (e.message || "Could not load games");
+      const mt = $("[data-meta]", o.body); if (mt && /Loading/.test(mt.textContent)) mt.textContent = soon ? "Waiting for the round to start" : "Could not load this event";
     }
-    if (!o._closed) timer = setTimeout(load, 15000);
+    if (!o._closed) timer = setTimeout(load, soon0() ? 60000 : 15000);
   };
   const close0 = o.close;
   o.close = () => { clearTimeout(timer); close0(); };
@@ -14933,13 +15068,14 @@ function classify(an) {
     const before = wp(m.cpBefore), after = wp(m.cpAfter), loss = Math.max(0, m.loss);
     let k = loss >= 30 ? "blunder" : loss >= 18 ? "mistake" : loss >= 9 ? "inaccuracy" : loss >= 4 ? "good" : loss >= 1.2 ? "excellent" : "best";
     // Brilliant: only move (or near-only) that saves/creates big advantage, often with sacrifice
-    if (loss < 2.5 && before < 90) {
+    if (loss < 2.5 && before < 85) {
       const next = ms[idx + 1];
-      const matBefore = material(m.before, m.white);
-      const matAfter = material(m.after || m.before, m.white);
-      const sacrificed = matAfter + 2 <= matBefore;
-      if (sacrificed && after >= before + 8 && after >= 40) k = "brilliant";
-      else if (after >= 88 && before <= 55 && loss < 2) k = "brilliant";
+      const nf = next ? next.fen : m.fen;
+      const mine = fen => material(fen, m.white) - material(fen, !m.white);
+      const sacrificed = mine(nf) <= mine(m.before) - 2 && mine(m.fen) <= mine(m.before) - 0;
+      const afterNext = next ? (m.white ? winPct(next.cpAfter) : 100 - winPct(next.cpAfter)) : after;
+      if (sacrificed && afterNext >= before - 3 && afterNext >= 45 && after >= 45) k = "brilliant";
+      else if (after >= 88 && before <= 55 && loss < 2) k = "great";
     }
     // Great: strong reply that punishes opponent mistake
     const prev = idx > 0 ? ms[idx - 1] : null;
@@ -14955,15 +15091,15 @@ function classify(an) {
   return an;
 }
 const KIND = {
-  brilliant: ["!!", "#00e5c0", "Brilliant"],
+  brilliant: [ico("spark"), "#1bd8c0", "Brilliant"],
   great: ["!", "#5b9dff", "Great"],
-  best: ["★", "#55dfa0", "Best"],
-  excellent: ["👍", "#8fe07a", "Excellent"],
-  good: ["✓", "#b5c66a", "Good"],
-  book: ["📖", "#e8b86d", "Book"],
+  best: [ico("star"), "#55dfa0", "Best"],
+  excellent: [ico("check2"), "#8fe07a", "Excellent"],
+  good: [ico("check"), "#b5c66a", "Good"],
+  book: [ico("book"), "#e0b070", "Book"],
   inaccuracy: ["?!", "#ffd34d", "Inaccuracy"],
   mistake: ["?", "#ffa94d", "Mistake"],
-  miss: ["✕", "#ff7a59", "Miss"],
+  miss: [ico("x"), "#ff7a59", "Miss"],
   blunder: ["??", "#ff4d5e", "Blunder"]
 };
 function sqIdx(s) { return (8 - Number(s[1])) * 8 + (s.charCodeAt(0) - 97); }
@@ -14997,7 +15133,7 @@ function reviewScreen(o, gm, an, color) {
     const K = KIND[k] || ["·", "#888", k];
     return '<div class="rv-sum-row">' +
       '<span class="rv-sum-n you">' + countK(mine, k) + "</span>" +
-      '<span class="rv-sum-ic" style="background:' + K[1] + '">' + K[0] + "</span>" +
+      '<span class="rv-sum-ic' + (k === "brilliant" ? " brill" : "") + '" style="background:' + K[1] + '">' + K[0] + "</span>" +
       '<span class="rv-sum-lab">' + K[2] + "</span>" +
       '<span class="rv-sum-n opp">' + countK(theirs, k) + "</span></div>";
   };
@@ -15057,11 +15193,11 @@ function reviewScreen(o, gm, an, color) {
         '</span><em>' + (flip !== me ? (myAcc != null ? myAcc + "%" : "—") : (opAcc != null ? opAcc + "%" : "—")) + " accuracy</em></div>" +
         '<div class="rv-lbl" data-l></div>' +
         '<div class="rv-nav">' +
-          '<button type="button" data-n="s">⏮</button>' +
-          '<button type="button" data-n="p">‹</button>' +
+          '<button type="button" data-n="s">'+ico("first")+'</button>' +
+          '<button type="button" data-n="p">'+ico("prev")+'</button>' +
           '<button type="button" data-n="h" class="hint">Best move</button>' +
-          '<button type="button" data-n="n">›</button>' +
-          '<button type="button" data-n="e">⏭</button>' +
+          '<button type="button" data-n="n">'+ico("next")+'</button>' +
+          '<button type="button" data-n="e">'+ico("last")+'</button>' +
         "</div>" +
         '<div class="rv-mv" data-mv>' + strip + "</div>" +
       "</div>";
@@ -15098,10 +15234,10 @@ function reviewScreen(o, gm, an, color) {
         const K = KIND[m.k] || KIND.good;
         const who = m.white === me ? "Your move" : "Opponent's move";
         const bad = ["inaccuracy", "mistake", "miss", "blunder"].includes(m.k);
-        l.innerHTML = '<div class="rv-k"><span class="rv-ic" style="background:' + K[1] + '">' + K[0] + "</span><div><b>" +
+        l.innerHTML = '<div class="rv-k' + (m.k === "brilliant" ? " rv-kb" : "") + '"><span class="rv-ic' + (m.k === "brilliant" ? " brill" : "") + '" style="background:' + K[1] + '">' + K[0] + "</span><div><b>" +
           Math.ceil(m.i / 2) + (m.white ? ". " : "... ") + safe(m.san) + " · " + K[2] + "</b><p>" + who + " · " + advText(m.cpAfter) +
           (bad ? (m.best ? ". Better was <b>" + safe(m.best) + "</b>." : ".") + " Lost about " + Math.round(m.loss) + "% winning chances." :
-            m.k === "brilliant" ? ". A standout idea." :
+            m.k === "brilliant" ? ". Brilliant: a strong, hard-to-find move that gives something up for a bigger gain." :
             m.k === "great" ? ". Strong reply." :
             m.k === "book" ? ". Opening theory." : "") +
           "</p></div></div>";
@@ -15169,6 +15305,8 @@ function gmFromPgn(pgn) {
     opening: h.Opening ? { name: h.Opening } : undefined
   };
 }
+window.cnAnalyse = analyse; window.cnClassify = classify;
+window.cnSaveReview = function (id, an) { try { keep("chessnet_review_" + id, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n })); } catch (e) {} };
 window.chessnetReview = {
   async open(gameId, color) {
     const o = overlay("Game review");
@@ -15413,8 +15551,8 @@ async function fillActivity() {
     box.innerHTML = '<div class="act"><h3>Playing now <span>' + playing.length + " of " + online.length + " online</span></h3>" +
       (playing.length ? playing.slice(0, 8).map(x => '<div class="act-r"><span class="dot"></span><b>' + esc(members[x.id].name) + "</b><small>" + esc(members[x.id].team) + "</small>" + (x.playingId ? '<a href="#" data-w="' + esc(x.playingId) + '">Watch</a>' : "") + "</div>").join("") : '<p class="muted">Nobody from your groups is in a game right now.</p>') +
       (online.length > playing.length ? '<p class="muted" style="margin-top:6px">Online and free: ' + online.filter(x => !x.playing).slice(0, 6).map(x => esc(members[x.id].name)).join(", ") + "</p>" : "") +
-      "<h3>Results today</h3>" + (results.length ? results.map(f => row("♟", esc(f.text), esc(f.speed) + " · " + ago(f.at))).join("") : '<p class="muted">No finished games from your groups in the last day yet.</p>') +
-      "<h3>Next club event</h3>" + (ev.length ? ev.map(e => row("🏆", esc(e.n), esc(e.team) + " · " + (e.at < Date.now() ? "live now" : whenText(e.at)))).join("") : '<p class="muted">No club tournament is scheduled yet.</p>') + "</div>";
+      "<h3>Results today</h3>" + (results.length ? results.map(f => row(ico("pawn"), esc(f.text), esc(f.speed) + " · " + ago(f.at))).join("") : '<p class="muted">No finished games from your groups in the last day yet.</p>') +
+      "<h3>Next club event</h3>" + (ev.length ? ev.map(e => row(ico("trophy"), esc(e.n), esc(e.team) + " · " + (e.at < Date.now() ? "live now" : whenText(e.at)))).join("") : '<p class="muted">No club tournament is scheduled yet.</p>') + "</div>";
     box.onclick = e => { const a = e.target.closest("[data-w]"); if (!a) return; e.preventDefault(); if (window.chessnetWatch && window.chessnetWatch.game) window.chessnetWatch.game(a.dataset.w); else window.open("https://lichess.org/" + a.dataset.w, "_blank"); };
   } catch (e) { if (!box.dataset.ready) box.innerHTML = '<p class="muted">Activity could not load. Pull to refresh.</p>'; }
 }
@@ -15432,10 +15570,10 @@ function todayCard() {
   const tile = (ico, big, small, act) => '<button type="button" class="td-t" data-td="' + act + '"><span>' + ico + "</span><b>" + big + "</b><small>" + small + "</small></button>";
   const tiles = [];
   if (T) tiles.push(tile("♟", T.live ? "LIVE" : T.at ? safe(whenText(T.at)) : "Soon", safe(T.title).slice(0, 34), "top"));
-  if (A) tiles.push(tile("🔴", A.playing + " playing", A.online + " online in your groups", "act"));
-  if (A && A.ev) tiles.push(tile("🏆", safe(whenText(A.ev.at)).replace("now", "live now"), safe(A.ev.n).slice(0, 34), "ev"));
-  tiles.push(tile("🎯", goal ? "Goal" : "Set a goal", goal ? goal.kind + " → " + goal.target : "Rating target", "goal"));
-  tiles.push(tile("🧩", "Train", "Fix your mistakes", "train"));
+  if (A) tiles.push(tile(ico("dot"), A.playing + " playing", A.online + " online in your groups", "act"));
+  if (A && A.ev) tiles.push(tile(ico("trophy"), safe(whenText(A.ev.at)).replace("now", "live now"), safe(A.ev.n).slice(0, 34), "ev"));
+  tiles.push(tile(ico("target"), goal ? "Goal" : "Set a goal", goal ? goal.kind + " → " + goal.target : "Rating target", "goal"));
+  tiles.push(tile(ico("puzzle"), "Train", "Fix your mistakes", "train"));
   c.innerHTML = "<h3>" + hello + (me ? ", " + safe(me.split("-")[0]) : "") + '</h3><div class="td-g">' + tiles.join("") + "</div>";
   c.onclick = e => {
     const b = e.target.closest("[data-td]"); if (!b) return; const a = b.dataset.td;
@@ -15485,7 +15623,7 @@ async function predictLeaderboard() {
     const result = {};
     await Promise.all(ids.map(async id => {
       try {
-        const x = await fetch(API + "/api/broadcast/round/" + encodeURIComponent(id) + ".pgn", { headers: HD("application/x-chess-pgn") });
+        const x = await window.cnRoundFetch(id);
         if (!x.ok) return;
         const g = parsePgn(await x.text())[0]; if (!g || g.h.Result === "*") return;
         result[id] = { r: g.h.Result, w: g.h.White, b: g.h.Black };
@@ -15499,7 +15637,7 @@ async function predictLeaderboard() {
       if (x.pick === "draw" ? win === "draw" : win && win === x.pick_name) u.p++;
     });
     const list = Object.values(pts).sort((a, b) => b.p - a.p || a.t - b.t);
-    o.body.innerHTML = list.length ? '<table class="ts-t">' + list.map((u, i) => "<tr><td>" + (["🥇", "🥈", "🥉"][i] || i + 1) + "</td><td>" + safe(u.n) + '</td><td style="text-align:right">' + u.t + " games</td><td><b>" + u.p + "</b></td></tr>").join("") + "</table>" : '<div class="cn-msg">No finished predictions yet. Pick a winner in a live match and come back after the game.</div>';
+    o.body.innerHTML = list.length ? '<table class="ts-t">' + list.map((u, i) => "<tr><td>" + ([ico("medal","gold"), ico("medal","silver"), ico("medal","bronze")][i] || i + 1) + "</td><td>" + safe(u.n) + '</td><td style="text-align:right">' + u.t + " games</td><td><b>" + u.p + "</b></td></tr>").join("") + "</table>" : '<div class="cn-msg">No finished predictions yet. Pick a winner in a live match and come back after the game.</div>';
   } catch (e) { o.body.innerHTML = '<div class="cn-msg">' + safe(e.message) + "</div>"; }
 }
 // ===== RATING GOAL =====
@@ -15532,7 +15670,7 @@ async function goalView() {
     const days = Math.max(1, (Date.now() - g.at) / 864e5), rate = (now - g.start) / days * 7;
     const left = g.target - now;
     const eta = left <= 0 ? "" : rate > 0.5 ? "At this pace: about " + Math.max(1, Math.ceil(left / rate)) + " weeks to go." : "Keep playing: your rating has not moved up yet.";
-    o.body.innerHTML = '<div class="cn-goal"><div class="cn-acc me"><div style="width:120px;height:120px;background:conic-gradient(#f044ad 0 ' + pct + '%,#2a1749 0)"><b style="font-size:26px">' + pct + '%</b></div></div><h3>' + g.kind[0].toUpperCase() + g.kind.slice(1) + " " + now + " → " + g.target + "</h3><p>" + (left <= 0 ? "Goal reached! 🏆 Set a new one." : left + " points to go. Started at " + g.start + ". " + eta) + '</p></div><button type="button" class="cn-btn o" data-r style="width:100%">Change goal</button>';
+    o.body.innerHTML = '<div class="cn-goal"><div class="cn-acc me"><div style="width:120px;height:120px;background:conic-gradient(#f044ad 0 ' + pct + '%,#2a1749 0)"><b style="font-size:26px">' + pct + '%</b></div></div><h3>' + g.kind[0].toUpperCase() + g.kind.slice(1) + " " + now + " → " + g.target + "</h3><p>" + (left <= 0 ? "Goal reached! Set a new one." : left + " points to go. Started at " + g.start + ". " + eta) + '</p></div><button type="button" class="cn-btn o" data-r style="width:100%">Change goal</button>';
     $("[data-r]", o.body).onclick = () => { try { localStorage.removeItem("chessnet_goal"); } catch (e) {} draw(); };
   };
   draw();
@@ -15555,7 +15693,7 @@ function rush() {
     let queue = [];
     try { queue = (await jget("/api/puzzle/batch/" + encodeURIComponent(theme) + "?nb=40&difficulty=normal")).puzzles || []; } catch (e) { o.body.innerHTML = '<p class="cn-msg">Puzzles could not load. ' + safe(e.message) + '</p><button type="button" class="cn-btn" data-b>Back</button>'; $("[data-b]", o.body).onclick = home; return; }
     if (!queue.length) { o.body.innerHTML = '<p class="cn-msg">No puzzles for this theme right now.</p>'; return; }
-    o.body.innerHTML = '<div class="cn-rush-h"><b data-t>3:00</b><span data-s>Score 0</span><span data-x>✖ ✖ ✖</span></div><div id="pz-wrap"><div id="pz-board" class="pz-board cn-rb"></div></div><p class="cn-msg" data-m>Your move.</p>';
+    o.body.innerHTML = '<div class="cn-rush-h"><b data-t>3:00</b><span data-s>Score 0</span><span data-x>'+[0,1,2].map(function(){return ico("x")}).join(" ")+'</span></div><div id="pz-wrap"><div id="pz-board" class="pz-board cn-rb"></div></div><p class="cn-msg" data-m>Your move.</p>';
     const wrap = $("#pz-wrap", o.body);
     wrap.dataset.board = read("chessnet_board_theme") || "space"; wrap.dataset.pieces = read("chessnet_piece_set") || "space";
     const end0 = Date.now() + 180000; let score = 0, strikes = 0, qi = 0, chess, pz, idx, color, sel = null, last = null, busy = false, over = false;
@@ -15577,7 +15715,7 @@ function rush() {
       return false;
     };
     const say = (t, c) => { const m = $("[data-m]", o.body); if (m) { m.textContent = t; m.style.color = c === "good" ? "#55dfa0" : c === "bad" ? "#ff8a94" : ""; } };
-    const hud = () => { const s = $("[data-s]", o.body), x = $("[data-x]", o.body); if (s) s.textContent = "Score " + score; if (x) x.innerHTML = [0, 1, 2].map(i => '<i style="color:' + (i < strikes ? "#ff4d5e" : "#4a3470") + '">✖</i>').join(" "); };
+    const hud = () => { const s = $("[data-s]", o.body), x = $("[data-x]", o.body); if (s) s.textContent = "Score " + score; if (x) x.innerHTML = [0, 1, 2].map(i => '<i style="color:' + (i < strikes ? "#ff4d5e" : "#4a3470") + '">' + ico("x") + '</i>').join(" "); };
     const next = () => { if (!load()) finish(); };
     function tap(sq) {
       if (over || busy) return;
@@ -15734,7 +15872,7 @@ function dailyQuest() {
   const level = Math.floor((life.xp || 0) / 100) + 1;
   const o = overlay("Daily quests");
   const total = quests.reduce((s, q) => s + (st.done.indexOf(q.id) >= 0 ? q.xp : 0), 0);
-  o.body.innerHTML = '<p class="cn-sub">Level ' + level + ' · Lifetime XP ' + (life.xp || 0) + (life.streak ? ' · 🔥 ' + life.streak + ' day streak' : '') + '</p><div class="cn-goal" style="margin-bottom:12px"><h3 style="text-align:center">' + total + " XP today</h3></div>" +
+  o.body.innerHTML = '<p class="cn-sub">Level ' + level + ' · Lifetime XP ' + (life.xp || 0) + (life.streak ? ' · ' + life.streak + ' day streak' : '') + '</p><div class="cn-goal" style="margin-bottom:12px"><h3 style="text-align:center">' + total + " XP today</h3></div>" +
     quests.map(q => {
       const on = st.done.indexOf(q.id) >= 0;
       return '<div class="cn-row" style="grid-template-columns:1fr auto"><div><b>' + q.label + "</b><small>" + q.xp + " XP</small></div>" +
@@ -15847,7 +15985,7 @@ function shareHub() {
       await shareCard("podium", { title: "Tournament", lines: ["#" + (localStorage.getItem("chessnet_last_rank") || "?"), name, "Chessnet arena"], footer: "Challenge me on Chessnet" });
     } else if (k === "streak") {
       let life = {}; try { life = JSON.parse(read("chessnet_quest_life") || "{}"); } catch (e) {}
-      await shareCard("streak", { title: "Quest streak", lines: ["🔥 " + (life.streak || 0) + " days", "Level " + (Math.floor((life.xp || 0) / 100) + 1), (life.xp || 0) + " lifetime XP"] });
+      await shareCard("streak", { title: "Quest streak", lines: [(life.streak || 0) + " days", "Level " + (Math.floor((life.xp || 0) / 100) + 1), (life.xp || 0) + " lifetime XP"] });
     } else if (k === "custom") {
       const t = prompt("What should the card say?");
       if (!t) return;
@@ -16104,10 +16242,10 @@ function liveReactions(gameKey) {
   const paint = () => {
     o.body.innerHTML = '<p class="cn-sub">React while you watch. Saved on this phone so the club can compare notes.</p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">' +
-      [["🔥","Fire"],["👏","Clap"],["😮","Wow"],["♟️","Chess"],["💪","Strong"],["😂","Lol"],["👍","Good"],["❤️","Love"]].map(e => '<button type="button" class="cn-btn o" data-e="' + e[0] + '" style="padding:10px 12px;display:inline-flex;align-items:center;gap:6px"><span style="font-size:18px">' + e[0] + '</span><span style="font-size:12px">' + e[1] + '</span></button>').join("") +
+      [["fire","Fire"],["clap","Clap"],["wow","Wow"],["pawn","Chess"],["bolt","Strong"],["smile","Lol"],["thumb","Good"],["heart","Love"]].map(e => '<button type="button" class="cn-btn o" data-e="' + e[0] + '" style="padding:10px 12px;display:inline-flex;align-items:center;gap:6px"><span style="font-size:18px">' + ico(e[0] === "fire" ? "flame" : e[0]) + '</span><span style="font-size:12px">' + e[1] + '</span></button>').join("") +
       '</div><div data-l></div>';
     const box = $("[data-l]", o.body);
-    box.innerHTML = list.slice(-30).reverse().map(x => '<div class="cn-row"><div><b>' + x.e + '</b> <small>' + new Date(x.t).toLocaleTimeString() + "</small></div></div>").join("") || '<p class="cn-msg">No reactions yet.</p>';
+    box.innerHTML = list.slice(-30).reverse().map(x => '<div class="cn-row"><div><b>' + ico(({"\u{1F525}":"flame",fire:"flame"})[x.e] || (/^[a-z]+$/.test(x.e) ? x.e : "star")) + '</b> <small>' + new Date(x.t).toLocaleTimeString() + "</small></div></div>").join("") || '<p class="cn-msg">No reactions yet.</p>';
     $$("[data-e]", o.body).forEach(b => b.onclick = () => {
       list.push({ e: b.dataset.e, t: Date.now() });
       if (list.length > 100) list = list.slice(-100);
@@ -16354,7 +16492,7 @@ async function badgeStats() {
   return { wins: (u.count && u.count.win) || 0, games: (u.count && u.count.all) || 0, streak: streak, peak: peak, pz: pz, rush: rush, ko: ko, rev: rev };
 }
 function badgeHtml(s) {
-  return '<div class="cn-bd">' + BADGES.map(b => { const on = b[3](s); return '<div class="' + (on ? "on" : "") + '"><i>' + (on ? "★" : "\u{1F512}") + "</i><b>" + safe(b[1]) + "</b><small>" + safe(b[2]) + "</small></div>"; }).join("") + "</div>";
+  return '<div class="cn-bd">' + BADGES.map(b => { const on = b[3](s); return '<div class="' + (on ? "on" : "") + '"><i>' + ico(on ? "medal" : "lock") + "</i><b>" + safe(b[1]) + "</b><small>" + safe(b[2]) + "</small></div>"; }).join("") + "</div>";
 }
 async function badgesView() {
   const o = overlay("Badges"); o.body.innerHTML = '<p class="cn-msg">Checking your progress...</p>';
@@ -16936,5 +17074,220 @@ html.cn-standalone #cn-install-banner{display:none!important}
 .rv-sum-ic{box-shadow:0 0 0 2px rgba(255,255,255,.06)}
 </style>
 
+<script>
+// ===== LIVE BOARDS for a Lichess tournament (mini boards, flags, titles, ratings; tap to open full size) =====
+(function(){
+var FL=window.__cnFlags=window.__cnFlags||{};
+function tok(){try{return localStorage.getItem("chessnet_lichess_token")||""}catch(e){return""}}
+function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+async function flagsFor(ids){
+  var need=ids.filter(function(i){return FL[i]===undefined}).slice(0,300);if(!need.length)return;
+  need.forEach(function(i){FL[i]=""});
+  try{var r=await fetch("https://lichess.org/api/users",{method:"POST",headers:{"Content-Type":"text/plain",Accept:"application/json"},body:need.join(",")});
+    if(!r.ok)return;(await r.json()).forEach(function(u){var pf=u.profile||{};FL[String(u.id).toLowerCase()]=pf.flag||pf.country||""})}catch(e){}
+}
+function fenOf(moves){try{var c=new Chess();String(moves||"").split(" ").filter(Boolean).forEach(function(m){c.move(m,{sloppy:true})});return c.fen()}catch(e){return ""}}
+function pl(u,rating,flip){var us=u&&u.user||{},id=String(us.id||us.name||"").toLowerCase();
+  return '<div class="lv-p"><span class="lv-n">'+(window.cnFlag?window.cnFlag(FL[id]):"")+(us.title?'<span class="cn-td-title">'+esc(us.title)+'</span> ':"")+'<b>'+esc(us.name||"Anonymous")+'</b></span><span class="lv-r">'+esc(rating||"")+'</span></div>'}
+window.cnLiveBoards=function(mount,t,opt){
+  if(!mount)return;opt=opt||{};var kind=t.kind==="swiss"?"swiss":"tournament",cap=12,all=[],busy=false;
+  mount.classList.add("lv");
+  mount.innerHTML='<div class="lv-h"><b>Live boards</b><small data-n></small></div><div class="lv-g" data-g><p class="lv-m">Looking for games in play...</p></div><button type="button" class="lv-more" data-more style="display:none"></button>';
+  var g=mount.querySelector("[data-g]"),n=mount.querySelector("[data-n]"),more=mount.querySelector("[data-more]");
+  more.onclick=function(){cap+=12;paint()};
+  function paint(){
+    if(!all.length){g.innerHTML='<p class="lv-m">No game is being played right now. Boards appear here as soon as pairings start.</p>';n.textContent="";more.style.display="none";return}
+    n.textContent=all.length+" in play";
+    g.innerHTML=all.slice(0,cap).map(function(x){var gm=x.g,w=gm.players.white,b=gm.players.black;
+      var mb=window.cnMiniBoard?window.cnMiniBoard(x.fen,false):"";
+      return '<button type="button" class="lv-c" data-id="'+esc(gm.id)+'"><span class="cn-live lv-live"><i></i>LIVE</span>'+pl(b,b.rating)+mb+pl(w,w.rating)+'</button>'}).join("");
+    g.querySelectorAll(".lv-c").forEach(function(el){el.onclick=function(){if(window.chessnetWatch&&window.chessnetWatch.game)window.chessnetWatch.game(el.dataset.id)}});
+    var rest=all.length-cap;more.style.display=rest>0?"block":"none";more.textContent="Show more boards ("+rest+")";
+  }
+  async function load(){
+    if(!document.body.contains(mount)){clearInterval(mount._lv);return}
+    if(busy||document.hidden)return;busy=true;
+    try{var h={Accept:"application/x-ndjson"},tk=tok();if(tk)h.Authorization="Bearer "+tk;
+      var r=await fetch("https://lichess.org/api/"+kind+"/"+encodeURIComponent(t.id)+"/games?nb=90&moves=true&tags=false&clocks=false&evals=false&opening=false",{headers:h});
+      if(!r.ok)throw new Error("x");
+      var rows=(await r.text()).split("\n").filter(function(l){return l.trim()}).map(function(l){try{return JSON.parse(l)}catch(e){return null}}).filter(Boolean);
+      var live=rows.filter(function(x){return(x.status==="started"||x.status==="created")&&x.players&&x.players.white&&x.players.black});
+      live.sort(function(a,b){return Math.max(b.players.white.rating||0,b.players.black.rating||0)-Math.max(a.players.white.rating||0,a.players.black.rating||0)});
+      var ids=[];live.slice(0,36).forEach(function(x){["white","black"].forEach(function(c){var u=x.players[c].user;if(u)ids.push(String(u.id||u.name).toLowerCase())})});
+      await flagsFor(ids);
+      all=live.map(function(x){return{g:x,fen:fenOf(x.moves)}});paint();
+    }catch(e){if(!all.length)g.innerHTML='<p class="lv-m">Live boards are not available right now.</p>'}
+    busy=false;
+  }
+  load();mount._lv=setInterval(load,opt.every||12000);
+};
+})();
+</script>
+<style>
+.lv{margin-top:12px;text-align:left}.lv-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px}.lv-h b{font-size:15px}.lv-h small{color:#cbb5ff;font-size:12px}
+.lv-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lv-c{position:relative;display:flex;flex-direction:column;gap:5px;background:#1b1232;border:1px solid #34264f;border-radius:14px;padding:8px;color:#eadfff;font-family:inherit;text-align:left;cursor:pointer;min-width:0}
+.lv-c:active{transform:scale(.98)}.lv-c .cn-mb{max-width:none}.lv-c .cn-mb i{font-size:clamp(8px,2.6vw,13px)}
+.lv-p{display:flex;justify-content:space-between;gap:4px;font-size:11.5px;min-width:0}.lv-n{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}.lv-n b{font-weight:700}.lv-r{color:#cbb5ff;flex:none}
+.lv-live{align-self:flex-start;font-size:9px}
+.lv-m{grid-column:1/-1;color:#cbb5ff;font-size:13px;text-align:center;margin:8px 0}
+.lv-more{width:100%;margin-top:8px;padding:11px;border-radius:12px;border:1px solid #3b2a63;background:#1b1232;color:#eadfff;font-weight:700;font-family:inherit}
+</style>
+<script>
+// ===== TOURNAMENT REPORT: instant statistics + real engine check of the key games =====
+(function(){
+function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function nm(s){return s&&s.user?(s.user.name||s.user.id):(s&&s.name)||"Player"}
+function rt(s){return s&&(s.rating||(s.user&&s.user.rating))||null}
+function plies(g){return g.moves?String(g.moves).split(/\s+/).filter(Boolean).length:(g.ply||0)}
+function card(color,icon,title,body){return '<div class="cn-report-card" style="border-left-color:'+color+'"><div class="cn-report-t">'+(icon?window.ico(icon)+" ":"")+title+'</div><div>'+body+'</div></div>'}
+function pct(a,b){return b?Math.round(a/b*100):0}
+window.chessnetFastTournamentAnalysis=async function(opts){
+  opts=opts||{};var box=opts.out;if(!box)return;
+  var kind=opts.kind==="swiss"?"swiss":"tournament";
+  var base=opts.base||("https://lichess.org/api/"+kind+"/"+encodeURIComponent(opts.id));
+  var hd=Object.assign({Accept:"application/x-ndjson"},opts.headers?opts.headers():{});
+  box.innerHTML='<div class="cn-msg">Reading every game of the tournament...</div>';
+  try{
+    var rg=await fetch(base+"/games?moves=true&tags=true&opening=true&evals=true&accuracy=true&clocks=false",{headers:hd});
+    if(!rg.ok)throw new Error("Could not load the games ("+rg.status+")");
+    var games=(await rg.text()).split("\n").filter(Boolean).map(function(l){try{return JSON.parse(l)}catch(e){return null}}).filter(Boolean)
+      .filter(function(g){return g.players&&g.players.white&&g.players.black&&g.status!=="created"&&g.status!=="started"&&g.status!=="aborted"&&g.status!=="noStart"});
+    var rows=[];try{var rr=await fetch(base+"/results?nb=40",{headers:hd});if(rr.ok)rows=(await rr.text()).split("\n").filter(Boolean).map(function(l){try{return JSON.parse(l)}catch(e){return null}}).filter(Boolean)}catch(e){}
+    if(!games.length){box.innerHTML='<div class="cn-msg">No finished games to report on yet.</div>';return}
+    // ---- statistics ----
+    var P={},ww=0,bw=0,dr=0,tp=0,sumR=0,nR=0,ops={},up=null,longest=null,quick=null,byId={};
+    games.forEach(function(g){
+      byId[g.id]=g;var w=nm(g.players.white),b=nm(g.players.black),wr=rt(g.players.white),br=rt(g.players.black),n=plies(g);tp+=n;
+      [[w,wr,"white"],[b,br,"black"]].forEach(function(x){var p=P[x[0]]||(P[x[0]]={n:x[0],g:0,w:0,l:0,d:0,rating:x[1],seq:[],title:g.players[x[2]].user&&g.players[x[2]].user.title||""});p.g++;if(x[1]){p.rating=x[1];sumR+=x[1];nR++}
+        if(g.players[x[2]].user&&g.players[x[2]].user.title)p.title=g.players[x[2]].user.title});
+      var on=(g.opening&&g.opening.name||"Unknown").split(":")[0];var o=ops[on]||(ops[on]={n:on,c:0,w:0,d:0,b:0});o.c++;
+      var res;
+      if(g.winner==="white"){ww++;P[w].w++;P[b].l++;o.w++;res=[1,0];if(wr&&br&&br-wr>=80&&(!up||br-wr>up.m))up={win:w,lose:b,m:br-wr,id:g.id,c:"white",wr:wr,br:br}}
+      else if(g.winner==="black"){bw++;P[b].w++;P[w].l++;o.b++;res=[0,1];if(wr&&br&&wr-br>=80&&(!up||wr-br>up.m))up={win:b,lose:w,m:wr-br,id:g.id,c:"black",wr:br,br:wr}}
+      else{dr++;P[w].d++;P[b].d++;o.d++;res=[.5,.5]}
+      var t=g.createdAt||0;P[w].seq.push([t,res[0]]);P[b].seq.push([t,res[1]]);
+      if(!longest||n>plies(longest))longest=g;
+      if(g.winner&&n>=12&&(!quick||n<plies(quick)))quick=g;
+    });
+    var names=Object.keys(P),list=names.map(function(k){return P[k]});
+    list.forEach(function(p){p.seq.sort(function(a,b){return a[0]-b[0]});var cur=0,best=0;p.seq.forEach(function(x){if(x[1]===1){cur++;best=Math.max(best,cur)}else cur=0});p.streak=best;p.pts=p.w+p.d/2});
+    var iron=list.slice().sort(function(a,b){return b.g-a.g})[0];
+    var streak=list.slice().sort(function(a,b){return b.streak-a.streak})[0];
+    var unb=list.filter(function(p){return p.g>=4&&p.l===0}).sort(function(a,b){return b.pts-a.pts}).slice(0,3);
+    var perf=rows.filter(function(r){return r.performance}).sort(function(a,b){return b.performance-a.performance})[0];
+    var out=[];
+    out.push('<div class="cn-lab">Tournament report</div>');
+    var cards=[];
+    cards.push(card("#f044ad","trophy","At a glance","<b>"+games.length+"</b> games · <b>"+names.length+"</b> players · average rating <b>"+(nR?Math.round(sumR/nR):"-")+"</b><br>White won "+pct(ww,games.length)+"% · Black "+pct(bw,games.length)+"% · draws "+pct(dr,games.length)+"% · average game "+Math.round(tp/games.length/2)+" moves"));
+    if(rows.length>=1){cards.push(card("#ffd34d","medal","Podium",rows.slice(0,3).map(function(r,i){return '<b>'+(i+1)+'. '+esc(r.username)+'</b> '+(r.score!=null?r.score:r.points)+' pts'+(r.performance?' · performance '+r.performance:'')}).join("<br>")))}
+    var aw=[];
+    if(perf)aw.push("<b>Best performance</b>: "+esc(perf.username)+" ("+perf.performance+")");
+    if(up)aw.push('<b>Giant killer</b>: '+esc(up.win)+' ('+up.wr+') beat '+esc(up.lose)+' ('+up.br+') <a href="#" data-rv="'+esc(up.id)+'" data-c="'+up.c+'">Review</a>');
+    if(streak&&streak.streak>=3)aw.push("<b>On fire</b>: "+esc(streak.n)+" won "+streak.streak+" games in a row");
+    if(unb.length)aw.push("<b>Unbeaten</b>: "+unb.map(function(p){return esc(p.n)+" ("+p.w+"W "+p.d+"D)"}).join(", "));
+    if(iron&&iron.g>=3)aw.push("<b>Iron player</b>: "+esc(iron.n)+" played "+iron.g+" games");
+    if(longest)aw.push('<b>Marathon</b>: '+esc(nm(longest.players.white))+" vs "+esc(nm(longest.players.black))+", "+Math.ceil(plies(longest)/2)+' moves <a href="#" data-rv="'+esc(longest.id)+'" data-c="white">Review</a>');
+    if(quick)aw.push('<b>Quickest win</b>: '+esc(nm(quick.winner==="white"?quick.players.white:quick.players.black))+" in "+Math.ceil(plies(quick)/2)+' moves <a href="#" data-rv="'+esc(quick.id)+'" data-c="'+quick.winner+'">Review</a>');
+    cards.push(card("#55dfa0","star","Awards",aw.join("<br>")));
+    var ol=Object.keys(ops).map(function(k){return ops[k]}).filter(function(o){return o.n!=="Unknown"}).sort(function(a,b){return b.c-a.c}).slice(0,6);
+    if(ol.length)cards.push(card("#9e8db8","book","Openings played",'<table class="cn-ot"><tr><th>Opening</th><th>Games</th><th>W / D / B</th></tr>'+ol.map(function(o){return"<tr><td>"+esc(o.n)+"</td><td>"+o.c+"</td><td>"+pct(o.w,o.c)+" / "+pct(o.d,o.c)+" / "+pct(o.b,o.c)+"</td></tr>"}).join("")+"</table>"));
+    out.push('<div class="cn-report">'+cards.join("")+'</div>');
+    out.push('<div data-deep><div class="cn-report-card" style="border-left-color:#1bd8c0"><div class="cn-report-t">'+window.ico("eye")+' Engine check</div><div data-dp>Preparing...</div><div class="cn-bar"><i data-bar style="width:0"></i></div></div></div>');
+    box.innerHTML=out.join("");
+    function wire(){box.querySelectorAll("[data-rv]").forEach(function(a){a.onclick=function(e){e.preventDefault();window.chessnetReview&&window.chessnetReview.open(a.dataset.rv,a.dataset.c||"white")}})}
+    wire();
+    // ---- engine check of the key games ----
+    if(!window.cnAnalyse||!window.cnClassify){box.querySelector("[data-dp]").textContent="Engine check is not available here.";return}
+    var cand=[],seen={};
+    function add(g){if(g&&!seen[g.id]&&plies(g)>=16){seen[g.id]=1;cand.push(g)}}
+    games.filter(function(g){return Array.isArray(g.analysis)}).forEach(add); // Lichess already analysed these: free
+    if(up)add(byId[up.id]);
+    var top3=rows.slice(0,3).map(function(r){return String(r.username).toLowerCase()});
+    games.filter(function(g){return top3.indexOf(nm(g.players.white).toLowerCase())>=0||top3.indexOf(nm(g.players.black).toLowerCase())>=0}).sort(function(a,b){return plies(b)-plies(a)}).forEach(add);
+    games.slice().sort(function(a,b){return plies(b)-plies(a)}).forEach(add);
+    cand=cand.slice(0,18);
+    var dp=box.querySelector("[data-dp]"),bar=box.querySelector("[data-bar]");
+    var acc={},brill=[],blund=null,comeback=null,done=0,srcNote="",noEngine=0;
+    for(var i=0;i<cand.length;i++){
+      if(!document.body.contains(box))return;
+      var g=cand[i];dp.textContent="Checking game "+(i+1)+" of "+cand.length+": "+nm(g.players.white)+" vs "+nm(g.players.black);
+      try{
+        var an=await window.cnAnalyse(g,function(a,n){bar.style.width=Math.round((i+a/Math.max(1,n))/cand.length*100)+"%"});
+        window.cnClassify(an);window.cnSaveReview&&window.cnSaveReview(g.id,an);
+        if(!/Stockfish|Lichess computer/.test(an.source||""))noEngine++;
+        srcNote=an.source||srcNote;
+        ["white","black"].forEach(function(c){var nmc=nm(g.players[c]),ms=an.moves.filter(function(m){return m.white===(c==="white")});
+          if(ms.length>=8){var a=acc[nmc]||(acc[nmc]={n:nmc,s:0,c:0});a.s+=ms.reduce(function(x,m){return x+m.acc},0)/ms.length;a.c++}
+          ms.forEach(function(m){if(m.k==="brilliant")brill.push({p:nmc,san:m.san,no:Math.ceil(m.i/2),id:g.id,c:c});
+            if(m.k==="blunder"&&(!blund||m.loss>blund.loss))blund={p:nmc,san:m.san,no:Math.ceil(m.i/2),loss:m.loss,id:g.id,c:c}});
+          if(g.winner===c){var low=Math.min.apply(null,an.cps.map(function(cp){var w=50+50*(2/(1+Math.exp(-0.00368208*cp))-1);return c==="white"?w:100-w}));
+            if(low<=15&&(!comeback||low<comeback.low))comeback={p:nmc,low:low,id:g.id,c:c}}});
+      }catch(e){}
+      done++;bar.style.width=Math.round(done/cand.length*100)+"%";
+      if(i===0&&noEngine===1&&cand.length>5){cand=cand.slice(0,6)}
+    }
+    var al=Object.keys(acc).map(function(k){return{n:k,a:acc[k].s/acc[k].c,c:acc[k].c}}).sort(function(a,b){return b.a-a.a}).slice(0,6);
+    var h=[];
+    if(al.length)h.push(card("#1bd8c0","target","Most accurate players",al.map(function(x,i){return"<b>"+(i+1)+". "+esc(x.n)+"</b> "+x.a.toFixed(1)+"% <small>("+x.c+" game"+(x.c>1?"s":"")+")</small>"}).join("<br>")));
+    if(brill.length)h.push(card("#1bd8c0","spark","Brilliant moves",brill.slice(0,6).map(function(b){return"<b>"+esc(b.p)+"</b> played "+esc(b.san)+" on move "+b.no+' <a href="#" data-rv="'+esc(b.id)+'" data-c="'+b.c+'">Review</a>'}).join("<br>")));
+    if(comeback)h.push(card("#5b9dff","up","Best comeback","<b>"+esc(comeback.p)+"</b> won after being almost lost (only "+Math.round(comeback.low)+'% winning chances) <a href="#" data-rv="'+esc(comeback.id)+'" data-c="'+comeback.c+'">Review</a>'));
+    if(blund)h.push(card("#ff4d5e","x","Costliest blunder","<b>"+esc(blund.p)+"</b> played "+esc(blund.san)+" on move "+blund.no+", losing about "+Math.round(blund.loss)+'% winning chances <a href="#" data-rv="'+esc(blund.id)+'" data-c="'+blund.c+'">Review</a>'));
+    var ds=box.querySelector("[data-deep]");
+    ds.innerHTML='<div class="cn-report">'+h.join("")+'</div><p class="cn-msg">Engine check of the '+done+' key games ('+esc(srcNote||"engine")+'). The other '+(games.length-done)+' games are included in the statistics only. Tap Review on any line to see the full board.</p>';
+    wire();
+  }catch(e){box.innerHTML='<div class="cn-msg">'+esc(e&&e.message||"The report could not be made.")+'</div>'}
+};
+})();
+</script>
+<style>.cn-bar{height:6px;border-radius:4px;background:#2a1749;margin-top:8px;overflow:hidden}.cn-bar i{display:block;height:100%;background:linear-gradient(90deg,#1bd8c0,#f044ad);transition:width .3s}.cn-ot{width:100%;font-size:12px;border-collapse:collapse}.cn-ot th{text-align:left;color:#cbb5ff;font-weight:600}.cn-ot td,.cn-ot th{padding:3px 4px}.cn-report-card a{color:#7ffff0}</style>
+<script>
+// ===== FAST LICHESS GAME SYNC: a game you finish on Lichess shows up here within seconds =====
+(function(){
+var KEY="chessnet_seen_game",busy=false,wait=0,last=0;
+function me(){try{return localStorage.getItem("chessnet_lichess_name")||""}catch(e){return""}}
+function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function card(g,u){
+  var w=g.players.white,b=g.players.black,mine=(w.user&&w.user.id===u.toLowerCase())?"white":"black",opp=mine==="white"?b:w,my=mine==="white"?w:b;
+  var res=!g.winner?"Draw":g.winner===mine?"Won":"Lost",diff=my.ratingDiff!=null?(my.ratingDiff>0?"+":"")+my.ratingDiff:"";
+  var on=(opp.user&&opp.user.name)||"Anonymous";
+  var old=document.getElementById("cn-sync");if(old)old.remove();
+  var d=document.createElement("div");d.id="cn-sync";
+  d.innerHTML='<div class="cn-sy-i">'+window.ico("pawn")+'</div><div class="cn-sy-t"><b>New game added</b><span>'+res+' vs '+esc(on)+' · '+esc(g.speed||"")+(diff?' · '+diff:'')+'</span></div><button type="button" data-r>Review</button><button type="button" class="x" data-x aria-label="Dismiss">'+window.ico("x")+'</button>';
+  document.body.appendChild(d);
+  d.querySelector("[data-x]").onclick=function(){d.remove()};
+  d.querySelector("[data-r]").onclick=function(){d.remove();if(window.chessnetReview)window.chessnetReview.open(g.id,mine)};
+  setTimeout(function(){if(d.isConnected)d.remove()},12000);
+  try{window.chessnetSound&&window.chessnetSound.play("notify")}catch(e){}
+}
+async function check(){
+  var u=me();if(!u||document.hidden||busy||!navigator.onLine||Date.now()<wait)return;
+  busy=true;
+  try{
+    var r=await fetch("https://lichess.org/api/games/user/"+encodeURIComponent(u)+"?max=1&moves=false&finished=true&opening=false",{headers:{Accept:"application/x-ndjson"}});
+    if(r.status===429){wait=Date.now()+60000;busy=false;return}
+    if(!r.ok){busy=false;return}
+    var t=(await r.text()).split("\n").filter(Boolean)[0];if(!t){busy=false;return}
+    var g=JSON.parse(t),seen="";try{seen=localStorage.getItem(KEY)||""}catch(e){}
+    if(g.id!==seen){try{localStorage.setItem(KEY,g.id)}catch(e){}
+      if(seen){card(g,u);try{window.cnRefreshGames&&window.cnRefreshGames()}catch(e){}window.dispatchEvent(new CustomEvent("chessnet:newgame",{detail:g}))}}
+  }catch(e){}
+  busy=false;
+}
+setInterval(check,10000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});
+window.addEventListener("focus",check);window.addEventListener("online",check);
+setTimeout(check,2500);
+window.cnSyncNow=check;
+})();
+</script>
+<style>
+#cn-sync{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:6000;display:flex;align-items:center;gap:10px;background:#1b1232;border:1px solid #1bd8c0;border-radius:16px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.5);animation:cnSy .3s ease;color:#eadfff}
+#cn-sync .cn-sy-i{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#f044ad,#a51c91);display:flex;align-items:center;justify-content:center;flex:none}
+#cn-sync .cn-sy-t{flex:1;min-width:0;display:flex;flex-direction:column;font-size:12px}#cn-sync .cn-sy-t b{font-size:14px}
+#cn-sync button{border:0;border-radius:10px;padding:9px 14px;font-weight:800;font-family:inherit;background:#1bd8c0;color:#04201e}
+#cn-sync button.x{background:transparent;color:#cbb5ff;padding:6px}
+@keyframes cnSy{from{transform:translateY(-20px);opacity:0}}
+</style>
 </body>
 </html>
