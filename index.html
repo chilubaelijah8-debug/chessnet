@@ -4199,12 +4199,6 @@ loadChessnetSettings();
   function apply() {
     panel.dataset.board = board;
     panel.dataset.pieces = pieces;
-    try {
-      document.documentElement.setAttribute("data-board", board);
-      document.documentElement.setAttribute("data-pieces", pieces);
-      document.body.setAttribute("data-board", board);
-      document.body.setAttribute("data-pieces", pieces);
-    } catch (e) {}
 
     boardBox.querySelectorAll(".theme-option").forEach(button => {
       button.classList.toggle("active", button.dataset.id === board);
@@ -13163,32 +13157,9 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
     let s = 0; (fen.split(" ")[0] || "").split("").forEach(c => { const v = matVal[c.toLowerCase()]; if (v) s += c === c.toLowerCase() ? -v : v; }); return s;
   }
   function wBoard(fen, lm) {
-    const rows = (fen.split(" ")[0] || "").split("/");
-    const hl = lm && lm.length >= 4 ? [lm.slice(0, 2), lm.slice(2, 4)] : [];
-    // Build grid rank8→1
-    const grid = [];
-    for (let ri = 0; ri < 8; ri++) {
-      const row = []; let f = 0;
-      for (const c of (rows[ri] || "")) {
-        const n = parseInt(c, 10);
-        if (n) { for (let k = 0; k < n; k++) row[f++] = ""; }
-        else row[f++] = c;
-      }
-      while (row.length < 8) row.push("");
-      grid.push(row);
-    }
-    let html = "";
-    for (let ri = 0; ri < 8; ri++) {
-      for (let f = 0; f < 8; f++) {
-        const ch = grid[ri][f] || "";
-        const sq = "abcdefgh"[f] + (8 - ri);
-        const dark = (f + ri) % 2 === 1; // a8 light when ri=0,f=0 → light; a1 is dark
-        // FEN rank8 row0: a8 is light → (0+0)%2===0 → light. Good with dark = odd.
-        html += '<i class="' + (dark ? "d" : "l") + (hl.indexOf(sq) >= 0 ? " h" : "") +
-          (ch ? (ch === ch.toUpperCase() ? " w" : " k") : "") + '">' +
-          (ch ? (glyph[ch] || "") : "") + "</i>";
-      }
-    }
+    const rows = (fen.split(" ")[0] || "").split("/"); let html = "";
+    const hl = lm ? [lm.slice(0, 2), lm.slice(2, 4)] : [];
+    rows.forEach((row, ri) => { let f = 0; row.split("").forEach(c => { const n = parseInt(c, 10); const put = ch => { const sq = "abcdefgh"[f] + (8 - ri); html += '<i class="' + ((f + ri) % 2 ? "d" : "l") + (hl.indexOf(sq) >= 0 ? " h" : "") + (ch && ch === ch.toUpperCase() ? " w" : " k") + '">' + (ch ? glyph[ch] : "") + "</i>"; f++; }; if (n) for (let k = 0; k < n; k++) put(""); else put(c); }); });
     return html;
   }
   const clk = s => { if (s == null) return ""; s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
@@ -13206,18 +13177,10 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   const paintEval = (v, src) => {
     const c = Math.max(-6, Math.min(6, v)), pct = 50 + c / 6 * 50;
     $("#nlw-w", W).style.width = pct + "%";
-    const el = $("#nlw-ev", W);
-    const abs = Math.abs(v);
-    let label, cls;
-    if (abs < 0.3) { label = "Equal position"; cls = "nlw-even"; }
-    else if (abs < 1.2) { label = (v > 0 ? "White slightly better" : "Black slightly better") + " (+" + abs.toFixed(1) + ")"; cls = v > 0 ? "nlw-white" : "nlw-black"; }
-    else if (abs < 3) { label = (v > 0 ? "White is better" : "Black is better") + " (+" + abs.toFixed(1) + ")"; cls = v > 0 ? "nlw-white" : "nlw-black"; }
-    else { label = (v > 0 ? "White is winning" : "Black is winning") + " (+" + abs.toFixed(1) + ")"; cls = v > 0 ? "nlw-white" : "nlw-black"; }
-    if (el) { el.textContent = label; el.className = cls; }
-    const srcEl = $("#nlw-src", W); if (srcEl) srcEl.textContent = src;
+    $("#nlw-ev", W).textContent = Math.abs(v) < 0.25 ? "Even" : (v > 0 ? "White" : "Black") + " +" + Math.abs(v).toFixed(1);
+    $("#nlw-src", W).textContent = src;
     const pts = hist.slice(-60), n = Math.max(pts.length - 1, 1);
-    const poly = $("#nlw-l", W);
-    if (poly) poly.setAttribute("points", pts.map((x, i) => (i / n * 320).toFixed(1) + "," + (45 - Math.max(-6, Math.min(6, x)) / 6 * 42).toFixed(1)).join(" "));
+    $("#nlw-l", W).setAttribute("points", pts.map((x, i) => (i / n * 320).toFixed(1) + "," + (45 - Math.max(-6, Math.min(6, x)) / 6 * 42).toFixed(1)).join(" "));
   };
   async function evalFen(fen, seq) {
     let v = null, src = "Material count";
@@ -13300,27 +13263,8 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
           tries = 0;
         } else tries++;
       } catch (e) { tries++; }
-      if (tries >= 8 && !got) {
-        // Last try: plain TV-style endpoint / public page scrape via export again
-        try {
-          const r2 = await fetch(API + "/api/stream/game/" + encodeURIComponent(id), { headers: { Accept: "application/x-ndjson" } });
-          if (r2.ok) {
-            const t = await Promise.race([r2.text(), new Promise((_, rej) => setTimeout(() => rej(), 2500))]).catch(() => "");
-            const line = String(t || "").split("\n").find(l => l.trim());
-            if (line) {
-              const ev = JSON.parse(line);
-              if (ev.fen) { apply({ fen: ev.fen, lm: ev.lm || ev.lastMove }); tries = 0; }
-              if (ev.players) wPlayers([{ color: "white", user: (ev.players.white||{}).user, rating: (ev.players.white||{}).rating }, { color: "black", user: (ev.players.black||{}).user, rating: (ev.players.black||{}).rating }]);
-            }
-          }
-        } catch (e) {}
-        if (!got) {
-          msg('Could not load this game. It may have ended or the id is wrong. <button type="button" class="nl-go" id="nlw-retry">Try again</button>');
-          const bt = $("#nlw-retry", W); if (bt) bt.onclick = () => watchGame(id);
-          return;
-        }
-      }
-      if (!over) setTimeout(poll, got ? 3000 : 1000);
+      if (tries >= 4 && !got) { msg('Could not load this game. It may have just ended. <button type="button" class="nl-go" id="nlw-retry">Try again</button>'); const bt = $("#nlw-retry", W); if (bt) bt.onclick = () => watchGame(id); return; }
+      if (!over) setTimeout(poll, got ? 4000 : 1500);
     };
     setTimeout(poll, 1200);
   }
@@ -14467,33 +14411,10 @@ async function cloudEval(fen) {
 function advText(cp) { return Math.abs(cp) < 30 ? "Equal" : (cp > 0 ? "White" : "Black") + " +" + (Math.abs(cp) >= 9000 ? "M" : (Math.abs(cp) / 100).toFixed(1)); }
 function miniBoard(fen, flip, hl) {
   const rows = (fen || "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR").split(" ")[0].split("/");
-  // Build rank 8→1, file a→h (standard FEN order)
-  const grid = [];
-  for (let r = 0; r < 8; r++) {
-    const row = [];
-    let c = 0;
-    for (const ch of (rows[r] || "")) {
-      if (/\d/.test(ch)) { for (let i = 0; i < +ch; i++) row[c++] = ""; }
-      else row[c++] = ch;
-    }
-    while (row.length < 8) row.push("");
-    grid.push(row);
-  }
-  // Display order
-  const ranks = flip ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
-  const files = flip ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
-  let html = '<div class="cn-mb">';
-  ranks.forEach((r, ri) => {
-    files.forEach((f, fi) => {
-      const ch = grid[r][f] || "";
-      // Square color from real board coordinates (a1 is dark)
-      const dark = (r + f) % 2 === 1;
-      const idx = r * 8 + f;
-      const cls = (dark ? "d" : "l") + ((hl && hl[idx]) ? " " + hl[idx] : "");
-      html += '<i class="' + cls + '">' + (ch ? '<b class="' + (ch === ch.toLowerCase() ? "bk" : "wh") + '">' + (GLY[ch.toLowerCase()] || "") + "</b>" : "") + "</i>";
-    });
-  });
-  return html + "</div>";
+  let sq = [];
+  rows.forEach((row, r) => { let c = 0; for (const ch of row) { if (/\d/.test(ch)) { for (let i = 0; i < +ch; i++) { sq.push([r, c++, ""]); } } else sq.push([r, c++, ch]); } });
+  if (flip) sq = sq.reverse().map(x => x);
+  return '<div class="cn-mb">' + sq.map(x => '<i class="' + ((x[0] + x[1]) % 2 ? "d" : "l") + ((hl && hl[x[0] * 8 + x[1]]) ? " " + hl[x[0] * 8 + x[1]] : "") + '">' + (x[2] ? '<b class="' + (x[2] === x[2].toLowerCase() ? "bk" : "wh") + '">' + GLY[x[2].toLowerCase()] + "</b>" : "") + "</i>").join("") + "</div>";
 }
 window.cnMiniBoard = miniBoard;
 function evalBar(cp, src) {
@@ -14756,7 +14677,7 @@ function openClassic(g) {
   o.body.innerHTML = '<p class="cn-sub">' + safe(g.s) + " · " + safe(g.r) + '</p><div data-bd></div><div class="cn-cn"><button type="button" class="cn-btn o" data-a="s">'+ico("first")+'</button><button type="button" class="cn-btn o" data-a="p">'+ico("prev")+'</button><button type="button" class="cn-btn" data-a="auto">'+ico("play")+' Play</button><button type="button" class="cn-btn o" data-a="n">'+ico("next")+'</button><button type="button" class="cn-btn o" data-a="e">'+ico("last")+'</button></div><p class="cn-sub" data-mv></p>' +
     (sans.length < g.p.split(" ").length ? '<p class="cn-sub">Replay stops at move ' + sans.length + ".</p>" : "");
   const draw = () => {
-    $("[data-bd]", o.body).innerHTML = miniBoard(fens[i], false);
+    $("[data-bd]", o.body).innerHTML = miniBoard(fens[i]);
     $("[data-mv]", o.body).textContent = i ? "Move " + Math.ceil(i / 2) + (i % 2 ? ". " : "... ") + sans[i - 1] + "  (" + i + "/" + sans.length + ")" : "Start position";
   };
   const stop = () => { clearInterval(timer); timer = null; const b = $('[data-a="auto"]', o.body); if (b) b.innerHTML = ico("play") + " Play"; };
@@ -15342,7 +15263,7 @@ function reviewScreen(o, gm, an, color) {
         '<button type="button" class="rv-back-sum" data-sum>‹ Summary</button>' +
         '<div class="rv-pl"><span><b>' + safe(nm(flip ? "white" : "black")) + "</b> " + safe(rt(flip ? "white" : "black")) +
         '</span><em>' + (flip === me ? (myAcc != null ? myAcc + "%" : "—") : (opAcc != null ? opAcc + "%" : "—")) + " accuracy</em></div>" +
-        '<div class="rv-bw"><div class="rv-eb"><div data-eb></div></div><div class="rv-board-wrap"><div data-bd></div><svg class="rv-arrows" data-ar viewBox="0 0 8 8" preserveAspectRatio="none"></svg></div></div>' +
+        '<div class="rv-bw"><div class="rv-eb"><div data-eb></div></div><div data-bd></div></div>' +
         '<div class="rv-pl"><span><b>' + safe(nm(flip ? "black" : "white")) + "</b> " + safe(rt(flip ? "black" : "white")) +
         '</span><em>' + (flip !== me ? (myAcc != null ? myAcc + "%" : "—") : (opAcc != null ? opAcc + "%" : "—")) + " accuracy</em></div>" +
         '<div class="rv-lbl" data-l></div>' +
@@ -15370,35 +15291,10 @@ function reviewScreen(o, gm, an, color) {
         const bs = moveSquares(m.before, m.best);
         if (bs) { hl[bs[0]] = "bfrom"; hl[bs[1]] = "bto"; }
       }
-      $("[data-bd]", o.body).innerHTML = miniBoard(fen, flip, hl);
-      // Move arrows (played move + best move when hinting)
-      const ar = $("[data-ar]", o.body);
-      if (ar) {
-        const fileOf = sq => "abcdefgh".indexOf(sq[0]);
-        const rankOf = sq => 8 - parseInt(sq[1], 10); // 0 = rank 8
-        const pt = sq => {
-          let f = fileOf(sq), r = rankOf(sq);
-          if (flip) { f = 7 - f; r = 7 - r; }
-          return [f + 0.5, r + 0.5];
-        };
-        const arrows = [];
-        if (m) {
-          const sq = moveSquares(m.before, m.san);
-          if (sq) {
-            const a = pt(sq[0]), b = pt(sq[1]);
-            const col = (KIND[m.k] && KIND[m.k][1]) || "#55dfa0";
-            arrows.push('<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+col+'" stroke-width="0.22" marker-end="url(#rvArr)"/>');
-          }
-          if (hint && m.best) {
-            const bs = moveSquares(m.before, m.best);
-            if (bs) {
-              const a = pt(bs[0]), b = pt(bs[1]);
-              arrows.push('<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#5b9dff" stroke-width="0.18" stroke-dasharray="0.15 0.12" marker-end="url(#rvArrB)"/>');
-            }
-          }
-        }
-        ar.innerHTML = '<defs><marker id="rvArr" markerWidth="3" markerHeight="3" refX="2.2" refY="1.5" orient="auto"><path d="M0,0 L3,1.5 L0,3 z" fill="#55dfa0"/></marker><marker id="rvArrB" markerWidth="3" markerHeight="3" refX="2.2" refY="1.5" orient="auto"><path d="M0,0 L3,1.5 L0,3 z" fill="#5b9dff"/></marker></defs>' + arrows.join("");
-      }
+      $("[data-bd]", o.body).innerHTML = miniBoard(
+        fen, flip,
+        flip ? Object.fromEntries(Object.entries(hl).map(([k, v]) => [63 - Number(k), v])) : hl
+      );
       const cp = i ? m.cpAfter : (an.cps && an.cps[0]) || 0;
       const w = winPct(cp);
       const eb = $("[data-eb]", o.body);
@@ -15413,23 +15309,13 @@ function reviewScreen(o, gm, an, color) {
         const K = KIND[m.k] || KIND.good;
         const who = m.white === me ? "Your move" : "Opponent's move";
         const bad = ["inaccuracy", "mistake", "miss", "blunder"].includes(m.k);
-        const tip =
-          m.k === "masterpiece" ? "Masterpiece: a deliberate sacrifice that turns the game." :
-          m.k === "brilliant" ? "Brilliant: a hard-to-find idea that works." :
-          m.k === "great" ? "Great reply that punishes the last error." :
-          m.k === "best" ? "The engine's top choice here." :
-          m.k === "excellent" ? "A strong, solid move." :
-          m.k === "good" ? "A fine practical move." :
-          m.k === "book" ? "Opening theory — still in known lines." :
-          m.k === "inaccuracy" ? "Slightly inaccurate; some advantage was given away." :
-          m.k === "mistake" ? "A mistake the opponent can use." :
-          m.k === "miss" ? "A miss — a chance to punish was not taken." :
-          m.k === "blunder" ? "A blunder with a large evaluation swing." : "";
-        l.innerHTML = '<div class="rv-comment' + (m.k === "masterpiece" ? " rv-kb" : "") + '"><div class="rv-tag"><span class="rv-ic' + (m.k === "masterpiece" ? " mast" : "") + '" style="background:' + K[1] + '">' + K[0] + "</span> " +
-          Math.ceil(m.i / 2) + (m.white ? ". " : "... ") + safe(m.san) + " is " + String(K[2]).toLowerCase() + "</div><p>" +
-          who + " · " + advText(m.cpAfter) + ". " + tip +
-          (bad && m.best ? " Better was <b>" + safe(m.best) + "</b> (lost ~" + Math.round(m.loss) + "%)." : "") +
-          "</p></div>";
+        l.innerHTML = '<div class="rv-k' + (m.k === "masterpiece" ? " rv-kb" : "") + '"><span class="rv-ic' + (m.k === "masterpiece" ? " mast" : "") + '" style="background:' + K[1] + '">' + K[0] + "</span><div><b>" +
+          Math.ceil(m.i / 2) + (m.white ? ". " : "... ") + safe(m.san) + " · " + K[2] + "</b><p>" + who + " · " + advText(m.cpAfter) +
+          (bad ? (m.best ? ". Better was <b>" + safe(m.best) + "</b>." : ".") + " Lost about " + Math.round(m.loss) + "% winning chances." :
+            m.k === "masterpiece" ? ". Masterpiece: a piece given up on purpose, and it turns the game into a win. Very rare." : m.k === "brilliant" ? ". Brilliant: a strong, hard-to-find move that gives something up for a bigger gain." :
+            m.k === "great" ? ". Strong reply." :
+            m.k === "book" ? ". Opening theory." : "") +
+          "</p></div></div>";
       }
       $$(".rv-m", o.body).forEach(b => b.classList.toggle("on", Number(b.dataset.i) === i));
       const on = $(".rv-m.on", o.body);
@@ -17513,62 +17399,5 @@ window.addEventListener("focus",function(){window.cnTheme()});
 .nlw-b i.w{color:var(--cnt-wc,#fff);-webkit-text-stroke:var(--cnt-wsw,0) var(--cnt-wsc,transparent);text-shadow:var(--cnt-wsh,0 1px 2px #000)}
 .nlw-b i.k{color:var(--cnt-bc,#150d28);-webkit-text-stroke:var(--cnt-bsw,0) var(--cnt-bsc,transparent);text-shadow:var(--cnt-bsh,none)}
 </style>
-
-<style id="cn-watch-theme-fix">
-/* Watch + mini boards follow the same piece colours as the main board */
-html[data-pieces] .nlw-b i.w, body[data-pieces] .nlw-b i.w,
-html[data-pieces] .cn-mb .wh, body[data-pieces] .cn-mb .wh {
-  color: var(--cnt-wc, #fff);
-  -webkit-text-stroke: var(--cnt-wsw, 0) var(--cnt-wsc, transparent);
-  text-shadow: var(--cnt-wsh, 0 1px 2px #000);
-}
-html[data-pieces] .nlw-b i.k, body[data-pieces] .nlw-b i.k,
-html[data-pieces] .cn-mb .bk, body[data-pieces] .cn-mb .bk {
-  color: var(--cnt-bc, #150d28);
-  -webkit-text-stroke: var(--cnt-bsw, 0) var(--cnt-bsc, transparent);
-  text-shadow: var(--cnt-bsh, none);
-}
-html[data-board] .nlw-b i.l, body[data-board] .nlw-b i.l { background: var(--cnt-l, #e8dcff); }
-html[data-board] .nlw-b i.d, body[data-board] .nlw-b i.d { background: var(--cnt-d, #7a5cc0); }
-html[data-board] .cn-mb .l { background: var(--cnt-l, #b9a6dd); }
-html[data-board] .cn-mb .d { background: var(--cnt-d, #6b4ba3); }
-/* Clearer eval labels while watching */
-.nlw-lbl b#nlw-ev { font-size: 16px; font-weight: 900; }
-.nlw-lbl b.nlw-white { color: #e8e0ff; }
-.nlw-lbl b.nlw-black { color: #ff8ac4; }
-.nlw-lbl b.nlw-even { color: #cbb5ff; }
-/* Review arrows */
-.rv-board-wrap { position: relative; }
-.rv-arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
-.rv-arrows line { stroke-linecap: round; }
-.rv-comment { background: #1b1232; border: 1px solid #3d2a63; border-radius: 12px; padding: 10px 12px; margin: 8px 0; color: #fff; font-size: 13px; line-height: 1.4; }
-.rv-comment .rv-tag { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; margin-bottom: 4px; }
-</style>
-
-
-<style id="rv-arrow-fix">
-.rv-board-wrap{position:relative;width:100%}
-.rv-board-wrap [data-bd]{width:100%}
-.rv-board-wrap .cn-mb{max-width:100%!important;width:100%}
-.rv-arrows{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
-.rv-bw{position:relative}
-</style>
-
-
-<script>
-(function(){
-  try {
-    var b = localStorage.getItem("chessnet_board_theme") || "space";
-    var p = localStorage.getItem("chessnet_piece_set") || "space";
-    document.documentElement.setAttribute("data-board", b);
-    document.documentElement.setAttribute("data-pieces", p);
-    if (document.body) {
-      document.body.setAttribute("data-board", b);
-      document.body.setAttribute("data-pieces", p);
-    }
-  } catch (e) {}
-})();
-</script>
-
 </body>
 </html>
