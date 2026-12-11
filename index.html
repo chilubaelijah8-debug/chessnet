@@ -12954,17 +12954,19 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   const home = document.createElement("div");
   home.id = "nl-home";
   home.innerHTML =
-    '<div class="nl-me"><div class="nl-av"><span id="nl-ini">C</span><i></i></div><div class="nl-mw"><div class="nl-nm" id="nl-nm">Welcome</div><div class="nl-st" id="nl-st">Chessnet</div></div></div>' +
-    '<div class="nl-chips" id="nl-rt"></div>' +
-    '<div class="nl-cta"><div class="nl-ct"><h2>Play online</h2><span id="nl-cs">Finds a real opponent</span></div>' +
+    '<div class="nl-me"><div class="nl-av"><span id="nl-ini">C</span><i></i></div><div class="nl-mw"><div class="nl-gr" id="nl-gr">Welcome</div><div class="nl-nm" id="nl-nm">Welcome</div><div class="nl-st" id="nl-st">Chessnet</div></div></div>' +
+    '<div class="nl-cta nl-hero"><div class="nl-ct"><h2>Play online</h2><span id="nl-cs">Finds a real opponent</span></div>' +
+      '<div class="nl-rt0"><div class="nl-rl"><small>Rapid rating</small><b id="nl-rb">–</b><em id="nl-rd"></em></div><div class="nl-sp" id="nl-sp"></div></div>' +
+      '<div class="nl-chips" id="nl-rt"></div>' +
       '<div class="nl-g3" id="nl-g3"></div>' +
       '<div class="nl-seg" id="nl-seg"><button type="button" data-r="yes" class="on">Rated</button><button type="button" data-r="no">Casual</button></div>' +
       '<button type="button" class="nl-play" id="nl-play"><b>PLAY 10+0</b><small>Rated · tap a square above to change</small></button></div>' +
     '<div class="nl-h"><b>Live now</b><a href="#tournaments" data-go="#tournaments">All tournaments ›</a></div>' +
+    '<div class="nl-ls" id="nl-ls"><div class="nl-lc ph"></div><div class="nl-lc ph"></div></div>' +
+    '<div class="nl-h"><b>Your tools</b></div>' +
+    '<div class="nl-tools"><button type="button" data-go="#chess-events">Chess events</button><button type="button" data-go="#rankings">Rankings</button><button type="button" data-go="#tournaments">Tournaments</button><button type="button" data-w="tv">Watch Lichess TV</button><button type="button" data-w="club">Club games<span id="nl-wc" style="display:none"></span></button></div>' +
+    '<div class="nl-h"><b>Next tournament</b></div>' +
     '<div id="nl-tc" class="nl-tn"><div class="nl-i"><b>Tournaments</b><small>Looking for the next one...</small></div></div>' +
-    '<div class="nl-h"><b>Watch live</b><span>See who is winning</span></div>' +
-    '<div class="nl-watch"><button type="button" data-w="tv"><i></i><span><b>Top game on Lichess TV</b><small>Live board with an advantage line</small></span></button>' +
-      '<button type="button" data-w="club"><i></i><span><b>Club games</b><small id="nl-wc">Players from ZED Chess who are playing now</small></span></button></div>' +
     '<div id="nl-newsbox" style="display:none"><div class="nl-h"><b>Chess events</b><a href="#chess-events" data-ce-all>See all ›</a></div><div class="nl-news" id="nl-news"></div></div>' +
     '<div class="nl-h"><b>Puzzle of the day</b><span id="nl-pzs"></span></div><div id="nl-pz"></div>' +
     '<div class="nl-h"><b>ZED Elite League</b><a href="#chessnet-groups" data-go="#chessnet-groups">Open ›</a></div>' +
@@ -13009,15 +13011,25 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
 
   // ----- ratings with trend -----
   function paintRatings(perfs) {
-    $("#nl-rt", home).innerHTML = [["Rapid", "rapid"], ["Blitz", "blitz"], ["Bullet", "bullet"]].map(p => {
-      const x = perfs && perfs[p[1]], d = x && typeof x.prog === "number" ? x.prog : null;
-      return '<div class="nl-chip"><small>' + p[0].toUpperCase() + "</small><b>" + (x ? safe(x.rating) : "–") + (d ? "<em class=\"" + (d < 0 ? "dn" : "") + "\">" + (d > 0 ? "+" : "") + d + "</em>" : "") + "</b></div>";
-    }).join("");
+    const r = perfs && perfs.rapid, d = r && typeof r.prog === "number" ? r.prog : null;
+    $("#nl-rb", home).textContent = r ? r.rating : "–";
+    const de = $("#nl-rd", home); de.textContent = d ? (d > 0 ? "+" : "") + d + " lately" : ""; de.className = d < 0 ? "dn" : "";
+    $("#nl-rt", home).innerHTML = [["Blitz", "blitz"], ["Bullet", "bullet"], ["Classical", "classical"]].map(p => { const x = perfs && perfs[p[1]]; return x ? '<span class="nl-pill">' + p[0] + " <b>" + safe(x.rating) + "</b></span>" : ""; }).join("");
+  }
+  async function sparkline(id) {
+    try {
+      const h = await jget("/api/user/" + encodeURIComponent(id) + "/rating-history");
+      const set = ["Rapid", "Blitz", "Classical", "Bullet"].map(n => (h.find(x => x.name === n) || {}).points || []).find(x => x.length >= 2);
+      if (!set) return;
+      const v = set.slice(-40).map(x => x[3]), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), span = Math.max(hi - lo, 20);
+      const pts = v.map((y, i) => (i / (v.length - 1) * 120).toFixed(1) + "," + (34 - (y - lo) / span * 30).toFixed(1));
+      $("#nl-sp", home).innerHTML = '<svg viewBox="0 0 120 38" preserveAspectRatio="none"><defs><linearGradient id="nlsg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f044ad" stop-opacity=".45"/><stop offset="1" stop-color="#f044ad" stop-opacity="0"/></linearGradient></defs><path d="M0,38 L' + pts.join(" L") + ' L120,38 Z" fill="url(#nlsg)"/><polyline points="' + pts.join(" ") + '" fill="none" stroke="#f044ad" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    } catch (e) {}
   }
   try { paintRatings(JSON.parse(store.get("nl_ratings") || "null")); } catch (e) { paintRatings(null); }
   (async () => {
     if (!token()) return;
-    try { const me = await jget("/api/account"); store.set("nl_ratings", JSON.stringify(me.perfs || {})); paintRatings(me.perfs || {}); window.__nlMe = me; } catch (e) {}
+    try { const me = await jget("/api/account"); store.set("nl_ratings", JSON.stringify(me.perfs || {})); paintRatings(me.perfs || {}); window.__nlMe = me; sparkline(me.id || me.username); } catch (e) {}
   })();
 
   // ----- Play online card -----
@@ -13058,6 +13070,32 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   };
   paintPlay();
 
+  const paintGreet = () => { const h = new Date().getHours(); $("#nl-gr", home).textContent = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
+  paintGreet(); setInterval(paintGreet, 600000);
+  // ----- live games strip -----
+  async function liveStrip() {
+    const box = $("#nl-ls", home); if (!box) return;
+    try {
+      const ch = await jget("/api/tv/channels");
+      const picks = Object.entries(ch).filter(e => e[1] && e[1].gameId && /^(Top Rated|Rapid|Blitz|Classical|Bullet)$/i.test(e[0])).slice(0, 5);
+      const cards = (await Promise.all(picks.map(async e => {
+        try {
+          const g = await jget("/game/export/" + e[1].gameId + "?moves=true&tags=false&opening=false&clocks=false");
+          const c = new Chess(); let last = null;
+          String(g.moves || "").split(" ").filter(Boolean).forEach(m => { const x = c.move(m, { sloppy: true }); if (x) last = x; });
+          const hl = {}; if (last) { const ix = sq => (8 - +sq[1]) * 8 + "abcdefgh".indexOf(sq[0]); hl[ix(last.from)] = "from"; hl[ix(last.to)] = "to"; }
+          const W_ = g.players && g.players.white, B_ = g.players && g.players.black;
+          return { id: e[1].gameId, name: e[0], fen: c.fen(), hl: hl, over: g.status && g.status !== "started", w: W_, b: B_, tc: g.clock ? Math.round(g.clock.initial / 60) + "+" + g.clock.increment : "" };
+        } catch (err) { return null; }
+      }))).filter(Boolean);
+      if (!cards.length) { box.innerHTML = '<p class="nlw-note">No live games to show right now.</p>'; return; }
+      const nm = p => p ? ((p.user && (p.user.title ? p.user.title + " " : "") + p.user.name) || "Player") : "Player";
+      box.innerHTML = cards.map((c, i) => '<button type="button" class="nl-lc" data-g="' + safe(c.id) + '"><div class="nl-lt"><span class="nl-live">LIVE</span><small>' + safe(c.tc) + " · " + safe(c.name) + '</small></div>' + (window.cnMiniBoard ? window.cnMiniBoard(c.fen, false, c.hl) : "") + '<b>' + safe(nm(c.w)) + '</b><small>' + safe(nm(c.b)) + '</small><span class="nl-ad" data-i="' + i + '">...</span></button>').join("");
+      $$("[data-g]", box).forEach(b => b.onclick = () => window.chessnetWatch && window.chessnetWatch.game(b.dataset.g));
+      cards.forEach((c, i) => window.cnEval && window.cnEval(c.fen).then(r => { const el = $('[data-i="' + i + '"]', box); if (el) el.textContent = window.cnAdv(r.v) + (r.src === "engine" ? "" : " (material)"); }));
+    } catch (e) { box.innerHTML = '<p class="nlw-note">Could not load live games. <button type="button" class="nl-go" data-r>Try again</button></p>'; const r = $("[data-r]", box); if (r) r.onclick = liveStrip; }
+  }
+  setTimeout(liveStrip, 600); setInterval(() => { if (document.body.classList.contains("on-home")) liveStrip(); }, 60000);
   // ----- next tournament -----
   (async function club() {
     const card = $("#nl-tc", home);
@@ -13200,39 +13238,323 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
       '<a class="nlw-open" id="nlw-open" target="_blank" rel="noopener">Open this game on Lichess</a>';
     $("#nlw-open", W).href = API + "/" + (info.id || "tv");
   }
-  const hist = [];
-  const paintEval = (v, src) => {
-    const c = Math.max(-6, Math.min(6, v)), pct = 50 + c / 6 * 50;
-    $("#nlw-w", W).style.width = pct + "%";
-    $("#nlw-ev", W).textContent = window.cnAdv(v) + (Math.abs(v) >= 0.3 ? " (" + (v > 0 ? "+" : "-") + Math.abs(v).toFixed(1) + ")" : "");
-    $("#nlw-src", W).textContent = src;
-    const pts = hist.slice(-60), n = Math.max(pts.length - 1, 1);
-    $("#nlw-l", W).setAttribute("points", pts.map((x, i) => (i / n * 320).toFixed(1) + "," + (45 - Math.max(-6, Math.min(6, x)) / 6 * 42).toFixed(1)).join(" "));
-  };
-  async function evalFen(fen, seq) {
-    let v = null, src = "Material count";
+  // ===== live watch core: move list, running clocks, sliding pieces, Stockfish evaluation =====
+  const SFURLS = ["https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js", "https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js"];
+  const eng = (function () {
+    let ready = null, cur = null, failed = false;
+    function load() {
+      if (ready) return ready;
+      ready = (async () => {
+        for (const src of SFURLS) {
+          try {
+            return await new Promise((res, rej) => {
+              const k = new Worker(URL.createObjectURL(new Blob(['importScripts("' + src + '");'], { type: "text/javascript" })));
+              const to = setTimeout(() => { k.terminate(); rej(new Error("t")); }, 15000);
+              k.onmessage = e => { const t = String(e.data); if (/uciok/.test(t)) k.postMessage("isready"); if (/readyok/.test(t)) { clearTimeout(to); k.onmessage = null; res(k); } };
+              k.onerror = () => { clearTimeout(to); rej(new Error("e")); };
+              k.postMessage("uci");
+            });
+          } catch (e) {}
+        }
+        failed = true; return null;
+      })();
+      return ready;
+    }
+    async function analyse(fen, ms, onInfo) {
+      const k = await load(); if (!k) return null;
+      if (cur) { cur.cancel(); await cur.done; }
+      const white = fen.split(" ")[1] !== "b";
+      let last = null, resolve; const done = new Promise(r => resolve = r);
+      const job = { done: done, cancelled: false, cancel() { job.cancelled = true; k.postMessage("stop"); } };
+      cur = job;
+      k.onmessage = e => {
+        const l = String(e.data);
+        if (l.indexOf("info") === 0 && / pv /.test(l)) {
+          const m = l.match(/score (cp|mate) (-?\d+)/), d = l.match(/ depth (\d+)/), p = l.match(/ pv (.+)$/);
+          if (m && d) {
+            let v = +m[2]; if (!white) v = -v;
+            last = m[1] === "mate" ? { mate: v, cp: v > 0 ? 10000 - Math.abs(v) : -10000 + Math.abs(v) } : { cp: v, mate: null };
+            last.depth = +d[1]; last.pv = p ? p[1].trim().split(" ") : []; last.best = last.pv[0]; last.src = "sf";
+            if (onInfo && !job.cancelled) onInfo(Object.assign({}, last));
+          }
+        }
+        if (l.indexOf("bestmove") === 0) { k.onmessage = null; if (cur === job) cur = null; resolve(last ? Object.assign({}, last, { partial: job.cancelled }) : null); }
+      };
+      k.postMessage("position fen " + fen); k.postMessage("go movetime " + ms);
+      return done;
+    }
+    return { analyse: analyse, load: load, cancel() { if (cur) cur.cancel(); }, get failed() { return failed; } };
+  })();
+  async function cloudEval(fen) {
     try {
-      const r = await fetch(API + "/api/cloud-eval?fen=" + encodeURIComponent(fen));
-      if (r.ok) { const j = await r.json(), pv = j.pvs && j.pvs[0]; if (pv) { v = typeof pv.mate === "number" ? (pv.mate > 0 ? 6 : -6) : pv.cp / 100; src = "Lichess computer evaluation"; } }
-    } catch (e) {}
-    if (v == null) v = material(fen);
+      const r = await fetch(API + "/api/cloud-eval?fen=" + encodeURIComponent(fen)); if (!r.ok) return null;
+      const j = await r.json(), pv = j.pvs && j.pvs[0]; if (!pv) return null;
+      const mt = typeof pv.mate === "number", mv = String(pv.moves || "").split(" ").filter(Boolean);
+      return { cp: mt ? (pv.mate > 0 ? 10000 - pv.mate : -10000 - pv.mate) : pv.cp, mate: mt ? pv.mate : null, depth: j.depth, best: mv[0], pv: mv, src: "cloud" };
+    } catch (e) { return null; }
+  }
+  const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-3000, Math.min(3000, cp)))) - 1);
+  const fen4 = f => String(f).split(" ").slice(0, 4).join(" ");
+  const board0 = f => String(f).split(" ")[0];
+  const sideName = cp => cp > 0 ? "White" : "Black";
+  function evalWords(r) {
+    if (!r) return "Analysing...";
+    if (r.mate != null && r.mate !== 0) return sideName(r.mate) + " mates in " + Math.abs(r.mate);
+    if (r.mate === 0) return sideName(r.cp) + " wins by checkmate";
+    const a = Math.abs(r.cp);
+    return a < 30 ? "Equal position" : a < 90 ? sideName(r.cp) + " is slightly better" : a < 200 ? sideName(r.cp) + " is better" : a < 400 ? sideName(r.cp) + " is much better" : sideName(r.cp) + " is winning";
+  }
+  function evalNum(r) {
+    if (!r) return "";
+    if (r.mate != null) return r.mate === 0 ? "#" : "#" + Math.abs(r.mate);
+    const v = r.cp / 100; return (v > 0 ? "+" : v < 0 ? "-" : "") + Math.abs(v).toFixed(1);
+  }
+  function srcWords(r) {
+    if (!r) return "";
+    if (r.src === "sf") return "Stockfish · depth " + r.depth + (r.live ? " (thinking)" : "");
+    if (r.src === "cloud") return "Lichess cloud Stockfish" + (r.depth ? " · depth " + r.depth : "");
+    if (r.src === "feed") return "Evaluation from the broadcast";
+    if (r.src === "mat") return "Material count only (engine could not load)";
+    return "";
+  }
+  const tagFor = loss => loss >= 30 ? ["Blunder", "#ff4d5e"] : loss >= 20 ? ["Mistake", "#ff9a3d"] : loss >= 10 ? ["Inaccuracy", "#ffd34d"] : loss >= 5 ? ["Okay move", "#9fb0c8"] : loss >= 2 ? ["Good move", "#8bd36a"] : ["Best move", "#55dfa0"];
+  const uciToSan = (fen, uci) => { try { if (!uci || uci.length < 4) return null; const c = new Chess(fen), m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }); return m ? m.san : null; } catch (e) { return null; } };
+  const pvToSan = (fen, pv, n) => { try { const c = new Chess(fen), out = []; for (const u of (pv || []).slice(0, n)) { const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); if (!m) break; out.push(m.san); } return out; } catch (e) { return []; } };
+  const kingSq = fen => { const rows = board0(fen).split("/"), t = fen.split(" ")[1] === "b" ? "k" : "K"; for (let r = 0; r < 8; r++) { let f = 0; for (const c of rows[r]) { if (/\d/.test(c)) f += +c; else { if (c === t) return "abcdefgh"[f] + (8 - r); f++; } } } return null; };
+  const matDiff = fen => material(fen);
+  const fmtClock = s => {
+    if (s == null || isNaN(s)) return "--:--";
+    s = Math.max(0, s);
+    if (s < 10) return "0:0" + s.toFixed(1);
+    const t = Math.floor(s), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60;
+    return h ? h + ":" + String(m).padStart(2, "0") + ":" + String(x).padStart(2, "0") : m + ":" + String(x).padStart(2, "0");
+  };
+  // movetext -> moves, clocks and evaluations (when the broadcast supplies them)
+  function parseMovetext(pgn) {
+    const txt = String(pgn).replace(/^\s*\[[^\]]*\]\s*$/gm, " "), sans = [], clk = [], ev = [];
+    const re = /\{([^}]*)\}|\([^)]*\)|\$\d+|\d+\.(?:\.\.)?|1-0|0-1|1\/2-1\/2|\*|([^\s{}()]+)/g; let m;
+    while ((m = re.exec(txt))) {
+      if (m[1] !== undefined) {
+        const p = sans.length; if (!p) continue;
+        const c = m[1].match(/\[%clk (\d+):(\d+):(\d+(?:\.\d+)?)\]/); if (c) clk[p - 1] = (+c[1]) * 3600 + (+c[2]) * 60 + parseFloat(c[3]);
+        const e = m[1].match(/\[%eval (#?-?\d+(?:\.\d+)?)\]/); if (e) { const s = e[1]; ev[p] = s[0] === "#" ? { mate: +s.slice(1), cp: +s.slice(1) > 0 ? 10000 - +s.slice(1) : -10000 - +s.slice(1), src: "feed" } : { cp: Math.round(parseFloat(s) * 100), mate: null, src: "feed" }; }
+      } else if (m[2]) { const t = m[2].replace(/[!?]+$/, ""); if (/^([KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?|O-O-O|O-O|0-0-0|0-0)[+#]?$/.test(t)) sans.push(t.replace(/0/g, "O")); }
+    }
+    return { sans: sans, clk: clk, ev: ev };
+  }
+  let S = null;
+  function newState(seq, extra) {
+    S = Object.assign({ seq: seq, sans: [], fens: [START], ucis: [""], ck: [], init: null, view: null, flip: false, players: {}, over: false, result: "", base: null, ev: {}, feedEv: [], start: START, busy: false }, extra || {});
+    return S;
+  }
+  const $w = s => $(s, W);
+  function wView() {
+    const body = $("#nlw-body", W);
+    const row = id => '<div class="nlw-p" id="' + id + '"><span class="nm"></span><em class="mt"></em><em class="ck"></em></div>';
+    const ic = d => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>";
+    body.innerHTML = '<div id="nlw-msgs"></div>' + row("nlw-tp") + '<div class="nlw-b" id="nlw-b"></div>' + row("nlw-bt") +
+      '<div class="nlw-ctl"><button type="button" data-a="flip" aria-label="Flip board">' + ic('<path d="M7 4v14M7 18l-3-3M7 18l3-3M17 20V6M17 6l-3 3M17 6l3 3"/>') + '</button><button type="button" data-a="first" aria-label="First move">' + ic('<path d="M6 5v14M18 5l-9 7 9 7z"/>') + '</button><button type="button" data-a="prev" aria-label="Previous move">' + ic('<path d="M15 5l-8 7 8 7"/>') + '</button><button type="button" data-a="next" aria-label="Next move">' + ic('<path d="M9 5l8 7-8 7"/>') + '</button><button type="button" data-a="live" aria-label="Back to live" class="lv">LIVE</button></div>' +
+      '<div class="nlw-mv" id="nlw-mv"></div>' +
+      '<div class="nlw-evb"><div class="nlw-bar"><div id="nlw-w"></div><i id="nlw-num"></i></div><div class="nlw-lbl"><b id="nlw-ev">Analysing...</b><span id="nlw-src"></span></div>' +
+      '<div class="nlw-tag" id="nlw-tag"></div><div class="nlw-best" id="nlw-best"></div>' +
+      '<svg id="nlw-g" viewBox="0 0 320 90" preserveAspectRatio="none"><line x1="0" x2="320" y1="45" y2="45" stroke="#fff" stroke-opacity=".3" stroke-dasharray="3 4"/><path id="nlw-ga" fill="rgba(255,255,255,.88)" stroke="none"/><polyline id="nlw-l" fill="none" stroke="#f044ad" stroke-width="2"/><line id="nlw-gc" y1="0" y2="90" stroke="#ffd34d" stroke-width="1.6"/></svg></div>' +
+      '<p class="nlw-note">Evaluation by Stockfish. The chart shows how the game has swung. The white area is how good it is for White. Tap it to jump to a move.</p><div id="nlw-ext"></div>';
+    $("#nlw-g", W).onclick = e => { const r = e.currentTarget.getBoundingClientRect(), n = S.sans.length; if (!n) return; goPly(Math.round((e.clientX - r.left) / r.width * n)); };
+    $("#nlw-mv", W).onclick = e => { const b = e.target.closest("[data-p]"); if (b) goPly(+b.dataset.p); };
+    $$(".nlw-ctl button", W).forEach(b => b.onclick = () => {
+      const a = b.dataset.a, n = S.sans.length, cur = S.view == null ? n : S.view;
+      if (a === "flip") { S.flip = !S.flip; paint(false); } else if (a === "first") goPly(0); else if (a === "prev") goPly(cur - 1); else if (a === "next") goPly(cur + 1); else goPly(n);
+    });
+  }
+  function goPly(p) {
+    const n = S.sans.length; p = Math.max(0, Math.min(n, p));
+    const was = S.view == null ? n : S.view;
+    S.view = p >= n ? null : p;
+    paint(p === was + 1);
+    if (S.view != null || true) pump(S.seq);
+  }
+  const curPly = () => S.view == null ? S.sans.length : S.view;
+  function wBoard2(fen, lm, flip, chk) {
+    const rows = board0(fen).split("/"), sq = [];
+    rows.forEach((row, ri) => { let f = 0; for (const c of row) { if (/\d/.test(c)) { for (let k = 0; k < +c; k++) { sq.push([f, ri, ""]); f++; } } else { sq.push([f, ri, c]); f++; } } });
+    const order = flip ? sq.slice().reverse() : sq, hl = lm ? [lm.slice(0, 2), lm.slice(2, 4)] : [];
+    return order.map((s, idx) => {
+      const f = s[0], r = s[1], name = "abcdefgh"[f] + (8 - r), ch = s[2], col = idx % 8, rw = Math.floor(idx / 8);
+      return '<i data-sq="' + name + '" class="' + ((f + r) % 2 ? "d" : "l") + (hl.indexOf(name) >= 0 ? " h" : "") + (chk === name ? " ck" : "") + '"' + (col === 0 ? ' data-r="' + (8 - r) + '"' : "") + (rw === 7 ? ' data-f="' + "abcdefgh"[f] + '"' : "") + ">" +
+        (ch ? '<b class="piece ' + (ch === ch.toUpperCase() ? "w" : "b") + '" data-t="' + ch.toLowerCase() + '">' + glyph[ch.toLowerCase()] + "</b>" : "") + "</i>";
+    }).join("");
+  }
+  function slide(lm) {
+    const b = $w("#nlw-b"), f = $('[data-sq="' + lm.slice(0, 2) + '"]', b), t = $('[data-sq="' + lm.slice(2, 4) + '"]', b), pc = t && $(".piece", t);
+    if (!pc || !f) return;
+    const a = f.getBoundingClientRect(), c = t.getBoundingClientRect();
+    t.style.zIndex = 6; pc.style.transition = "none"; pc.style.transform = "translate(" + (a.left - c.left) + "px," + (a.top - c.top) + "px)";
+    pc.getBoundingClientRect();
+    pc.style.transition = "transform .17s cubic-bezier(.2,.8,.3,1)"; pc.style.transform = "";
+    setTimeout(() => { t.style.zIndex = ""; pc.style.transition = ""; }, 230);
+  }
+  function clockFor(p) {
+    // last known white and black clocks at or before ply p
+    let lw = null, lb = null;
+    for (let i = Math.min(p, S.sans.length); i >= 1 && (lw == null || lb == null); i--) { if (S.ck[i] == null) continue; if (i % 2 === 1) { if (lw == null) lw = S.ck[i]; } else if (lb == null) lb = S.ck[i]; }
+    return { w: lw != null ? lw : S.init, b: lb != null ? lb : S.init };
+  }
+  function liveClocks() {
+    const n = S.sans.length;
+    let c = clockFor(n);
+    if (S.base) c = { w: S.base.w != null ? S.base.w : c.w, b: S.base.b != null ? S.base.b : c.b };
+    const running = !S.over && n >= 2 && S.view == null && S.base && S.base.t;
+    if (running) { const el = (performance.now() - S.base.t) / 1000, side = n % 2 === 0 ? "w" : "b"; if (c[side] != null) c[side] = c[side] - el; }
+    return { c: c, side: n % 2 === 0 ? "w" : "b", running: !!running };
+  }
+  function tickClocks() {
+    if (!S || !W.classList.contains("open")) return;
+    const p = curPly(), n = S.sans.length;
+    let c, side = null;
+    if (S.view == null) { const l = liveClocks(); c = l.c; if (l.running) side = l.side; else if (!S.over && n >= 1) side = null; }
+    else c = clockFor(p);
+    [["w", S.flip ? "#nlw-tp" : "#nlw-bt"], ["b", S.flip ? "#nlw-bt" : "#nlw-tp"]].forEach(x => {
+      const el = $(x[1] + " .ck", W); if (!el) return;
+      const t = fmtClock(c[x[0]]); if (el.textContent !== t) el.textContent = t;
+      el.classList.toggle("on", side === x[0]); el.classList.toggle("low", c[x[0]] != null && c[x[0]] < 30 && side === x[0]);
+    });
+  }
+  setInterval(tickClocks, 100);
+  function paintPlayers() {
+    const nm = c => { const p = S.players[c] || {}; return (p.title ? '<b class="tt">' + safe(p.title) + "</b> " : "") + safe(p.name || (c === "white" ? "White" : "Black")) + (p.rating ? ' <small>' + safe(p.rating) + "</small>" : ""); };
+    const md = matDiff(S.fens[curPly()]);
+    [["white", S.flip ? "#nlw-tp" : "#nlw-bt", md > 0 ? "+" + md : ""], ["black", S.flip ? "#nlw-bt" : "#nlw-tp", md < 0 ? "+" + (-md) : ""]].forEach(x => {
+      const r = $(x[1], W); if (!r) return; const h = nm(x[0]); const nmEl = $(".nm", r); if (nmEl.innerHTML !== h) nmEl.innerHTML = h; $(".mt", r).textContent = x[2];
+    });
+  }
+  function paintMoves() {
+    const mv = $w("#nlw-mv"), n = S.sans.length, cur = curPly();
+    let h = "";
+    for (let i = 0; i < n; i++) { if (i % 2 === 0) h += '<span class="mn">' + (i / 2 + 1) + ".</span>"; h += '<button type="button" data-p="' + (i + 1) + '"' + (i + 1 === cur ? ' class="on"' : "") + ">" + safe(S.sans[i]) + "</button>"; }
+    if (!n) h = '<span class="mn">No moves yet</span>';
+    if (mv.dataset.k !== h) { mv.dataset.k = h; mv.innerHTML = h; }
+    const on = $(".on", mv); if (on) { const l = on.offsetLeft - mv.clientWidth / 2 + on.offsetWidth / 2; mv.scrollLeft = l; }
+    const lv = $w('[data-a="live"]'); if (lv) { lv.classList.toggle("off", S.view == null); lv.textContent = S.over ? "END" : "LIVE"; }
+  }
+  function paint(animate) {
+    if (!S) return;
+    const p = curPly(), fen = S.fens[p], lm = p ? S.ucis[p] : "";
+    const b = $w("#nlw-b"); try { b.dataset.pieces = localStorage.getItem("chessnet_piece_set") || "space"; } catch (e) {}
+    let chk = null; try { if (p && /[+#]$/.test(S.sans[p - 1])) chk = kingSq(fen); } catch (e) {}
+    b.innerHTML = wBoard2(fen, lm, S.flip, chk);
+    if (animate && lm) slide(lm);
+    paintPlayers(); paintMoves(); paintEval(); tickClocks();
+  }
+  function paintEval() {
+    if (!S) return;
+    const p = curPly(), r = S.ev[p] || (S.feedEv[p] || null);
+    const cp = r ? r.cp : (S.ev[p] ? S.ev[p].cp : 0);
+    const pct = r ? winPct(cp) : 50;
+    $w("#nlw-w").style.width = pct + "%";
+    $w("#nlw-num").textContent = evalNum(r); $w("#nlw-num").className = pct > 62 ? "dk" : "";
+    $w("#nlw-ev").textContent = evalWords(r); $w("#nlw-src").textContent = srcWords(r);
+    // meaning of the last move
+    const tg = $w("#nlw-tag"), bs = $w("#nlw-best");
+    let tag = "", best = "";
+    const prev = S.ev[p - 1] || S.feedEv[p - 1];
+    if (p >= 1 && r && prev && !(r.partial) && r.src !== "mat" && prev.src !== "mat") {
+      const white = p % 2 === 1, loss = white ? winPct(prev.cp) - winPct(r.cp) : winPct(r.cp) - winPct(prev.cp);
+      const played = S.ucis[p], isBest = prev.best && played && prev.best.slice(0, 4) === played.slice(0, 4);
+      const t = isBest ? ["Best move", "#55dfa0"] : tagFor(Math.max(0, loss));
+      tag = '<span style="background:' + t[1] + '">' + t[0] + "</span> " + safe(S.sans[p - 1]) + (loss >= 10 && !isBest && prev.best ? " &middot; Stockfish preferred <b>" + safe(uciToSan(S.fens[p - 1], prev.best) || "") + "</b>" : "") + (!isBest && loss < 10 ? "" : "");
+    }
+    if (r && r.pv && r.pv.length && !S.over) {
+      const line = pvToSan(S.fens[p], r.pv, 4); if (line.length) best = "Best line: " + safe(line.join(" "));
+    }
+    if (S.over && p === S.sans.length && S.result) best = safe(S.result);
+    tg.innerHTML = tag; bs.innerHTML = best;
+    // chart
+    const n = S.sans.length; let pts = [];
+    for (let i = 0; i <= n; i++) { const e = S.ev[i] || S.feedEv[i]; pts.push(e ? 90 - winPct(e.cp) * 0.9 : null); }
+    const xs = i => n ? i / n * 320 : 0; let last = 45; const line = [];
+    pts.forEach((y, i) => { if (y != null) last = y; line.push(xs(i).toFixed(1) + "," + (y != null ? y : last).toFixed(1)); });
+    if (n >= 1) { $w("#nlw-l").setAttribute("points", line.join(" ")); $w("#nlw-ga").setAttribute("d", "M0,90 L" + line.join(" L") + " L320,90 Z"); }
+    else { $w("#nlw-l").setAttribute("points", ""); $w("#nlw-ga").setAttribute("d", ""); }
+    const cx = xs(p).toFixed(1); const gc = $w("#nlw-gc"); gc.setAttribute("x1", cx); gc.setAttribute("x2", cx);
+  }
+  // ---- evaluation queue: shown position first, then the rest of the game ----
+  let pumping = false;
+  function wanted() {
+    const n = S.sans.length, p = curPly();
+    if (!S.ev[p] || S.ev[p].deepen) return p;
+    if (!S.ev[n]) return n;
+    if (p >= 1 && !S.ev[p - 1]) return p - 1;
+    for (let i = n - 1; i >= 0; i--) if (!S.ev[i]) return i;
+    return null;
+  }
+  async function evalPly(p, seq) {
+    const fen = S.fens[p], key = fen4(fen), shown = p === curPly();
+    if (S.cache && S.cache[key] && !S.cache[key].partial) { S.ev[p] = S.cache[key]; return; }
+    S.cache = S.cache || {};
+    const c = new Chess(fen);
+    let r = null;
+    if (c.in_checkmate()) r = { cp: c.turn() === "w" ? -10000 : 10000, mate: 0, depth: 0, src: "sf" };
+    else if (c.in_draw() || c.in_stalemate()) r = { cp: 0, mate: null, depth: 0, src: "sf" };
+    if (!r && S.feedEv[p]) r = S.feedEv[p];
+    if (!r && (shown || p === S.sans.length)) r = await cloudEval(fen);
     if (seq !== wSeq) return;
-    hist.push(v); paintEval(v, src);
+    if (r) { S.ev[p] = r; S.cache[key] = r; if (p === curPly()) paintEval(); return; }
+    const importance = shown || p === S.sans.length;
+    const out = await eng.analyse(fen, importance ? 1800 : 260, importance ? (i => { if (seq !== wSeq || p !== curPly()) return; i.live = true; S.ev[p] = i; paintEval(); }) : null);
+    if (seq !== wSeq) return;
+    if (out) { S.ev[p] = out; if (!out.partial) S.cache[key] = out; else out.deepen = true; }
+    else if (eng.failed) { S.ev[p] = { cp: material(fen) * 100, mate: null, depth: 0, src: "mat" }; }
+    else await new Promise(r => setTimeout(r, 250));
+    if (p === curPly() || p === curPly() - 1) paintEval();
   }
-  let lastFen = "";
-  function wUpdate(d, seq) {
-    if (!d || !d.fen || seq !== wSeq) return;
-    const fen = d.fen.split(" ").length < 2 ? d.fen + " w - - 0 1" : d.fen;
-    const wb = $("#nlw-b", W); try { wb.dataset.pieces = localStorage.getItem("chessnet_piece_set") || "space"; } catch (e) {}
-    wb.innerHTML = wBoard(fen, d.lm);
-    if (d.wc != null) $("#nlw-wp", W).dataset.c = clk(d.wc);
-    if (d.bc != null) $("#nlw-bp", W).dataset.c = clk(d.bc);
-    if (fen !== lastFen) { lastFen = fen; evalFen(fen, seq); }
+  async function pump(seq) {
+    if (pumping) { eng.cancel(); return; }
+    pumping = true;
+    try {
+      for (let guard = 0; guard < 400; guard++) {
+        if (seq !== wSeq || !S || !W.classList.contains("open")) break;
+        const p = wanted(); if (p == null) break;
+        if (S.ev[p] && S.ev[p].deepen) delete S.ev[p];
+        await evalPly(p, seq);
+      }
+    } catch (e) {} finally { pumping = false; if (S && seq !== wSeq && W.classList.contains("open")) pump(wSeq); }
   }
-  function wPlayers(players) {
-    const nm = c => { const p = players && players.find ? players.find(x => x.color === c) : players && players[c]; if (!p) return c === "white" ? "White" : "Black"; const u = p.user || {}; return (u.title ? u.title + " " : "") + (u.name || u.id || p.name || (c === "white" ? "White" : "Black")) + (p.rating ? " (" + p.rating + ")" : ""); };
-    $("#nlw-wp", W).innerHTML = "<span>" + safe(nm("white")) + "</span>"; $("#nlw-bp", W).innerHTML = "<span>" + safe(nm("black")) + "</span>";
+  // ---- feeding the game in ----
+  function setMoves(sans, cks, evs, opt) {
+    opt = opt || {};
+    const prevN = S.sans.length, ch = new Chess(S.start === START ? undefined : S.start), fens = [ch.fen()], ucis = [""], ok = [];
+    for (const s of sans) { const m = ch.move(s, { sloppy: true }); if (!m) break; ok.push(m.san); fens.push(ch.fen()); ucis.push(m.from + m.to + (m.promotion || "")); }
+    const changed = ok.length !== prevN || ok.join(" ") !== S.sans.join(" ");
+    S.sans = ok; S.fens = fens; S.ucis = ucis;
+    if (cks) { S.ck = [null].concat(cks.slice(0, ok.length)); if (opt.ckOffset) S.ck = cks.slice(); }
+    if (evs) evs.forEach((e, i) => { if (e) S.feedEv[i] = e; });
+    if (!changed) { paintMoves(); return; }
+    if (opt.rebase || !S.base || ok.length !== prevN) { const c = clockFor(ok.length); S.base = { w: c.w, b: c.b, t: performance.now() }; }
+    const added = ok.length - prevN;
+    if (S.view != null && S.view > ok.length) S.view = null;
+    const fresh = prevN > 0 || opt.sound;
+    paint(added === 1 && S.view == null);
+    if (added >= 1 && S.view == null && (prevN > 0 || opt.sound)) moveSound(ok[ok.length - 1], ch);
+    pump(S.seq);
   }
+  function moveSound(san, ch) {
+    try {
+      const s = window.chessnetSound; if (!s) return;
+      if (/#/.test(san)) { s.play("check"); setTimeout(() => s.play("end"), 350); }
+      else if (/\+/.test(san)) s.play("check"); else if (/=/.test(san)) s.play("promote"); else if (/^O-O/.test(san)) s.play("castle"); else if (/x/.test(san)) s.play("capture"); else s.play("move");
+    } catch (e) {}
+  }
+  const msg = (t, id) => { const box = $w("#nlw-msgs"); if (!box) return; id = id || "m"; let o = $("[data-m=" + id + "]", box); if (!t) { if (o) o.remove(); return; } if (!o) { o = document.createElement("p"); o.className = "nlw-note"; o.dataset.m = id; box.appendChild(o); } o.innerHTML = t; };
+  function finish(text, review) {
+    S.over = true; S.result = text; S.base = null; msg("", "load"); msg("<b>" + safe(text) + "</b>", "end"); paintMoves(); paintEval();
+    try { window.chessnetSound && window.chessnetSound.play("end"); } catch (e) {}
+    if (review) { const ex = $w("#nlw-ext"); if (ex && !$("#nlw-rv", ex)) { ex.insertAdjacentHTML("afterbegin", '<button type="button" class="nlw-open" id="nlw-rv">Open full game review</button>'); $("#nlw-rv", ex).onclick = () => { wClose(); window.chessnetReview && window.chessnetReview.open(review, "white"); }; } }
+  }
+  const statusText = (st, winner) => {
+    const s = String(st || "").toLowerCase(), who = winner ? (winner === "white" ? "White" : "Black") : "";
+    const how = { mate: "checkmate", resign: "resignation", outoftime: "time", timeout: "time", stalemate: "stalemate", draw: "agreement", cheat: "rule violation", noStart: "no start", aborted: "aborted" }[st] || s.replace(/([A-Z])/g, " $1").toLowerCase();
+    return who ? who + " won by " + how : "Draw by " + how;
+  };
   async function readLines(url, seq, fn) {
     wCtrl = new AbortController();
     const r = await fetch(API + url, { signal: wCtrl.signal, headers: { Accept: "application/x-ndjson" } });
@@ -13241,60 +13563,69 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
     for (;;) { const { done, value } = await rd.read(); if (done || seq !== wSeq) break; buf += dec.decode(value, { stream: true }); let i; while ((i = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (line) { try { fn(JSON.parse(line)); } catch (e) {} } } }
   }
   async function watchTV() {
-    const seq = ++wSeq; hist.length = 0; lastFen = "";
-    $("#nlw-title", W).textContent = "Lichess TV";
-    wView({ id: "tv" }); wPlayers(null); wUpdate({ fen: START }, seq);
+    const seq = ++wSeq; newState(seq, { tv: true }); $("#nlw-title", W).textContent = "Lichess TV"; wView(); msg("Finding the top game...", "load");
     try {
-      await readLines("/api/tv/feed", seq, ev => {
-        if (ev.t === "featured") { hist.length = 0; lastFen = ""; wPlayers(ev.d.players); $("#nlw-open", W).href = API + "/" + ev.d.id; wUpdate(ev.d, seq); }
-        else if (ev.t === "fen") wUpdate(ev.d, seq);
-      });
-    } catch (e) { if (seq === wSeq) $("#nlw-body", W).insertAdjacentHTML("afterbegin", '<p class="nlw-note">Could not reach Lichess TV right now. Try again in a minute.</p>'); }
+      const r = await fetch(API + "/api/tv/channels"), j = await r.json();
+      const ch = j["Top Rated"] || j.Bullet || j.Blitz || j.Rapid || Object.values(j)[0];
+      if (!ch || !ch.gameId) throw new Error("none");
+      watchGame(ch.gameId, true);
+    } catch (e) { if (seq === wSeq) msg('Could not reach Lichess TV right now. <button type="button" class="nl-go" id="nlw-retry">Try again</button>', "load"), $("#nlw-retry", W).onclick = watchTV; }
   }
-  async function watchGame(id) {
-    const seq = ++wSeq; hist.length = 0; lastFen = "";
-    $("#nlw-title", W).textContent = "Live game";
-    wView({ id: id }); wUpdate({ fen: START }, seq);
-    const msg = t => { const o = $("#nlw-msg", W); if (o) o.remove(); if (t) $("#nlw-body", W).insertAdjacentHTML("afterbegin", '<p class="nlw-note" id="nlw-msg">' + t + "</p>"); };
-    msg("Loading the game...");
-    let got = false, over = false, tries = 0;
-    const apply = d => { got = true; msg(""); wUpdate(d, seq); };
-    // live feed (positions as they are played)
-    (async () => {
-      try {
-        await readLines("/api/stream/game/" + id, seq, ev => {
-          if (ev.players && ev.players.white) wPlayers([{ color: "white", user: ev.players.white.user, rating: ev.players.white.rating }, { color: "black", user: ev.players.black.user, rating: ev.players.black.rating }]);
-          const fen = ev.fen || (ev.d && ev.d.fen);
-          if (fen) apply({ fen: fen, lm: ev.lm || ev.lastMove, wc: ev.wc, bc: ev.bc });
-          if (ev.status && ev.status !== "started" && ev.status !== "created") over = true;
-        });
-      } catch (e) {}
-    })();
-    // safety net: read the moves directly, so the board is never empty or stuck
-    const poll = async () => {
-      if (seq !== wSeq) return;
-      try {
-        const r = await fetch(API + "/game/export/" + encodeURIComponent(id) + "?moves=true&clocks=false&evals=false&opening=false&tags=false", { headers: { Accept: "application/json" } });
-        if (r.ok) {
-          const g = await r.json();
-          if (seq !== wSeq) return;
-          if (g.players && g.players.white) wPlayers([{ color: "white", user: g.players.white.user, rating: g.players.white.rating }, { color: "black", user: g.players.black.user, rating: g.players.black.rating }]);
-          const c = new Chess(); String(g.moves || "").split(" ").filter(Boolean).forEach(m => c.move(m, { sloppy: true }));
-          const h = c.history({ verbose: true }), last = h[h.length - 1];
-          if (c.fen() !== lastFen) apply({ fen: c.fen(), lm: last ? last.from + last.to : "" });
-          else if (!got) apply({ fen: c.fen() });
-          if (g.status && g.status !== "started" && g.status !== "created") {
-            over = true;
-            msg("Game finished: " + (g.winner ? (g.winner === "white" ? "White" : "Black") + " won" : "draw") + " (" + String(g.status).replace(/([A-Z])/g, " $1").toLowerCase() + ").");
-            return;
-          }
-          tries = 0;
-        } else tries++;
-      } catch (e) { tries++; }
-      if (tries >= 4 && !got) { msg('Could not load this game. It may have just ended. <button type="button" class="nl-go" id="nlw-retry">Try again</button>'); const bt = $("#nlw-retry", W); if (bt) bt.onclick = () => watchGame(id); return; }
-      if (!over) setTimeout(poll, got ? 4000 : 1500);
+  async function watchGame(id, tv) {
+    const seq = ++wSeq; newState(seq, { id: id, tv: !!tv });
+    $("#nlw-title", W).textContent = tv ? "Lichess TV" : "Live game"; wView(); paint(false); msg("Loading the game...", "load");
+    const exp = async () => {
+      const r = await fetch(API + "/game/export/" + encodeURIComponent(id) + "?moves=true&clocks=true&tags=false&opening=false&evals=false", { headers: { Accept: "application/json" } });
+      if (!r.ok) throw new Error(r.status); return r.json();
     };
-    setTimeout(poll, 1200);
+    const ingest = g => {
+      if (seq !== wSeq) return;
+      ["white", "black"].forEach(c => { const p = g.players && g.players[c]; if (p) { const u = p.user || {}; S.players[c] = { name: u.name || u.id || (p.aiLevel ? "Stockfish level " + p.aiLevel : "Anonymous"), title: u.title, rating: p.rating }; } });
+      if (g.clock) S.init = g.clock.initial;
+      if (g.initialFen && S.start === START) S.start = g.initialFen + (g.initialFen.split(" ").length < 2 ? " w - - 0 1" : "");
+      const first = !S.sans.length && !S.loaded; S.loaded = true;
+      msg("", "load");
+      setMoves(String(g.moves || "").split(" ").filter(Boolean), (g.clocks || []).map(c => c / 100), null, { sound: false });
+      if (g.status && g.status !== "started" && g.status !== "created") { finish(statusText(g.status, g.winner), id); return true; }
+      paintPlayers(); return false;
+    };
+    let failN = 0, last = Date.now(), resyncing = false;
+    const resync = async () => { if (resyncing || seq !== wSeq) return; resyncing = true; try { const g = await exp(); failN = 0; if (ingest(g)) return true; } catch (e) { failN++; if (!S.loaded && failN >= 4) { msg('Could not load this game. It may have just ended. <button type="button" class="nl-go" id="nlw-retry">Try again</button>', "load"); const bt = $("#nlw-retry", W); if (bt) bt.onclick = () => watchGame(id, tv); } } finally { resyncing = false; } return false; };
+    if (await resync()) { if (tv) setTimeout(() => { if (seq === wSeq) watchTV(); }, 9000); return; }
+    // the live feed brings each move the moment it is played
+    (async () => {
+      while (seq === wSeq && !S.over) {
+        try {
+          await readLines("/api/stream/game/" + id, seq, ev => {
+            last = Date.now();
+            if (ev.players && ev.players.white && !S.players.white) ingest({ players: ev.players, moves: S.sans.join(" "), clocks: S.ck.slice(1).map(x => x * 100) });
+            const fen = ev.fen || (ev.d && ev.d.fen);
+            if (ev.wc != null && ev.bc != null) S.base = { w: ev.wc, b: ev.bc, t: performance.now() };
+            if (fen && board0(fen) !== board0(S.fens[S.fens.length - 1])) {
+              const lm = ev.lm || ev.lastMove;
+              if (lm && lm.length >= 4) {
+                const c = new Chess(S.fens[S.fens.length - 1]); let mv = null;
+                try { mv = c.move({ from: lm.slice(0, 2), to: lm.slice(2, 4), promotion: lm[4] }); } catch (e) {}
+                if (mv && board0(c.fen()) === board0(fen)) {
+                  const n = S.sans.length + 1;
+                  if (ev.wc != null) S.ck[n] = n % 2 === 1 ? ev.wc : ev.bc;
+                  const base = S.base; setMoves(S.sans.concat(mv.san), null, null, { sound: true }); S.base = base || S.base;
+                } else resync();
+              } else resync();
+            }
+            const st = typeof ev.status === "object" && ev.status ? ev.status.name : ev.status;
+            if (ev.winner || (st && st !== "started" && st !== "created")) resync();
+          });
+        } catch (e) { failN++; }
+        if (seq !== wSeq || S.over) break;
+        await new Promise(r => setTimeout(r, failN > 3 ? 6000 : 1500));
+        await resync();
+      }
+      if (tv && seq === wSeq && S.over) setTimeout(() => { if (seq === wSeq) watchTV(); }, 9000);
+    })();
+    // safety net: if the feed goes quiet, read the game directly
+    const guard = async () => { if (seq !== wSeq || S.over) return; if (Date.now() - last > 9000) { last = Date.now(); await resync(); } setTimeout(guard, 4000); };
+    setTimeout(guard, 6000);
   }
   async function watchClub() {
     wSeq++; if (wCtrl) { try { wCtrl.abort(); } catch (e) {} }
@@ -13326,37 +13657,33 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
     return { hd: hd, fen: fen, lm: lm, clk: clk, res: res };
   }
   async function watchPgn(o) {
-    const seq = ++wSeq; hist.length = 0; lastFen = "";
-    $("#nlw-title", W).textContent = "Live game";
-    wView({ id: "" });
-    const open = $("#nlw-open", W); if (open) open.href = o.site || "https://lichess.org/broadcast";
-    const msg = t => { const x = $("#nlw-msg", W); if (x) x.remove(); if (t) $("#nlw-body", W).insertAdjacentHTML("afterbegin", '<p class="nlw-note" id="nlw-msg">' + t + "</p>"); };
+    const seq = ++wSeq; newState(seq, { id: "" });
+    $("#nlw-title", W).textContent = "Live game"; wView(); paint(false);
+    const open = document.createElement("a"); open.className = "nlw-open"; open.target = "_blank"; open.rel = "noopener"; open.textContent = "Open this game on Lichess"; open.href = o.site || "https://lichess.org/broadcast";
+    $("#nlw-ext", W).appendChild(open);
     const show = pgn => {
-      const g = pgnInfo(pgn), hd = g.hd;
-      const nm = (n, t, e) => (t ? t + " " : "") + (n || "Player") + (e ? " (" + e + ")" : "");
-      $("#nlw-wp", W).innerHTML = "<span>" + safe(nm(hd.White, hd.WhiteTitle, hd.WhiteElo)) + "</span>";
-      $("#nlw-bp", W).innerHTML = "<span>" + safe(nm(hd.Black, hd.BlackTitle, hd.BlackElo)) + "</span>";
-      wUpdate({ fen: g.fen, lm: g.lm, wc: g.clk.w, bc: g.clk.b }, seq);
-      if (g.res !== "*") msg("Game finished: " + (g.res === "1-0" ? "White won" : g.res === "0-1" ? "Black won" : "draw") + ".");
-      return g.res;
+      const hd = pgnInfo(pgn).hd, mt = parseMovetext(pgn);
+      S.players.white = { name: hd.White || "White", title: hd.WhiteTitle, rating: hd.WhiteElo }; S.players.black = { name: hd.Black || "Black", title: hd.BlackTitle, rating: hd.BlackElo };
+      const tc = String(hd.TimeControl || "").match(/^(\d+)/); if (tc && S.init == null) S.init = +tc[1];
+      if (hd.FEN && S.start === START) S.start = hd.FEN;
+      msg("", "load");
+      setMoves(mt.sans, mt.clk, mt.ev, { sound: false });
+      const res = hd.Result || "*";
+      if (res !== "*") finish(res === "1-0" ? "White won" : res === "0-1" ? "Black won" : "Draw", null);
+      paintPlayers();
+      return res;
     };
-    const same = txt => splitPgn(txt).find(x => {
-      const hd = pgnInfo(x).hd;
-      return (o.site && (hd.Site === o.site || hd.GameURL === o.site)) || (hd.White === o.white && hd.Black === o.black);
-    });
+    const same = txt => splitPgn(txt).find(x => { const hd = pgnInfo(x).hd; return (o.site && (hd.Site === o.site || hd.GameURL === o.site)) || (hd.White === o.white && hd.Black === o.black); });
     let res = "*";
-    if (o.pgn) res = show(o.pgn); else msg("Loading the game...");
+    if (o.pgn) res = show(o.pgn); else msg("Loading the game...", "load");
     const tick = async () => {
       if (seq !== wSeq) return;
       try {
-        if (o.round) {
-          const r = await window.cnRoundFetch(o.round);
-          if (r.ok) { const g = same(await r.text()); if (g) { msg(""); res = show(g); } }
-        }
+        if (o.round) { const r = await window.cnRoundFetch(o.round); if (r.ok) { const g = same(await r.text()); if (g) res = show(g); } }
       } catch (e) {}
-      if (seq === wSeq && res === "*") setTimeout(tick, 6000);
+      if (seq === wSeq && res === "*") setTimeout(tick, 3000);
     };
-    setTimeout(tick, 800);
+    setTimeout(tick, o.pgn ? 1500 : 300);
   }
   window.chessnetWatch = { pgn: o => wOpen(() => watchPgn(o)), tv: () => wOpen(watchTV), game: id => wOpen(() => watchGame(id)), club: () => wOpen(watchClub) };
 
@@ -13785,18 +14112,41 @@ body{-webkit-tap-highlight-color:transparent}
     if (ac.state === "suspended") ac.resume();
     return ac;
   }
-  // a wooden "knock": a burst of noise through a band filter plus a short low thump
+  // a wooden piece set down on a wooden board: sharp contact click + several short wood resonances + board thump + a little room
+  let room = null;
+  function roomBus() {
+    if (room) return room;
+    const len = Math.floor(ac.sampleRate * 0.16), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+    const cv = ac.createConvolver(); cv.buffer = buf; const wet = ac.createGain(); wet.gain.value = 0.22;
+    cv.connect(wet); wet.connect(master); room = cv; return cv;
+  }
+  function mode(t, hz, vol, dec) {
+    const o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(hz * 1.03, t); o.frequency.exponentialRampToValueAtTime(hz, t + 0.012);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.0015); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+    o.connect(g); g.connect(master); g.connect(roomBus()); o.start(t); o.stop(t + dec + 0.02);
+  }
   function knock(t, o) {
-    o = Object.assign({ f: 1700, q: 1.4, vol: 0.55, body: 170, dec: 0.07, click: 0.012 }, o || {});
+    o = Object.assign({ vol: 0.6, pitch: 1, hard: 1, body: 1 }, o || {});
+    const j = 0.94 + Math.random() * 0.12, v = o.vol * (0.88 + Math.random() * 0.2), pch = o.pitch * j;
+    // contact click
     const n = ac.createBufferSource(); n.buffer = noise;
-    const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = o.f * (0.95 + Math.random() * 0.1); bp.Q.value = o.q;
-    const g = ac.createGain();
-    g.gain.setValueAtTime(o.vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + o.click + 0.02);
-    n.connect(bp); bp.connect(g); g.connect(master); n.start(t, Math.random() * 0.1); n.stop(t + 0.06);
-    const s = ac.createOscillator(); s.type = "sine";
-    s.frequency.setValueAtTime(o.body * 1.5, t); s.frequency.exponentialRampToValueAtTime(o.body * 0.6, t + o.dec);
-    const sg = ac.createGain(); sg.gain.setValueAtTime(o.vol * 0.9, t); sg.gain.exponentialRampToValueAtTime(0.0001, t + o.dec);
-    s.connect(sg); sg.connect(master); s.start(t); s.stop(t + o.dec + 0.02);
+    const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2200 * pch;
+    const bp = ac.createBiquadFilter(); bp.type = "peaking"; bp.frequency.value = 4200 * pch; bp.gain.value = 6; bp.Q.value = 0.8;
+    const g = ac.createGain(); g.gain.setValueAtTime(v * 0.75 * o.hard, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.011);
+    n.connect(hp); hp.connect(bp); bp.connect(g); g.connect(master); g.connect(roomBus()); n.start(t, Math.random() * 0.1); n.stop(t + 0.03);
+    // second softer noise: wood scrape of the piece base
+    const n2 = ac.createBufferSource(); n2.buffer = noise;
+    const bp2 = ac.createBiquadFilter(); bp2.type = "bandpass"; bp2.frequency.value = 1500 * pch; bp2.Q.value = 1.1;
+    const g2 = ac.createGain(); g2.gain.setValueAtTime(v * 0.5, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
+    n2.connect(bp2); bp2.connect(g2); g2.connect(master); n2.start(t, Math.random() * 0.1); n2.stop(t + 0.06);
+    // wood resonances
+    mode(t, 190 * pch, v * 0.55 * o.body, 0.09); mode(t, 430 * pch, v * 0.38 * o.body, 0.06);
+    mode(t, 910 * pch, v * 0.26, 0.04); mode(t, 1620 * pch, v * 0.14, 0.03);
+    // board thump
+    const s = ac.createOscillator(); s.type = "sine"; s.frequency.setValueAtTime(130 * pch, t); s.frequency.exponentialRampToValueAtTime(70 * pch, t + 0.07);
+    const sg = ac.createGain(); sg.gain.setValueAtTime(v * 0.7 * o.body, t); sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
+    s.connect(sg); sg.connect(master); s.start(t); s.stop(t + 0.1);
   }
   function tone(t, hz, dur, vol, type) {
     const s = ac.createOscillator(); s.type = type || "sine"; s.frequency.value = hz;
@@ -13806,12 +14156,12 @@ body{-webkit-tap-highlight-color:transparent}
   }
   const kinds = {
     move: t => knock(t, {}),
-    premove: t => knock(t, { vol: 0.35, f: 2100 }),
-    capture: t => { knock(t, { vol: 0.8, f: 1300, body: 130, dec: 0.1 }); knock(t + 0.045, { vol: 0.45, f: 2000, body: 200, dec: 0.05 }); },
-    castle: t => { knock(t, {}); knock(t + 0.12, { f: 1500, body: 150 }); },
-    check: t => { knock(t, { vol: 0.7, f: 1500 }); tone(t + 0.05, 988, 0.22, 0.12, "triangle"); },
-    promote: t => { knock(t, {}); [523, 659, 880].forEach((h, i) => tone(t + 0.08 + i * 0.07, h, 0.2, 0.14, "triangle")); },
-    start: t => { knock(t, { vol: 0.5, f: 1400 }); knock(t + 0.14, { vol: 0.5, f: 1400 }); tone(t + 0.28, 392, 0.3, 0.1, "triangle"); },
+    premove: t => knock(t, { vol: 0.35, pitch: 1.15, hard: 0.7 }),
+    capture: t => { knock(t, { vol: 0.95, pitch: 0.9, hard: 1.3, body: 1.2 }); knock(t + 0.03, { vol: 0.5, pitch: 1.25, hard: 0.8, body: 0.6 }); },
+    castle: t => { knock(t, { vol: 0.8, pitch: 0.95 }); knock(t + 0.15, { vol: 0.7, pitch: 1.08 }); },
+    check: t => { knock(t, { vol: 0.8, pitch: 0.95, hard: 1.2 }); tone(t + 0.05, 988, 0.22, 0.12, "triangle"); },
+    promote: t => { knock(t, { vol: 0.8 }); [523, 659, 880].forEach((h, i) => tone(t + 0.08 + i * 0.07, h, 0.2, 0.14, "triangle")); },
+    start: t => { knock(t, { vol: 0.55, pitch: 1.1 }); knock(t + 0.14, { vol: 0.55, pitch: 1.1 }); tone(t + 0.28, 392, 0.3, 0.1, "triangle"); },
     end: t => { tone(t, 392, 0.25, 0.14, "triangle"); tone(t + 0.16, 294, 0.45, 0.14, "triangle"); },
     win: t => { [392, 494, 587].forEach((h, i) => tone(t + i * 0.12, h, 0.35, 0.15, "triangle")); },
     tick: t => tone(t, 1400, 0.035, 0.12, "square"),
@@ -15110,9 +15460,9 @@ setInterval(() => { if (!document.hidden && homeBox && homeBox.isConnected && ho
 
 // ===== GAME REVIEW (Stockfish in the browser, Lichess analysis if it exists) =====
 function sfWorker() {
-  return new Promise((res, rej) => {
+  const srcs = ["https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js", "https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js"];
+  const one = src => new Promise((res, rej) => {
     try {
-      const src = "https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js";
       const w = new Worker(URL.createObjectURL(new Blob(['importScripts("' + src + '");'], { type: "text/javascript" })));
       const to = setTimeout(() => { w.terminate(); rej(new Error("engine load")); }, 14000);
       w.onmessage = e => { const t = String(e.data); if (/uciok/.test(t)) w.postMessage("isready"); if (/readyok/.test(t)) { clearTimeout(to); w.onmessage = null; res(w); } };
@@ -15120,6 +15470,7 @@ function sfWorker() {
       w.postMessage("uci");
     } catch (e) { rej(e); }
   });
+  return one(srcs[0]).catch(() => one(srcs[1]));
 }
 function sfEval(w, fen, ms) {
   return new Promise(res => {
@@ -15151,7 +15502,7 @@ async function analyse(gm, onProgress) {
     let w = null;
     try { w = await sfWorker(); } catch (e) { w = null; }
     source = w ? "Stockfish running on your device" : "Lichess cloud evaluations (engine could not load)";
-    const ms = n > 90 ? 90 : n > 60 ? 120 : 160;
+    const ms = n > 90 ? 160 : n > 60 ? 220 : 320;
     const t = new Chess();
     for (let i = 0; i <= n; i++) {
       onProgress && onProgress(i, n);
@@ -17592,5 +17943,73 @@ window.addEventListener("focus",function(){window.cnTheme()});
 .rv-coach.rv-kb{background:linear-gradient(120deg,#2a0f45,#3a1458)}.rv-coach.rv-kb b,.rv-coach.rv-kb p{color:#fff}.rv-coach.rv-kb .rv-ev{background:#4a2470;color:#ffd5f6}
 </style>
 <style>.lv-adv{font-size:11px;font-weight:700;text-align:center;border-radius:6px;padding:3px 4px;margin-top:2px;background:#2a1749;color:#eadfff}.lv-adv.w{background:#e8e4f5;color:#1d1530}.lv-adv.b{background:#17102a;color:#fff;border:1px solid #5a3f8f}.lv-adv.eq{background:#2a1749;color:#cbb5ff}</style>
+<style>
+/* watch screen: smooth Lichess-style board, clocks, moves */
+.nlw-b{position:relative}
+.nlw-b i{overflow:visible!important}
+.nlw-b .piece{width:100%;height:100%;display:flex!important;align-items:center;justify-content:center;position:relative;z-index:2;will-change:transform}
+.nlw-b i.h{box-shadow:none!important}.nlw-b i.h::before{content:"";position:absolute;inset:0;background:rgba(255,214,77,.48)}
+.nlw-b i.ck::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,60,60,.95) 0,rgba(255,60,60,.55) 45%,transparent 72%)}
+.nlw-b i[data-r]::after,.nlw-b i[data-f]::before{position:absolute;font-size:2.3cqw;font-weight:800;opacity:.75;z-index:1;line-height:1;pointer-events:none}
+.nlw-b i[data-r]{--cr:1}.nlw-b i[data-r]::after{content:attr(data-r);top:3%;left:5%}
+.nlw-b i[data-f]::before{content:attr(data-f);right:6%;bottom:3%;inset:auto 6% 3% auto;background:none}
+.nlw-b i.l[data-r]::after,.nlw-b i.l[data-f]::before{color:var(--cnt-d,#7a5cc0)}.nlw-b i.d[data-r]::after,.nlw-b i.d[data-f]::before{color:var(--cnt-l,#e8dcff)}
+.nlw-b i.h[data-f]::before{background:none}
+.nlw-p{gap:8px}.nlw-p::after{display:none!important}
+.nlw-p .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nlw-p .nm small{opacity:.65;font-weight:700}.nlw-p .nm .tt{color:#ff9a3d}
+.nlw-p .mt{font-style:normal;font-size:12px;color:#8fe3b0;font-weight:800}
+.nlw-p .ck{font-style:normal;font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:17px;min-width:70px;text-align:center;background:#241545;border-radius:7px;padding:5px 9px;color:#b9a6dd}
+.nlw-p .ck.on{background:#fff;color:#17102a}.nlw-p .ck.low{background:#e02755;color:#fff}
+.nlw-ctl{display:flex;gap:6px;margin:6px 0}.nlw-ctl button{flex:1;height:42px;border-radius:10px;border:1px solid #3b2a63;background:#1b1232;color:#eadfff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;letter-spacing:.06em;cursor:pointer;padding:0}
+.nlw-ctl button:active{background:#2c1c52}.nlw-ctl .lv{flex:1.4;background:linear-gradient(135deg,#a51c91,#f044ad);border-color:transparent;color:#fff}.nlw-ctl .lv.off{background:#1b1232;border-color:#f044ad;color:#f044ad}
+.nlw-mv{display:flex;align-items:center;gap:2px;overflow-x:auto;white-space:nowrap;background:#130b27;border:1px solid #3b2a63;border-radius:10px;padding:6px 8px;scrollbar-width:none;min-height:42px}
+.nlw-mv::-webkit-scrollbar{display:none}
+.nlw-mv .mn{color:#8c78b8;font-size:12px;font-weight:700;margin:0 3px 0 8px}
+.nlw-mv button{background:none;border:0;color:#eadfff;font-weight:800;font-size:14.5px;padding:7px 8px;border-radius:7px;cursor:pointer;flex:none}.nlw-mv button.on{background:#f044ad;color:#fff}
+.nlw-evb{margin-top:12px;background:#130b27;border:1px solid #3b2a63;border-radius:14px;padding:12px}
+.nlw-bar{position:relative;height:22px;border-radius:7px;background:#17102a;border:1px solid #3b2a63;overflow:hidden}.nlw-bar div{transition:width .45s ease;background:#f4f1fa}
+.nlw-bar i{position:absolute;right:7px;top:0;bottom:0;display:flex;align-items:center;font-style:normal;font-size:12px;font-weight:900;color:#f4f1fa}.nlw-bar i.dk{left:7px;right:auto;color:#17102a}
+.nlw-lbl b{font-size:17px;font-family:inherit;font-weight:900}
+.nlw-tag{margin:6px 0;font-size:13.5px}.nlw-tag span{color:#17102a;font-weight:900;border-radius:6px;padding:2px 8px;margin-right:6px}
+.nlw-tag:empty,.nlw-best:empty{display:none}
+.nlw-best{font-size:12.5px;color:#cbb5ff;margin:4px 0 8px}
+#nlw-g{margin-top:6px;height:96px}
+</style>
+<style>
+/* Home A: play first */
+#nl-home .nl-av{display:none}
+#nl-home .nl-me{margin:2px 0 14px}
+.nl-gr{font-size:13px;color:#cbb5ff;font-weight:600}
+#nl-home .nl-nm{font-size:30px!important;line-height:1.05;font-weight:900;margin-top:2px}
+#nl-home .nl-st{font-size:12.5px;margin-top:6px}
+.nl-hero{border-radius:22px!important;padding:16px;background:linear-gradient(160deg,#2a1450,#150b2b)!important;border:1px solid #3b2a63!important;margin-top:0!important;overflow:visible!important}
+.nl-hero .nl-ct{display:none}
+.nl-rt0{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.nl-rl small{display:block;font-size:12px;color:#cbb5ff}.nl-rl b{display:block;font-size:46px;line-height:1;font-weight:900;font-family:inherit;margin-top:2px}
+.nl-rl em{font-style:normal;font-size:12px;font-weight:800;color:#55dfa0}.nl-rl em.dn{color:#ff8a94}
+.nl-sp{width:42%;height:44px}.nl-sp svg{width:100%;height:100%;display:block}
+.nl-hero .nl-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.nl-pill{background:#1a1131;border:1px solid #3b2a63;border-radius:999px;padding:5px 11px;font-size:12px;color:#cbb5ff}.nl-pill b{color:#fff;margin-left:3px}
+.nl-hero .nl-g3{background:none;border:0;gap:8px;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:14px}
+.nl-hero .nl-g3 button{border:1px solid #3b2a63;border-radius:999px;background:#1a1131;padding:10px 0;grid-column:span 1}
+.nl-hero .nl-g3 button b{font-family:inherit;font-weight:800;font-size:13px}
+.nl-hero .nl-g3 button small{display:none}
+.nl-hero .nl-g3 button.ot{grid-column:span 2;margin-top:0}.nl-hero .nl-g3 button.ot b{font-size:13.5px;margin:0}.nl-hero .nl-g3 button.ot small{display:block;font-size:10px;margin-top:1px}
+.nl-hero .nl-g3 button.on{background:linear-gradient(135deg,#f044ad,#8a2be2);border-color:transparent}
+.nl-hero .nl-seg{margin:12px 0 0;border-radius:12px;border-width:1px}
+.nl-hero .nl-play{width:100%;margin:12px 0 0;border-radius:16px;padding:17px 8px;box-shadow:0 10px 26px rgba(240,68,173,.38)}
+.nl-hero .nl-play b{font-family:inherit;font-weight:900;letter-spacing:.05em}
+.nl-ls{scroll-padding-left:var(--nl-pad,20px);display:flex;gap:10px;overflow-x:auto;margin:0 calc(var(--nl-pad,20px)*-1);padding:2px var(--nl-pad,20px) 6px;scrollbar-width:none;scroll-snap-type:x proximity}
+.nl-ls::-webkit-scrollbar{display:none}.nl-ls>.nlw-note{margin:6px 0}
+.nl-lc{flex:none;width:152px;background:#1a1131;border:1px solid #34264f;border-radius:16px;padding:8px;color:#eadfff;text-align:left;font-family:inherit;display:flex;flex-direction:column;gap:3px;cursor:pointer;scroll-snap-align:start}
+.nl-lc.ph{height:210px;opacity:.4}.nl-lc:active{transform:scale(.98)}
+.nl-lc .cn-mb{border-radius:8px}.nl-lc .cn-mb i{font-size:10cqw}
+.nl-lt{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;gap:6px}.nl-lt small{font-size:10.5px;color:#cbb5ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nl-live{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:900;background:#e02755;color:#fff;border-radius:6px;padding:2px 6px}.nl-live::before{content:"";width:6px;height:6px;border-radius:50%;background:#fff;animation:koPulse 1.2s infinite}
+.nl-lc>b{font-size:12.5px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nl-lc>small{font-size:11.5px;color:#b9a6dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nl-ad{font-size:11px;font-weight:800;color:#ffd34d;margin-top:2px}
+.nl-tools{display:flex;gap:8px;overflow-x:auto;margin:0 calc(var(--nl-pad,20px)*-1);padding:0 var(--nl-pad,20px) 4px;scrollbar-width:none}.nl-tools::-webkit-scrollbar{display:none}
+.nl-tools button{flex:none;padding:11px 15px;border-radius:999px;border:1px solid #3b2a63;background:#1a1131;color:#eadfff;font:700 13px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+</style>
 </body>
 </html>
