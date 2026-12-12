@@ -12679,7 +12679,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   function systemAlert(title, body, tag) {
     try {
       if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
-        new Notification(title, { body: body, tag: tag, icon: undefined });
+        window.chessnetNotify && window.chessnetNotify(title, body, tag);
       }
     } catch (e) {}
   }
@@ -12687,30 +12687,6 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
     toast(title, text, actions);
     systemAlert(title, text, tag);
   }
-
-  // ---------- settings: turn on phone alerts ----------
-  (function () {
-    const row = document.getElementById("tournament-notifications");
-    const host = row && row.closest(".setting-row");
-    if (!host || !("Notification" in window)) return;
-    const box = document.createElement("div");
-    box.className = "setting-row";
-    box.innerHTML = '<span><strong>Phone alerts</strong><br><small class="muted" id="al-state"></small></span><button type="button" class="btn btn-outline" id="al-btn" style="width:auto;padding:8px 14px"></button>';
-    host.insertAdjacentElement("afterend", box);
-    const paint = () => {
-      const p = Notification.permission;
-      box.querySelector("#al-state").textContent = p === "granted" ? "On. You get alerts while Chessnet is open or in the background." : p === "denied" ? "Blocked in your browser settings." : "Off";
-      const b = box.querySelector("#al-btn");
-      b.textContent = p === "granted" ? "Test" : "Turn on";
-      b.disabled = p === "denied";
-    };
-    box.querySelector("#al-btn").onclick = async () => {
-      if (Notification.permission === "granted") { toast("Alerts are working", "You will see messages like this."); return; }
-      try { await Notification.requestPermission(); } catch (e) {}
-      paint();
-    };
-    paint();
-  })();
 
   if (!db) return;
 
@@ -17087,7 +17063,7 @@ setInterval(() => {
   list = list.filter(r => {
     const left = r.at - now;
     if (left < -600000) { changed = true; return false; }
-    const fire = txt => { toast(txt); window.chessnetSound && window.chessnetSound.play("notify"); try { if ("Notification" in window && Notification.permission === "granted") new Notification("Chessnet", { body: txt }); } catch (e) {} };
+    const fire = txt => { toast(txt); window.chessnetSound && window.chessnetSound.play("notify"); try { if ("Notification" in window && Notification.permission === "granted") window.chessnetNotify && window.chessnetNotify("Chessnet", txt); } catch (e) {} };
     if (left <= 300000 && left > 0 && !r.f5) { r.f5 = 1; changed = true; fire(r.name + " starts in " + Math.ceil(left / 60000) + " min."); }
     if (left <= 0 && !r.f0) { r.f0 = 1; changed = true; fire(r.name + " is starting now!"); }
     return true;
@@ -18011,5 +17987,486 @@ window.addEventListener("focus",function(){window.cnTheme()});
 .nl-tools{display:flex;gap:8px;overflow-x:auto;margin:0 calc(var(--nl-pad,20px)*-1);padding:0 var(--nl-pad,20px) 4px;scrollbar-width:none}.nl-tools::-webkit-scrollbar{display:none}
 .nl-tools button{flex:none;padding:11px 15px;border-radius:999px;border:1px solid #3b2a63;background:#1a1131;color:#eadfff;font:700 13px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
 </style>
+<!-- ===== CHESSNET PHONE NOTIFICATIONS START ===== -->
+<script>
+// CHESSNET PHONE NOTIFICATIONS: group and team chat, also when the app is closed
+(function () {
+  // used by the other alerts in the app; Android only allows this way
+  window.chessnetNotify = function (title, body, tag) {
+    if (!("Notification" in window) || Notification.permission !== "granted" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.ready
+      .then(r => r.showNotification(title, { body: body, tag: tag, icon: "/icon-192.png" }))
+      .catch(() => {});
+  };
+
+  const db = window.chessnetSupabase;
+  const anchor = document.getElementById("tournament-notifications");
+  const host = anchor && anchor.closest(".setting-row");
+  if (!db || !host) return;
+
+  const box = document.createElement("div");
+  box.className = "setting-row";
+  box.id = "push-row";
+  box.style.flexWrap = "wrap";
+  box.innerHTML = '<span style="flex:1;min-width:170px"><strong>Phone notifications</strong><br><small class="muted" data-state>Checking...</small></span>' +
+    '<span style="display:flex;gap:8px"><button type="button" class="btn btn-outline" data-test style="width:auto;margin:0;padding:8px 12px;display:none">Test</button>' +
+    '<button type="button" class="btn" data-main style="width:auto;margin:0;padding:8px 12px">Turn on</button></span>';
+  const rows = host.parentElement.querySelectorAll(".setting-row");
+  rows[rows.length - 1].insertAdjacentElement("afterend", box);
+  const state = box.querySelector("[data-state]"), main = box.querySelector("[data-main]"), test = box.querySelector("[data-test]");
+
+  const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const MINE = "chessnet_push_user";
+  const remember = v => { try { v ? localStorage.setItem(MINE, v) : localStorage.removeItem(MINE); } catch (e) {} };
+  const owner = () => { try { return localStorage.getItem(MINE); } catch (e) { return null; } };
+  let on = false, busy = false;
+
+  const explain = e => /could not find|does not exist|schema cache/i.test(e.message || "")
+    ? "Not set up yet: the owner needs to run the notifications SQL." : (e.message || "Something went wrong.");
+  async function call(name, args) {
+    const r = await db.rpc(name, args || {});
+    if (r.error) throw new Error(explain(r.error));
+    return r.data;
+  }
+  const within = (p, ms, msg) => Promise.race([p, new Promise((a, b) => setTimeout(() => b(new Error(msg)), ms))]);
+  const worker = () => within(navigator.serviceWorker.ready, 8000, "Close Chessnet, open it again and retry.");
+  const user = async () => { const s = (await db.auth.getSession()).data.session; return s ? s.user.id : null; };
+  const current = async () => (await (await worker()).pushManager.getSubscription());
+  const toBytes = k => Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - k.length % 4) % 4)), c => c.charCodeAt(0));
+
+  function paint(message) {
+    main.textContent = on ? "Turn off" : "Turn on";
+    main.className = on ? "btn btn-outline" : "btn";
+    test.style.display = on ? "" : "none";
+    main.disabled = busy || !supported;
+    test.disabled = busy;
+    state.textContent = message || (!supported ? "This browser cannot receive notifications."
+      : Notification.permission === "denied" ? "Blocked. Allow notifications for Chessnet in your phone or browser settings."
+      : on ? "On: you will be told about new group and team chat messages."
+      : "Off. Turn on to hear about new chat messages.");
+  }
+
+  async function refresh() {
+    if (!supported) { paint(); return; }
+    try {
+      const id = await user(), sub = await current();
+      on = !!(id && sub && owner() === id && Notification.permission === "granted");
+      paint();
+      if (on) await call("chessnet_push_save", { p_endpoint: sub.endpoint });
+    } catch (e) { paint(e.message); }
+  }
+
+  async function turnOn() {
+    // ask first, straight from the tap, so the phone shows its "Allow" box
+    const answer = await Notification.requestPermission();
+    if (answer !== "granted") { paint(answer === "denied" ? "" : "You did not allow notifications."); return; }
+    const id = await user();
+    if (!id) throw new Error("Log in to Chessnet first.");
+    const key = await call("chessnet_push_key");
+    if (!key) throw new Error("Almost ready: the Cloudflare Worker has not run yet. Try again in 2 minutes.");
+    const reg = await worker();
+    const old = await reg.pushManager.getSubscription();
+    if (old) await old.unsubscribe();
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(key) });
+    await call("chessnet_push_save", { p_endpoint: sub.endpoint });
+    remember(id);
+    on = true;
+    paint();
+  }
+
+  async function turnOff() {
+    const sub = await current();
+    if (sub) { try { await call("chessnet_push_remove", { p_endpoint: sub.endpoint }); } catch (e) {} await sub.unsubscribe(); }
+    remember(null);
+    on = false;
+    paint();
+  }
+
+  async function run(job) {
+    if (busy) return;
+    busy = true; main.disabled = test.disabled = true;
+    let message = "";
+    try { message = await job(); } catch (e) { message = e.message; }
+    busy = false;
+    if (message) paint(message); else { main.disabled = !supported; test.disabled = false; }
+  }
+  main.onclick = () => run(on ? turnOff : turnOn);
+  test.onclick = () => run(async () => {
+    const sub = await current();
+    await call("chessnet_push_test", { p_endpoint: sub.endpoint });
+    return "Test requested. It should arrive within about 1 minute. You can close the app now.";
+  });
+
+  // logging out stops this phone receiving that player's notifications
+  db.auth.onAuthStateChange(event => setTimeout(async () => {
+    if (event === "SIGNED_OUT" && supported) { try { await turnOff(); } catch (e) {} }
+    else if (event === "SIGNED_IN") refresh();
+  }, 0));
+  refresh();
+})();
+</script>
+<!-- ===== CHESSNET PHONE NOTIFICATIONS END ===== -->
+<!-- ===== CHESSNET LOOK 5 START (Profile C, Groups A, Tournaments B, Rankings B) ===== -->
+<style id="look5-css">
+:root{--l5-nav:72px;--l5-hi:var(--c-ffd34d,#ffd34d);--l5-lo:#55b7ff;--l5-bad:#ff7b86;--l5-ok:#4ade80}
+/* ---------- PROFILE C : form gauge ---------- */
+#player-profile .v2{display:flex!important;flex-direction:column;gap:14px}
+#player-profile .v2>*{order:20;margin-top:0!important;margin-bottom:0!important}
+#player-profile .v2 .nl-score{display:contents!important}
+#player-profile .v2 .nl-over{display:none!important}
+#player-profile .v2>.pf-head{order:1;display:flex;align-items:center;gap:12px;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+#player-profile .v2>.pf-head .pf-av{width:56px!important;height:56px!important;border-radius:16px!important;flex:none}
+#player-profile .v2>.pf-head .pf-name{font-family:var(--nl-d);font-size:20px}
+#player-profile .v2>.pf-head .pf-bio{font-size:12.5px;opacity:.8}
+#player-profile .v2>.pc-gauge{order:2}
+#player-profile .v2 .pf-tiles{order:3;display:flex!important;gap:8px;overflow-x:auto;padding:0!important;background:none!important;border:0!important;scrollbar-width:none}
+#player-profile .v2 .pf-tiles::-webkit-scrollbar{display:none}
+#player-profile .v2 .pf-tiles button{flex:1 0 auto;display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:7px;padding:10px 14px!important;border-radius:999px!important;min-height:0!important;width:auto!important;background:var(--nl-card)!important;border:1px solid var(--nl-line)!important;color:var(--nl-dim)!important;font-size:13px}
+#player-profile .v2 .pf-tiles button.on{background:var(--nl-grad)!important;border-color:transparent!important;color:#fff!important}
+#player-profile .v2 .pf-tiles button i{display:none!important}
+#player-profile .v2 .pf-tiles button b{order:2;font-family:var(--nl-d);font-size:14px!important;font-weight:400}
+#player-profile .v2 .pf-tiles button span{order:1;font-size:13px!important}
+#player-profile .v2 .pf-tiles button.pc-hide{display:none!important}
+#player-profile .v2>.v2-grid{order:4;align-items:start;display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px;padding:0!important;background:none!important;border:0!important}
+#player-profile .v2>.v2-grid>*{grid-column:auto!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;display:flex!important;flex-direction:column;align-items:center;gap:7px;font-size:11.5px!important;font-weight:700;color:var(--nl-dim)!important;text-decoration:none;position:relative;width:auto!important;margin:0!important}
+#player-profile .v2>.v2-grid>* .pc-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:23px;background:var(--nl-card);border:1px solid var(--nl-line);color:#fff}
+#player-profile .v2>.v2-grid>.v2-main .pc-ic{background:var(--nl-grad);border-color:transparent}
+#player-profile .v2>.v2-grid>* .dm-badge{position:absolute;top:-3px;right:calc(50% - 32px)}
+#player-profile .v2>p.v2-dim{display:none!important}
+#player-profile .v2 .nl-ranges{order:5;display:flex!important;gap:8px;margin:2px 0 -6px!important}
+#player-profile .v2 .nl-ranges button{flex:1;padding:9px 0!important;border-radius:999px!important;background:var(--nl-card)!important;border:1px solid var(--nl-line)!important;color:var(--nl-dim)!important;font-size:12.5px;font-weight:700}
+#player-profile .v2 .nl-ranges button.on{background:#fff!important;color:#120b24!important;border-color:#fff!important}
+#player-profile .v2 .nl-score>.v2-card{order:6}
+#player-profile .v2 .nl-score .pf-pills{display:none!important}
+#player-profile .v2>.v2-card:not([data-graph]){order:7}
+#player-profile .v2>.pf-stats{order:9;display:grid!important;grid-template-columns:repeat(4,1fr)}
+.pc-gauge{background:var(--nl-card);border:1px solid var(--nl-line);border-radius:22px;padding:16px 14px 14px;text-align:center}
+.pc-gauge .pc-wrap{position:relative;width:236px;height:236px;margin:0 auto}
+.pc-gauge svg{width:236px;height:236px;display:block;transform:rotate(-90deg)}
+.pc-gauge .pc-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.pc-gauge .pc-mid small{font-size:11px;letter-spacing:.14em;font-weight:800;color:var(--nl-dim)}
+.pc-gauge .pc-mid b{font-family:var(--nl-d);font-size:56px;line-height:1.05;font-weight:400;color:#fff}
+.pc-gauge .pc-mid em{font-style:normal;font-weight:800;font-size:13px;margin-top:2px}
+.pc-gauge .pc-pct{margin:10px 0 0;font-size:13px;color:var(--nl-dim)}
+.pc-gauge .pc-lp{display:flex;justify-content:space-between;margin-top:10px;font-size:12px;font-weight:800}
+.pc-gauge .pc-lp span:first-child{color:var(--l5-lo)}.pc-gauge .pc-lp span:last-child{color:var(--l5-hi)}
+.v2 .pf-deep h4{font-size:0!important}
+.v2 .pf-deep h4::before{content:"Your focus this week";font-size:15px;font-family:var(--nl-d);font-weight:400}
+.v2 .pf-deep{counter-reset:pcf}
+.v2 .pf-deep .pf-di{counter-increment:pcf;position:relative;padding-left:52px!important}
+.v2 .pf-deep .pf-di::before{content:counter(pcf);position:absolute;left:10px;top:12px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--nl-d);font-size:14px;color:#120b24;background:#4fd1c5}
+.v2 .pf-deep .pf-di:nth-of-type(2)::before{background:#a583ff}.v2 .pf-deep .pf-di:nth-of-type(3)::before{background:#4ade80}
+/* ---------- GROUPS A : hero card ---------- */
+#chessnet-groups .cn-lab{display:none!important}
+#chessnet-groups .cn-team.l5-hero{display:grid!important;grid-template-columns:64px 1fr auto;gap:10px 14px;align-items:center;padding:18px!important;border-radius:22px!important;background:var(--nl-grad)!important;border:0!important;color:#fff;box-shadow:0 10px 26px rgba(0,0,0,.28)}
+#chessnet-groups .cn-team.l5-hero .av{width:64px!important;height:64px!important;border-radius:18px!important;font-family:var(--nl-d);font-size:22px;background:linear-gradient(135deg,#ff8ec7,#f044ad)!important;color:#fff!important}
+#chessnet-groups .cn-team.l5-hero b{font-family:var(--nl-d);font-size:15px;font-weight:400;letter-spacing:.02em;text-transform:uppercase;display:block;line-height:1.25}
+#chessnet-groups .cn-team.l5-hero small{display:block;color:#fff!important;opacity:.92;margin-top:3px;font-size:12.5px}
+#chessnet-groups .cn-team.l5-hero .rl{align-self:start;background:rgba(255,255,255,.22)!important;color:#fff!important;border-radius:999px;padding:4px 10px;font-size:10.5px;font-weight:800}
+.l5-acts{grid-column:1/-1;display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px;margin-top:4px}
+.l5-acts button{padding:11px 4px;border-radius:12px;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-family:var(--nl-b);font-weight:800;font-size:13px;cursor:pointer}
+.l5-acts button.p{background:#fff;color:#120b24;border-color:#fff}
+#chessnet-groups .zed-toggle{display:inline-flex!important;flex-direction:column;align-items:center;gap:8px;width:calc(50% - 6px)!important;box-sizing:border-box;padding:18px 8px!important;border-radius:18px!important;background:var(--nl-card)!important;border:1px solid var(--nl-line)!important;color:#fff!important;font-weight:800;font-size:14px;vertical-align:top;margin:12px 0 0!important}
+#chessnet-groups .zed-toggle+.panel{margin-top:12px}
+#chessnet-groups .zed-toggle i{font-size:24px;color:var(--nl-dim)}
+/* ---------- TOURNAMENTS B : timeline ---------- */
+#zed-hub #t-list{position:relative;padding-left:26px;margin-top:6px}
+#zed-hub #t-list::before{content:"";position:absolute;left:7px;top:10px;bottom:10px;width:2px;background:var(--nl-line)}
+#zed-hub #t-list>.hub-row{display:block!important;position:relative;margin:0 0 18px!important;padding:0!important;background:none!important;border:0!important}
+#zed-hub #t-list>.hub-row::before{content:"";position:absolute;left:-26px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--l5-c,#8b5cf6);box-shadow:0 0 0 4px var(--c-130b27,#130b27)}
+#zed-hub #t-list .nl-date{display:none!important}
+#zed-hub #t-list .tl-date{font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--nl-dim);margin:0 0 8px}
+#zed-hub #t-list .who{background:var(--nl-card);border:1px solid var(--nl-line);border-radius:18px;padding:14px;display:block}
+#zed-hub #t-list .who>strong{display:block;font-family:var(--nl-d);font-weight:400;font-size:15px;padding-right:70px}
+#zed-hub #t-list .who>small{display:block;margin:4px 0 10px;opacity:.85}
+#zed-hub #t-list .tl-tag{position:absolute;right:14px;top:34px;font-size:10px;font-weight:900;letter-spacing:.08em;padding:4px 9px;border-radius:999px;color:#120b24;background:var(--l5-c,#8b5cf6)}
+#zed-hub #t-list .who{width:auto!important;max-width:none!important}
+#zed-hub #t-list .who>.hub-tabs:has(button[data-view]){display:block!important;margin:0 0 8px!important}
+#zed-hub #t-list .who>.hub-tabs button[data-view]{width:100%!important;padding:13px!important;border-radius:12px!important;background:#fff!important;color:#120b24!important;font-weight:800;border:0!important}
+#zed-hub #t-list .who>.hub-tabs:not(:has(button[data-view])){display:grid!important;grid-template-columns:1fr 1fr;gap:8px;margin:0!important}
+#zed-hub #t-list .who>.hub-tabs:not(:has(button[data-view])) button,#zed-hub #t-list .who>.hub-tabs:not(:has(button[data-view])) a{width:100%!important;padding:11px 4px!important;border-radius:12px!important;background:transparent!important;border:1px solid var(--nl-line)!important;color:#fff!important;font-weight:700;font-size:13px}
+#zed-hub #t-toggle.l5-fab,#hub-ko .l5-fab{position:fixed!important;bottom:calc(var(--l5-nav) + 12px + env(safe-area-inset-bottom,0px));z-index:1150;width:calc(50% - 20px)!important;padding:14px 8px!important;border-radius:999px!important;font-weight:800;font-size:13.5px;box-shadow:0 8px 22px rgba(0,0,0,.4);margin:0!important}
+#zed-hub #t-toggle.l5-fab{left:14px;background:var(--nl-grad)!important;color:#fff!important;border:0!important}
+#hub-ko button.l5-fab{border-radius:999px!important}
+#hub-ko .l5-fab{right:14px;background:var(--nl-card)!important;border:1px solid var(--nl-line)!important;color:#fff!important}
+#zed-hub .hub-box{padding-bottom:96px!important}
+/* ---------- RANKINGS B : leaderboard ---------- */
+#hub-body.l5-rank #nl-pod,#hub-body.l5-rank #rk-me,#hub-body.l5-rank #rk-me.lg-me,#hub-body.l5-rank #rk-me.rk-sum{display:none!important}
+#hub-body.l5-rank #hub-list .rk-row.nl-top{display:none!important}
+#hub-body.l5-rank .rk-title{font-size:16px!important}
+#hub-body.l5-rank #hub-perf{display:flex!important;gap:8px;margin:8px 0 12px!important;background:none!important;border:0!important;padding:0!important}
+#hub-body.l5-rank #hub-perf button{flex:1;padding:9px 0!important;border-radius:999px!important;background:var(--nl-card)!important;border:1px solid var(--nl-line)!important;color:var(--nl-dim)!important;font-weight:700}
+#hub-body.l5-rank #hub-perf button:not(.off){background:#fff!important;color:#120b24!important;border-color:#fff!important}
+.l5-top3{background:var(--nl-card);border:1px solid var(--nl-line);border-radius:18px;padding:6px 14px;margin:0 0 14px}
+.l5-top3 h4{margin:10px 0 4px;font-size:11.5px;letter-spacing:.1em;color:var(--nl-dim);font-weight:800}
+.l5-top3 .t3{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--nl-line)}
+.l5-top3 .t3:first-of-type{border-top:0}
+.l5-top3 .t3 i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-family:var(--nl-d);font-size:14px;color:#120b24;flex:none}
+.l5-top3 .t3 b{flex:1;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.l5-top3 .t3 em{font-style:normal;font-family:var(--nl-d);font-size:15px}
+#l5-you{position:fixed;left:12px;right:12px;bottom:calc(var(--l5-nav) + 10px + env(safe-area-inset-bottom,0px));z-index:1150;display:none;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:var(--nl-grad);color:#fff;box-shadow:0 10px 26px rgba(0,0,0,.45);cursor:pointer}
+#l5-you.on{display:flex}
+#l5-you .rk{font-family:var(--nl-d);font-size:17px;min-width:44px}
+#l5-you .tx{flex:1;min-width:0;line-height:1.25}
+#l5-you .tx b{display:block;font-size:14px}
+#l5-you .tx small{display:block;font-size:11.5px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#l5-you .rt{text-align:right}
+#l5-you .rt b{display:block;font-family:var(--nl-d);font-size:17px;font-weight:400}
+#l5-you .rt small{font-size:11px;font-weight:800}
+</style>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var visible = function (e) { return !!(e && e.offsetParent !== null); };
+
+  // Height of the bottom menu on phones, so floating buttons sit above it.
+  function navHeight() {
+    var n = $("header .main-nav");
+    var h = 72;
+    if (n && getComputedStyle(n).position === "fixed") h = Math.round(n.getBoundingClientRect().height) || 72;
+    document.documentElement.style.setProperty("--l5-nav", h + "px");
+  }
+
+  /* ---------------- PROFILE ---------------- */
+  function profile() {
+    var v = $("#player-profile .v2");
+    if (!v) return;
+    var gr = $("[data-graph]", v);
+    // Chart opens on "All" once, so the gauge reads all your history.
+    var rg = $(".nl-ranges", v);
+    if (rg && !rg.dataset.l5All) {
+      var all = $$("button", rg).filter(function (b) { return /^all$/i.test(b.textContent.trim()); })[0];
+      if (all && gr && gr._pts) { rg.dataset.l5All = "1"; all.click(); return; }
+    }
+    // keep the range chips in step with the chart
+    if (rg) {
+      var cur = $$(".pf-pills button.on", v)[0];
+      if (cur) $$("button", rg).forEach(function (b) { b.classList.toggle("on", b.textContent.trim().toLowerCase() === cur.textContent.trim().toLowerCase()); });
+    }
+    // hide empty rating buttons (Classical with no rating)
+    $$(".pf-tiles button", v).forEach(function (b) {
+      var t = (($("b", b) || {}).textContent || "").trim();
+      b.classList.toggle("pc-hide", t === "–" || t === "-" || t === "");
+    });
+    // round action buttons
+    var grid = $(".v2-grid", v);
+    if (grid && !grid.dataset.l5) {
+      grid.dataset.l5 = "1";
+      var ic = function (el, cls) {
+        var s = document.createElement("span"); s.className = "pc-ic";
+        s.innerHTML = '<i class="ti ' + cls + '"></i>';
+        el.insertBefore(s, el.firstChild);
+      };
+      var kids = $$(":scope > *", grid);
+      kids.forEach(function (k) {
+        if (k.classList.contains("v2-main")) ic(k, "ti-swords");
+        else if (k.classList.contains("nl-msgs")) ic(k, "ti-message-circle");
+        else if (k.tagName === "A") { ic(k, "ti-external-link"); k.lastChild.nodeValue = "Lichess"; }
+      });
+      var link = $("a", grid);
+      var share = document.createElement("button");
+      share.type = "button"; share.className = "pc-share";
+      share.innerHTML = '<span class="pc-ic"><i class="ti ti-share"></i></span>Share';
+      share.onclick = function () {
+        var url = link ? link.href : location.href;
+        if (navigator.share) navigator.share({ title: "Chessnet", url: url }).catch(function () {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { share.lastChild.nodeValue = "Copied"; setTimeout(function () { share.lastChild.nodeValue = "Share"; }, 1500); });
+      };
+      grid.appendChild(share);
+    }
+    // gauge
+    var list = gr && gr._pts && gr._pts.list;
+    var g = $(".pc-gauge", v);
+    if (!list || !list.length) { if (g) g.remove(); return; }
+    var rs = list.map(function (p) { return p.r; });
+    var now = rs[rs.length - 1], peak = Math.max.apply(null, rs), low = Math.min.apply(null, rs);
+    var pct = peak > low ? Math.round((now - low) / (peak - low) * 100) : 100;
+    var tile = $(".pf-tiles button.on span", v);
+    var name = ((tile && tile.textContent) || "Rapid").trim().toUpperCase();
+    var below = peak - now;
+    var sig = [name, now, peak, low].join("|");
+    if (!g) {
+      g = document.createElement("div");
+      g.className = "pc-gauge";
+      var head = $(".pf-head", v);
+      if (head) head.insertAdjacentElement("afterend", g); else v.insertBefore(g, v.firstChild);
+    }
+    if (g.dataset.sig === sig) return;
+    g.dataset.sig = sig;
+    var R = 100, C = 2 * Math.PI * R, dash = C * pct / 100;
+    g.innerHTML =
+      '<div class="pc-wrap"><svg viewBox="0 0 236 236"><defs><linearGradient id="pcg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--c-f044ad,#f044ad)"/><stop offset="1" stop-color="var(--c-922de2,#922de2)"/></linearGradient></defs>' +
+      '<circle cx="118" cy="118" r="' + R + '" fill="none" stroke="var(--nl-line,#3d2a63)" stroke-width="14"/>' +
+      '<circle cx="118" cy="118" r="' + R + '" fill="none" stroke="url(#pcg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + dash.toFixed(1) + " " + C.toFixed(1) + '"/></svg>' +
+      '<div class="pc-mid"><small>' + esc(name) + ' FORM</small><b>' + now + '</b>' +
+      (below > 0 ? '<em style="color:var(--l5-bad)">' + below + ' below peak</em>' : '<em style="color:var(--l5-ok)">at your peak</em>') + '</div></div>' +
+      '<p class="pc-pct"><b style="color:#fff">' + pct + '%</b> of the way from your low to your peak</p>' +
+      '<div class="pc-lp"><span>Low ' + low + '</span><span>Peak ' + peak + '</span></div>';
+  }
+
+  /* ---------------- GROUPS ---------------- */
+  function openTab(card, word) {
+    card.click();
+    var tries = 0;
+    var t = setInterval(function () {
+      tries++;
+      var b = $$("#hub-main button").filter(function (x) { return new RegExp("^" + word, "i").test(x.textContent.trim()); })[0];
+      if (b) { clearInterval(t); b.click(); }
+      else if (tries > 30) clearInterval(t);
+    }, 150);
+  }
+  function groups() {
+    $$("#cn-teams .cn-team").forEach(function (card) {
+      var nm = ($("b", card) || {}).textContent || "";
+      if (!/zed/i.test(nm) || card.classList.contains("l5-hero")) return;
+      card.classList.add("l5-hero");
+      var acts = document.createElement("div");
+      acts.className = "l5-acts";
+      [["Rankings", "p"], ["Tournaments", ""], ["Chat", ""]].forEach(function (a) {
+        var b = document.createElement("button");
+        b.type = "button"; b.textContent = a[0]; if (a[1]) b.className = a[1];
+        b.onclick = function (e) { e.stopPropagation(); e.preventDefault(); openTab(card, a[0]); };
+        acts.appendChild(b);
+      });
+      card.appendChild(acts);
+    });
+  }
+
+  /* ---------------- TOURNAMENTS ---------------- */
+  var TCOL = { RAPID: "#8b5cf6", BULLET: "#ff7b86", BLITZ: "#ffd34d", CLASSICAL: "#4ade80" };
+  function tournaments() {
+    var list = $("#zed-hub #t-list");
+    if (list) $$(".hub-row", list).forEach(function (row) {
+      if (row.dataset.l5) return;
+      var who = $(".who", row);
+      if (!who) return;
+      row.dataset.l5 = "1";
+      var nm = (($("strong", who) || {}).textContent || "").toUpperCase();
+      var type = /BULLET/.test(nm) ? "BULLET" : /BLITZ/.test(nm) ? "BLITZ" : /CLASSICAL/.test(nm) ? "CLASSICAL" : /RAPID/.test(nm) ? "RAPID" : "";
+      row.style.setProperty("--l5-c", TCOL[type] || "#8b5cf6");
+      var at = who.getAttribute("data-at");
+      var d = at ? new Date(at) : null;
+      if (d && !isNaN(d)) {
+        var mon = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"][d.getMonth()];
+        var p = document.createElement("div");
+        p.className = "tl-date";
+        p.textContent = d.getDate() + " " + mon + " " + d.getFullYear() + " · " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+        row.insertBefore(p, row.firstChild);
+      }
+      if (type) {
+        var tag = document.createElement("span");
+        tag.className = "tl-tag"; tag.textContent = type;
+        who.appendChild(tag);
+      }
+      $$("button, a", who).forEach(function (b) {
+        if (/^open$/i.test(b.textContent.trim())) b.textContent = "Open on Lichess";
+      });
+    });
+    // floating create buttons
+    var tg = $("#zed-hub #t-toggle");
+    var showT = tg && visible(list);
+    if (tg) {
+      tg.classList.toggle("l5-fab", !!showT);
+      if (tg.dataset.l5 !== "1") {
+        tg.dataset.l5 = "1";
+        tg.addEventListener("click", function () {
+          setTimeout(function () { var f = $("#t-form"); if (f && f.style.display !== "none") f.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
+        });
+      }
+    }
+    var ko = $$("#hub-ko button").filter(function (b) { return /create knockout/i.test(b.textContent); })[0];
+    if (ko) {
+      ko.classList.toggle("l5-fab", !!showT);
+      if (showT) ko.textContent = "+ Knockout";
+    }
+  }
+
+  /* ---------------- RANKINGS ---------------- */
+  function rankings() {
+    var body = $("#hub-body");
+    var listEl = $("#hub-list");
+    var on = !!(body && listEl && $(".rk-title", body));
+    if (body) body.classList.toggle("l5-rank", on);
+    var you = $("#l5-you");
+    if (!on || !visible(listEl)) { if (you) you.classList.remove("on"); document.body.classList.remove("l5-you-pad"); return; }
+    // compact top 3
+    var pod = $("#nl-pod");
+    var cols = ["#ffd34d", "#d6dbe4", "#e0955a"];
+    var picks = [];
+    if (pod) ["p1", "p2", "p3"].forEach(function (c, i) {
+      var e = $("." + c, pod);
+      if (e) picks.push({ n: ($(".nm", e) || {}).textContent, r: ($("em", e) || {}).textContent, c: cols[i], k: i + 1, row: e.getAttribute("data-row") });
+    });
+    var top = $(".l5-top3", body);
+    var sig = JSON.stringify(picks);
+    if (picks.length) {
+      if (!top) {
+        top = document.createElement("div");
+        top.className = "l5-top3";
+        listEl.parentNode.insertBefore(top, listEl);
+      }
+      if (top.dataset.sig !== sig) {
+        top.dataset.sig = sig;
+        top.innerHTML = "<h4>TOP 3</h4>" + picks.map(function (p) {
+          return '<div class="t3"><i style="background:' + p.c + '">' + p.k + "</i><b>" + esc(p.n) + "</b><em>" + esc(p.r) + "</em></div>";
+        }).join("");
+      }
+    } else if (top) top.remove();
+    // pinned "You" bar
+    var meUser = "";
+    try { meUser = (localStorage.getItem("chessnet_lichess_user") || "").toLowerCase(); } catch (e) {}
+    var rows = $$(".rk-row", listEl);
+    var mine = rows.filter(function (r) { return r.classList.contains("mine") || (meUser && r.getAttribute("data-row") === meUser); })[0];
+    var ring = $("#rk-me .lg-ring b");
+    var ofx = $("#rk-me .lg-ring small");
+    var txt = $("#rk-me .lg-txt");
+    var rank = ring ? ring.textContent : (mine ? "#" + (($(".rk-pos b", mine) || {}).textContent || "") : "");
+    var rating = mine ? (($(".rk-rating b", mine) || {}).textContent || "") : "";
+    if (!rating) {
+      try {
+        var tab = $$("#hub-perf button").filter(function (b) { return !b.classList.contains("off"); })[0];
+        var pt = ((tab && tab.textContent) || "rapid").trim().toLowerCase();
+        var found = null;
+        (function dig(o, d) { if (found || !o || typeof o !== "object" || d > 6) return; if (o.perfs && o.perfs[pt] && o.perfs[pt].rating) { found = o.perfs[pt].rating; return; } for (var k in o) dig(o[k], d + 1); })(JSON.parse(localStorage.getItem("chessnet_profile_cache_v1") || "null"), 0);
+        if (found) rating = String(found);
+      } catch (e) {}
+    }
+    var dl = mine ? $(".rk-rating small", mine) : null;
+    var delta = dl ? dl.textContent.trim() : "";
+    var nm = mine ? (($(".rk-name b", mine) || {}).textContent || "") : (localStorage.getItem("chessnet_lichess_user") || "You");
+    var msg = txt ? txt.textContent.replace(/\s+/g, " ").trim() : "";
+    if (!rank) { if (you) you.classList.remove("on"); return; }
+    if (!you) {
+      you = document.createElement("div");
+      you.id = "l5-you";
+      you.onclick = function () { var m = $("#hub-list .rk-row.mine") || $$("#hub-list .rk-row").filter(function (r) { return r.getAttribute("data-row") === meUser; })[0]; if (m) m.scrollIntoView({ behavior: "smooth", block: "center" }); };
+      document.body.appendChild(you);
+    }
+    var h = '<div class="rk">' + esc(rank) + '</div><div class="tx"><b>' + esc(nm) + "</b><small>" + esc(msg || (ofx ? ofx.textContent : "")) + "</small></div>" +
+      '<div class="rt"><b>' + esc(rating) + "</b>" + (delta ? "<small>" + esc(delta) + " in 24h</small>" : "") + "</div>";
+    if (you.dataset.sig !== h) { you.dataset.sig = h; you.innerHTML = h; }
+    you.classList.add("on");
+    document.body.classList.add("l5-you-pad");
+  }
+
+  var busy = 0;
+  function run() {
+    if (busy) return;
+    busy = 1;
+    try { navHeight(); profile(); groups(); tournaments(); rankings(); } catch (e) { try { console.warn("look5", e); } catch (x) {} }
+    busy = 0;
+  }
+  var tm;
+  function later() { clearTimeout(tm); tm = setTimeout(run, 120); }
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+  setInterval(run, 900);
+  window.addEventListener("resize", later);
+  run();
+})();
+</script>
+<!-- ===== CHESSNET LOOK 5 END ===== -->
 </body>
 </html>

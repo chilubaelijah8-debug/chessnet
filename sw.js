@@ -86,3 +86,43 @@ self.addEventListener("fetch", event => {
 
   if (isAppFile(url)) event.respondWith(appFile(event));
 });
+
+// ===== NOTIFICATIONS =====
+const PUSH_URL = "https://hezjsdywyzgxbavavlyh.supabase.co/rest/v1/rpc/chessnet_push_peek";
+const PUSH_KEY = "sb_publishable_9G4RvWQem_cxBfNomuyoRQ_8x_PdZSE"; // the public key already in index.html
+
+self.addEventListener("push", event => {
+  event.waitUntil((async () => {
+    let note = null;
+    try {
+      const sub = await self.registration.pushManager.getSubscription();
+      const res = await fetch(PUSH_URL, {
+        method: "POST",
+        headers: { apikey: PUSH_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_endpoint: sub.endpoint })
+      });
+      if (res.ok) note = await res.json();
+    } catch (e) {}
+    const title = (note && note.title) || "Chessnet";
+    const body = (note && note.body) || "You have something new in Chessnet.";
+    // no pop-up for chat while you are already looking at the app (tests always show)
+    if (!body.startsWith("Test:")) {
+      const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      if (open.some(c => c.focused)) return;
+    }
+    await self.registration.showNotification(title, {
+      body: body, icon: "/icon-192.png", badge: "/icon-192.png",
+      tag: "chessnet-chat", renotify: true, data: { url: "/#chessnet-groups" }
+    });
+  })());
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (open.length) return open[0].focus();   // keep your screen (and any game) as it is
+    return self.clients.openWindow(url);
+  })());
+});
