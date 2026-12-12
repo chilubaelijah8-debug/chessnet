@@ -6678,7 +6678,7 @@ main .home-shortcuts small{display:block}
     showAccess();
     if (!isMember) { body.innerHTML = ""; return; }
     const list = [["rankings", "Rankings"], ["tournaments", "Tournaments"], ["chat", "Chat"]];
-    if (role === "owner") list.push(["admins", "Admins"]);
+    list.push(["admins", "Admins"]);
     // Wait for the role before rejecting a remembered Admins tab
     if (!list.some(i => i[0] === tab) || tab === "chat") tab = "rankings";
     tabButtons(hub.querySelector("#hub-main"), list, tab, v => {
@@ -7419,7 +7419,24 @@ main .home-shortcuts small{display:block}
   }
 
   // ---------- ADMINS (owner only) ----------
+  async function renderAdminList() {
+    body.innerHTML = '<h3>Admins</h3><p class="hub-msg">Loading the team admins...</p>';
+    let names = [];
+    try {
+      const res = await fetch(API + "/api/team/" + TEAM, { headers: headers({ Accept: "application/json" }) });
+      if (res.ok) {
+        const t = await res.json();
+        names = (t.leaders || (t.leader ? [t.leader] : [])).map(x => x.name || x.username || x.id).filter(Boolean);
+      }
+    } catch (e) {}
+    if (tab !== "admins") return;
+    body.innerHTML = "<h3>Admins</h3>" + (names.length
+      ? names.map(n => '<div class="hub-row"><div class="who"><strong>' + safe(n) + "</strong><small>Team admin</small></div></div>").join("")
+      : '<p class="hub-msg">The admin list could not load. Check your internet and open this tab again.</p>') +
+      '<p class="hub-msg">Only the team owner can add or remove admins.</p>';
+  }
   function renderAdmins() {
+    if (role !== "owner") { renderAdminList(); return; }
     body.innerHTML = "<h3>Manage admins</h3>" +
       '<p class="hub-msg">Enter their Chessnet login email. For Swiss tournaments, they must also be a team leader on Lichess with permission to manage tournaments.</p>' +
       '<input id="a-email" type="email" placeholder="Admin email">' +
@@ -18109,6 +18126,18 @@ window.addEventListener("focus",function(){window.cnTheme()});
 <!-- ===== CHESSNET LOOK 5 START (Profile C, Groups A, Tournaments B, Rankings B) ===== -->
 <style id="look5-css">
 :root{--l5-nav:72px;--l5-hi:var(--c-ffd34d,#ffd34d);--l5-lo:#55b7ff;--l5-bad:#ff7b86;--l5-ok:#4ade80}
+
+/* ---------- no flash of the old screens ---------- */
+#player-profile .v2:not(.l5-ok){max-height:90px;overflow:hidden;animation:l5v .01s 4.5s forwards}
+#player-profile .v2:not(.l5-ok)>*{visibility:hidden;animation:l5vis .01s 4.5s forwards}
+#player-profile .v2:not(.l5-ok)::before{content:"Loading your profile...";order:0;color:var(--nl-dim);font-weight:700;padding:22px 0;animation:l5gone .01s 4.5s forwards}
+@keyframes l5v{to{max-height:99999px}}
+@keyframes l5vis{to{visibility:visible}}
+@keyframes l5gone{to{opacity:0;height:0;padding:0}}
+#chessnet-groups.cn-zed-on>.nl-lab,#chessnet-groups.cn-zed-on>.zed-toggle,#chessnet-groups.cn-zed-on>.panel,#chessnet-groups.cn-zed-on>#group-status{display:none!important}
+#chessnet-groups.cn-zed-on>.section-title+p{display:none!important}
+#zed-hub #hub-main{display:flex!important;gap:6px;padding:8px 0}
+#zed-hub #hub-main button{flex:1 1 0;min-width:0;padding:12px 2px!important;font-size:12px!important;letter-spacing:0!important}
 /* ---------- PROFILE C : form gauge ---------- */
 #player-profile .v2{display:flex!important;flex-direction:column;gap:14px}
 #player-profile .v2>*{order:20;margin-top:0!important;margin-bottom:0!important}
@@ -18158,11 +18187,11 @@ window.addEventListener("focus",function(){window.cnTheme()});
 .v2 .pf-deep .pf-di:nth-of-type(2)::before{background:#a583ff}.v2 .pf-deep .pf-di:nth-of-type(3)::before{background:#4ade80}
 /* ---------- GROUPS A : hero card ---------- */
 #chessnet-groups .cn-lab{display:none!important}
-#chessnet-groups .cn-team.l5-hero{display:grid!important;grid-template-columns:64px 1fr auto;gap:10px 14px;align-items:center;padding:18px!important;border-radius:22px!important;background:var(--nl-grad)!important;border:0!important;color:#fff;box-shadow:0 10px 26px rgba(0,0,0,.28)}
-#chessnet-groups .cn-team.l5-hero .av{width:64px!important;height:64px!important;border-radius:18px!important;font-family:var(--nl-d);font-size:22px;background:linear-gradient(135deg,#ff8ec7,#f044ad)!important;color:#fff!important}
-#chessnet-groups .cn-team.l5-hero b{font-family:var(--nl-d);font-size:15px;font-weight:400;letter-spacing:.02em;text-transform:uppercase;display:block;line-height:1.25}
-#chessnet-groups .cn-team.l5-hero small{display:block;color:#fff!important;opacity:.92;margin-top:3px;font-size:12.5px}
-#chessnet-groups .cn-team.l5-hero .rl{align-self:start;background:rgba(255,255,255,.22)!important;color:#fff!important;border-radius:999px;padding:4px 10px;font-size:10.5px;font-weight:800}
+#cn-teams .cn-team{display:grid!important;grid-template-columns:64px 1fr auto;gap:10px 14px;align-items:center;padding:18px!important;border-radius:22px!important;background:var(--nl-grad)!important;border:0!important;color:#fff;box-shadow:0 10px 26px rgba(0,0,0,.28)}
+#cn-teams .cn-team .av{width:64px!important;height:64px!important;border-radius:18px!important;font-family:var(--nl-d);font-size:22px;background:linear-gradient(135deg,#ff8ec7,#f044ad)!important;color:#fff!important}
+#cn-teams .cn-team b{font-family:var(--nl-d);font-size:15px;font-weight:400;letter-spacing:.02em;text-transform:uppercase;display:block;line-height:1.25}
+#cn-teams .cn-team small{display:block;color:#fff!important;opacity:.92;margin-top:3px;font-size:12.5px}
+#cn-teams .cn-team .rl{align-self:start;background:rgba(255,255,255,.22)!important;color:#fff!important;border-radius:999px;padding:4px 10px;font-size:10.5px;font-weight:800}
 .l5-acts{grid-column:1/-1;display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px;margin-top:4px}
 .l5-acts button{padding:11px 4px;border-radius:12px;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-family:var(--nl-b);font-weight:800;font-size:13px;cursor:pointer}
 .l5-acts button.p{background:#fff;color:#120b24;border-color:#fff}
@@ -18191,12 +18220,12 @@ window.addEventListener("focus",function(){window.cnTheme()});
 #hub-ko .l5-fab{right:14px;background:var(--nl-card)!important;border:1px solid var(--nl-line)!important;color:#fff!important}
 #zed-hub .hub-box{padding-bottom:96px!important}
 /* ---------- RANKINGS B : leaderboard ---------- */
-#hub-body.l5-rank #nl-pod,#hub-body.l5-rank #rk-me,#hub-body.l5-rank #rk-me.lg-me,#hub-body.l5-rank #rk-me.rk-sum{display:none!important}
-#hub-body.l5-rank #hub-list .rk-row.nl-top{display:none!important}
-#hub-body.l5-rank .rk-title{font-size:16px!important}
-#hub-body.l5-rank #hub-perf{display:flex!important;gap:8px;margin:8px 0 12px!important;background:none!important;border:0!important;padding:0!important}
-#hub-body.l5-rank #hub-perf button{flex:1;padding:9px 0!important;border-radius:999px!important;background:var(--nl-card)!important;border:1px solid var(--nl-line)!important;color:var(--nl-dim)!important;font-weight:700}
-#hub-body.l5-rank #hub-perf button:not(.off){background:#fff!important;color:#120b24!important;border-color:#fff!important}
+#hub-body:has(.rk-title) #nl-pod,#hub-body:has(.rk-title) #rk-me,#hub-body:has(.rk-title) #rk-me.lg-me,#hub-body:has(.rk-title) #rk-me.rk-sum{display:none!important}
+#hub-body:has(.rk-title) #hub-list .rk-row.nl-top{display:none!important}
+#hub-body:has(.rk-title) .rk-title{font-size:16px!important}
+#hub-body:has(.rk-title) #hub-perf{display:flex!important;gap:8px;margin:8px 0 12px!important;background:none!important;border:0!important;padding:0!important}
+#hub-body:has(.rk-title) #hub-perf button{flex:1;padding:9px 0!important;border-radius:999px!important;background:var(--nl-card)!important;border:1px solid var(--nl-line)!important;color:var(--nl-dim)!important;font-weight:700}
+#hub-body:has(.rk-title) #hub-perf button:not(.off){background:#fff!important;color:#120b24!important;border-color:#fff!important}
 .l5-top3{background:var(--nl-card);border:1px solid var(--nl-line);border-radius:18px;padding:6px 14px;margin:0 0 14px}
 .l5-top3 h4{margin:10px 0 4px;font-size:11.5px;letter-spacing:.1em;color:var(--nl-dim);font-weight:800}
 .l5-top3 .t3{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--nl-line)}
@@ -18279,6 +18308,11 @@ window.addEventListener("focus",function(){window.cnTheme()});
     }
     // gauge
     var list = gr && gr._pts && gr._pts.list;
+    if (!v.classList.contains("l5-ok")) {
+      if (!v.dataset.l5t) v.dataset.l5t = String(Date.now());
+      var okNow = (list && list.length) || window.__l5pOk || Date.now() - Number(v.dataset.l5t) > 3500;
+      if (okNow && $(".pf-head", v) && $(".nl-score", v)) { v.classList.add("l5-ok"); window.__l5pOk = true; }
+    }
     var g = $(".pc-gauge", v);
     if (!list || !list.length) { if (g) g.remove(); return; }
     var rs = list.map(function (p) { return p.r; });
@@ -18459,10 +18493,10 @@ window.addEventListener("focus",function(){window.cnTheme()});
     try { navHeight(); profile(); groups(); tournaments(); rankings(); } catch (e) { try { console.warn("look5", e); } catch (x) {} }
     busy = 0;
   }
-  var tm;
-  function later() { clearTimeout(tm); tm = setTimeout(run, 120); }
+  var tm = 0;
+  function later() { if (tm) return; tm = requestAnimationFrame(function () { tm = 0; run(); }); }
   new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
-  setInterval(run, 900);
+  setInterval(run, 400);
   window.addEventListener("resize", later);
   run();
 })();

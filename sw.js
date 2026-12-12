@@ -1,9 +1,9 @@
 // Chessnet app worker.
 // The page: newest version when the internet answers in time, otherwise the saved copy.
 // Libraries and icons: saved copy first (so the app opens fast), refreshed quietly.
-const CACHE = "chessnet-app-v2";
+const CACHE = "chessnet-app-v3";
 const FILES = "chessnet-files-v1";
-const WAIT = 5000;
+const WAIT = 10000;
 
 self.addEventListener("install", event => {
   self.skipWaiting();
