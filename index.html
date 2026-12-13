@@ -15454,17 +15454,20 @@ setInterval(() => { if (!document.hidden && homeBox && homeBox.isConnected && ho
 
 // ===== GAME REVIEW (Stockfish in the browser, Lichess analysis if it exists) =====
 function sfWorker() {
+  // Stockfish 19 (lite, single thread) from your own site if the two files are uploaded, otherwise the older Stockfish 10 from the web.
   const srcs = ["https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js", "https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js"];
-  const one = src => new Promise((res, rej) => {
+  const start = (make, name, ms) => new Promise((res, rej) => {
     try {
-      const w = new Worker(URL.createObjectURL(new Blob(['importScripts("' + src + '");'], { type: "text/javascript" })));
-      const to = setTimeout(() => { w.terminate(); rej(new Error("engine load")); }, 14000);
-      w.onmessage = e => { const t = String(e.data); if (/uciok/.test(t)) w.postMessage("isready"); if (/readyok/.test(t)) { clearTimeout(to); w.onmessage = null; res(w); } };
-      w.onerror = () => { clearTimeout(to); rej(new Error("engine")); };
+      const w = make();
+      const to = setTimeout(() => { try { w.terminate(); } catch (e) {} rej(new Error("engine load")); }, ms);
+      w.onmessage = e => { const t = String(e.data); if (/uciok/.test(t)) w.postMessage("isready"); if (/readyok/.test(t)) { clearTimeout(to); w.onmessage = null; window.__sfName = name; res(w); } };
+      w.onerror = () => { clearTimeout(to); try { w.terminate(); } catch (e) {} rej(new Error("engine")); };
       w.postMessage("uci");
     } catch (e) { rej(e); }
   });
-  return one(srcs[0]).catch(() => one(srcs[1]));
+  const local = () => start(() => new Worker(new URL("stockfish-19-lite-single.js", location.href).href), "Stockfish 19", 25000);
+  const cdn = src => () => start(() => new Worker(URL.createObjectURL(new Blob(['importScripts("' + src + '");'], { type: "text/javascript" }))), "Stockfish 10", 14000);
+  return local().catch(cdn(srcs[0])).catch(cdn(srcs[1]));
 }
 function sfEval(w, fen, ms) {
   return new Promise(res => {
@@ -16091,7 +16094,7 @@ const DP = (() => {
     function paint(res) {
       box.innerHTML = '<div class="dp-why">' + res.why.map(x => "<p>" + rich(x) + "</p>").join("") + "</div>" +
         res.lines.map(lineHtml).join("") + '<div class="dp-prev" data-pv></div>' +
-        '<p class="dp-note">Stockfish 10 on your phone · depth ' + res.depth + " · " + res.secs.toFixed(1) + "s. Numbers show who is better: +1.00 is one pawn better for you. Tap any move to see the position.</p>";
+        '<p class="dp-note">' + (window.__sfName || "Stockfish") + ' on your phone · depth ' + res.depth + " · " + res.secs.toFixed(1) + "s. Numbers show who is better: +1.00 is one pawn better for you. Tap any move to see the position.</p>";
       box.onclick = e => {
         const b = e.target.closest(".dp-mv"); if (!b) return;
         box.querySelectorAll(".dp-mv.on").forEach(x => x.classList.remove("on")); b.classList.add("on");
