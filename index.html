@@ -1669,6 +1669,7 @@ return '<img class="cn-flag" loading="lazy" alt="" src="https://flagcdn.com/w20/
   }
 
   ["signUp", "signInWithPassword"].forEach(name => {
+    if (!client.auth || typeof client.auth[name] !== "function") return;
     const original = client.auth[name].bind(client.auth);
     client.auth[name] = async details => {
       let captchaToken;
@@ -15798,6 +15799,7 @@ function reviewScreen(o, gm, an, color) {
         const nameOf = { masterpiece: "a masterpiece", brilliant: "brilliant", great: "a great move", best: "the best move", excellent: "excellent", good: "good", book: "a book move", inaccuracy: "an inaccuracy", mistake: "a mistake", miss: "a miss", blunder: "a blunder" }[m.k] || m.k;
         l.innerHTML = '<div class="rv-k rv-coach' + (m.k === "masterpiece" ? " rv-kb" : "") + '"><div class="rv-ch"><span class="rv-ic' + (m.k === "masterpiece" ? " mast" : "") + '" style="background:' + K[1] + '">' + K[0] + "</span><b>" +
           safe(m.san) + " is " + nameOf + '</b><em class="rv-ev">' + evs + "</em></div><p>" + safe(coachText(m, who, gm)) + "</p></div>";
+        try { window.chessnetDeep && window.chessnetDeep.mount(l, m, me); } catch (e) {}
       }
       $$(".rv-m", o.body).forEach(b => b.classList.toggle("on", Number(b.dataset.i) === i));
       const on = $(".rv-m.on", o.body);
@@ -15862,6 +15864,280 @@ function gmFromPgn(pgn) {
     opening: h.Opening ? { name: h.Opening } : undefined
   };
 }
+// ===== DEEP ANALYSIS: Stockfish lines and plain-words reasons (CHESSNET DEEP START) =====
+const DP = (() => {
+  const NAME = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+  const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  const cache = new Map();
+  let eng = null, idle = 0, queue = Promise.resolve();
+
+  // ---------- engine ----------
+  function getEngine() {
+    clearTimeout(idle);
+    if (!eng) eng = sfWorker().then(w => { try { w.postMessage("setoption name Hash value 16"); } catch (e) {} return w; }).catch(e => { eng = null; throw e; });
+    return eng;
+  }
+  function park() {
+    clearTimeout(idle);
+    idle = setTimeout(() => { const p = eng; eng = null; if (p) p.then(w => w.terminate()).catch(() => {}); }, 90000);
+  }
+  // returns the best lines for a position: [{depth, kind, v, pv:[uci...]}] (v is for the side to move)
+  function search(fen, ms, multipv, cancelled) {
+    const job = queue.then(async () => {
+      if (cancelled && cancelled()) return null;
+      const w = await getEngine();
+      return new Promise(res => {
+        const best = {}; let done = false, poll = 0, guard = 0;
+        const fin = () => {
+          if (done) return; done = true; clearTimeout(guard); clearInterval(poll); w.onmessage = null; park();
+          res(Object.keys(best).map(Number).sort((a, b) => a - b).map(k => best[k]));
+        };
+        guard = setTimeout(() => { try { w.postMessage("stop"); } catch (e) {} setTimeout(fin, 1500); }, ms + 6000);
+        poll = setInterval(() => { if (cancelled && cancelled()) { try { w.postMessage("stop"); } catch (e) {} } }, 300);
+        w.onmessage = e => {
+          const l = String(e.data);
+          if (l.startsWith("info") && / pv /.test(l) && !/lowerbound|upperbound/.test(l)) {
+            const sc = l.match(/score (cp|mate) (-?\d+)/), dp = l.match(/ depth (\d+)/), mp = l.match(/multipv (\d+)/), pv = l.match(/ pv (.+)$/);
+            if (sc && pv) {
+              const k = mp ? +mp[1] : 1, d = dp ? +dp[1] : 0;
+              if (!best[k] || d >= best[k].depth) best[k] = { depth: d, kind: sc[1], v: +sc[2], pv: pv[1].trim().split(/\s+/) };
+            }
+          }
+          if (l.startsWith("bestmove")) fin();
+        };
+        w.postMessage("setoption name MultiPV value " + multipv);
+        w.postMessage("position fen " + fen);
+        w.postMessage("go movetime " + ms);
+      });
+    });
+    queue = job.catch(() => {});
+    return job;
+  }
+  // centipawns from White's side; a forced mate counts as 10000 minus its length
+  function toWhite(fen, ln) {
+    let v = ln.v;
+    if (ln.kind === "mate") v = v > 0 ? 10000 - v : -10000 - v;
+    return fen.split(" ")[1] === "w" ? v : -v;
+  }
+  function fmt(wcp, me) {
+    const v = me ? wcp : -wcp;
+    if (Math.abs(v) >= 9000) return (v > 0 ? "M" : "-M") + (10000 - Math.abs(v));
+    return (v >= 0 ? "+" : "-") + Math.abs(v / 100).toFixed(2);
+  }
+
+  // ---------- chess facts ----------
+  function walk(fen, ucis, max) {
+    const g = new Chess(fen), out = [];
+    for (const u of (ucis || []).slice(0, max)) {
+      const prev = g.fen();
+      let mv = null;
+      try { mv = g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch (e) { mv = null; }
+      if (!mv) break;
+      out.push({ uci: u, san: mv.san, color: mv.color, piece: mv.piece, captured: mv.captured || null, from: mv.from, to: mv.to, flags: mv.flags || "", fen: g.fen(), before: prev });
+    }
+    return out;
+  }
+  function mat(fen, white) {
+    let t = 0;
+    for (const ch of fen.split(" ")[0]) { const v = VAL[ch.toLowerCase()]; if (v && (ch === ch.toUpperCase()) === white) t += v; }
+    return t;
+  }
+  const net = (fen, white) => mat(fen, white) - mat(fen, !white);
+  function withTurn(fen, color) { const p = fen.split(" "); p[1] = color; p[3] = "-"; return p.join(" "); }
+  function capturesTo(fen, sq) { try { return new Chess(fen).moves({ verbose: true }).filter(x => x.to === sq && x.captured); } catch (e) { return []; } }
+  function playedUci(m) {
+    const g = new Chess(m.before); const mv = g.move(m.san, { sloppy: true });
+    return mv ? mv.from + mv.to + (mv.promotion || "") : "";
+  }
+  const evenPlies = (ws, cap) => { let k = Math.min(ws.length, cap); if (k > 1 && k % 2) k--; return k; };
+
+  // ---------- plain-words reasons ----------
+  function describeBest(before, ws, wcpBest, mw, mineMover, phase, lost) {
+    const b0 = ws[0]; if (!b0) return "";
+    const s = mw ? 1 : -1, my = wcpBest * s;
+    if (my >= 9000) return /#/.test(b0.san) ? "gives checkmate" : "starts a forced checkmate in " + (10000 - my);
+    const k = evenPlies(ws, 6), gain = k ? net(ws[k - 1].fen, mw) - net(before, mw) : 0;
+    if (b0.captured && gain >= 1) return "wins the " + NAME[b0.captured] + " on " + b0.to + (gain >= 3 ? " and keeps it" : "");
+    if (gain >= 2) return "wins about " + gain + " points of material within " + Math.ceil(k / 2) + " moves";
+    if (/#/.test(b0.san)) return "gives checkmate";
+    if (/\+/.test(b0.san)) return "gives check and keeps the initiative";
+    if (/k|q/.test(b0.flags)) return "castles to bring the king to safety";
+    if (b0.piece === "p" && ["d4", "e4", "d5", "e5"].includes(b0.to) && phase === "opening") return "takes the centre";
+    if ((b0.piece === "n" || b0.piece === "b") && phase === "opening" && /[18]$/.test(b0.from)) return "develops a piece";
+    if (b0.captured) return "trades off the " + NAME[b0.captured];
+    if (lost) return "avoids losing material";
+    return my >= 150 ? "keeps a winning advantage" : my >= 40 ? "keeps a safe edge" : my > -40 ? "keeps the balance" : "limits the damage";
+  }
+
+  function build(m, A, R, me, ms, secs) {
+    const mw = m.white, s = mw ? 1 : -1, mine = mw === me;
+    const subj = mine ? "You" : "Your opponent", poss = mine ? "your" : "their", opp = mine ? "your opponent" : "you", Opp = mine ? "Your opponent" : "You";
+    const pu = playedUci(m);
+    const best0 = A[0], bestW = toWhite(m.before, best0);
+    const same = best0.pv[0] === pu;
+    const inA = A.find(l => l.pv[0] === pu);
+    let playedW;
+    if (same) playedW = bestW;
+    else if (R && R[0]) playedW = toWhite(m.fen, R[0]);
+    else if (inA) playedW = toWhite(m.before, inA);
+    else { const g = new Chess(m.fen); playedW = g.in_checkmate() ? (mw ? 10000 : -10000) : 0; }
+    const bestMy = bestW * s, playedMy = playedW * s, loss = bestMy - playedMy;
+    const bestWalk = walk(m.before, best0.pv, 8);
+    const replyWalk = R && R[0] && !same ? walk(m.fen, R[0].pv, 7) : [];
+    const bestSan = bestWalk[0] ? bestWalk[0].san : "";
+    const why = [];
+    const isMate = x => Math.abs(x) >= 9000;
+    const bad = loss >= 60;
+    let skipBetter = false;
+
+    if (!bad) {
+      if (same) {
+        const d = describeBest(m.before, bestWalk, bestW, mw, mine, m.phase);
+        why.push("**" + m.san + "** is Stockfish's first choice" + (d ? ": it " + d + "." : "."));
+        if (m.k === "brilliant" || m.k === "masterpiece") {
+          const k = evenPlies(bestWalk, 6), drop = k ? net(bestWalk[0].fen, mw) - net(m.before, mw) : 0;
+          if (drop <= -2) why.push(subj + " give" + (mine ? "" : "s") + " up material on purpose, and the engine's line shows " + poss + " position paying that back with interest.");
+        }
+      } else {
+        why.push("**" + m.san + "** is a sound move. Stockfish slightly prefers **" + bestSan + "**, but " + (loss < 25 ? "the difference is tiny" : "it is only about " + (loss / 100).toFixed(1) + " pawns") + ".");
+      }
+    } else {
+      const r0 = replyWalk[0];
+      if (R && R[0] && isMate(playedMy) && playedMy < 0) {
+        why.push("After **" + m.san + "**, " + opp + " can force checkmate in " + (10000 + playedMy) + ": **" + (r0 ? r0.san : "") + "** and the line below.");
+      } else if (isMate(bestMy) && bestMy > 0 && !same) {
+        why.push(subj + " missed a forced checkmate in " + (10000 - bestMy) + " with **" + bestSan + "**.");
+        skipBetter = true;
+      } else if (r0 && r0.captured) {
+        const cap = r0.captured, sq = r0.to, att = r0.piece;
+        const recapt = capturesTo(r0.fen, sq).length > 0;
+        const oppColor = mw ? "b" : "w";
+        let threatBefore = false;
+        try { threatBefore = new Chess(withTurn(m.before, oppColor)).moves({ verbose: true }).some(x => x.from === r0.from && x.to === r0.to && x.captured === cap); } catch (e) {}
+        const pw = walk(m.before, [pu], 1)[0];
+        const movedInto = !!pw && sq === pw.to && cap === pw.piece;
+        if (movedInto && !recapt) why.push("**" + m.san + "** puts " + poss + " " + NAME[cap] + " on " + sq + " where " + opp + " can capture it for free with **" + r0.san + "**.");
+        else if (movedInto && VAL[cap] > VAL[att]) why.push("**" + m.san + "** puts " + poss + " " + NAME[cap] + " on " + sq + " where a " + NAME[att] + " can take it, so " + subj.toLowerCase() + (mine ? "" : "") + " lose" + (mine ? "" : "s") + " more than " + (mine ? "you" : "they") + " get back.");
+        else if (threatBefore && !recapt) why.push(subj + " ignored a threat: " + opp + " was already able to take " + poss + " " + NAME[cap] + " on " + sq + ", and **" + m.san + "** did not deal with it.");
+        else if (!recapt) why.push("**" + m.san + "** leaves " + poss + " " + NAME[cap] + " on " + sq + " unprotected, and " + opp + " takes it for free with **" + r0.san + "**.");
+        else if (VAL[cap] > VAL[att]) why.push(Opp + " wins " + poss + " " + NAME[cap] + " for a " + NAME[att] + " with **" + r0.san + "**.");
+      }
+      if (!why.length && r0 && /\+/.test(r0.san) && replyWalk[2] && replyWalk[2].captured) {
+        why.push(Opp + " replies **" + r0.san + "** with check, and then wins " + poss + " " + NAME[replyWalk[2].captured] + " with **" + replyWalk[2].san + "**.");
+      }
+      if (!why.length && replyWalk.length) {
+        const k = evenPlies(replyWalk, 6), d = k ? net(replyWalk[k - 1].fen, mw) - net(m.fen, mw) : 0;
+        if (d <= -2) why.push("Stockfish's line shows " + opp + " winning about " + Math.abs(d) + " points of material within " + Math.ceil(k / 2) + " moves (a pawn counts 1, a knight or bishop 3, a rook 5, a queen 9).");
+      }
+      if (!why.length) {
+        const g0 = walk(m.before, [pu], 1)[0], file = g0 ? g0.to[0] : "";
+        let extra = "";
+        if (g0 && g0.piece === "q" && m.phase === "opening") extra = " Bringing the queen out early lets " + opp + " develop with tempo.";
+        else if (g0 && g0.piece === "p" && "fgh".includes(file) && m.phase !== "opening") extra = " Moving pawns in front of the king can weaken it.";
+        why.push("No piece is lost straight away, but **" + m.san + "** hands over about " + (loss / 100).toFixed(1) + " pawns of advantage: Stockfish rates the position " + fmt(playedW, me) + " after it, against " + fmt(bestW, me) + " after **" + bestSan + "**." + extra);
+      }
+      const d = describeBest(m.before, bestWalk, bestW, mw, mine, m.phase, why.length && /free|unprotected|ignored|wins|checkmate|material|take/.test(why[0]));
+      if (bestSan && !skipBetter) why.push("Better was **" + bestSan + "**" + (d ? ", which " + d + "." : "."));
+    }
+
+    const lines = [];
+    A.forEach((l, i) => {
+      const ws = walk(m.before, l.pv, 8);
+      lines.push({ tag: i === 0 ? "Best" : i === 1 ? "2nd" : "3rd", ev: fmt(toWhite(m.before, l), me), evN: toWhite(m.before, l) * (me ? 1 : -1), fen: m.before, ws: ws, same: l.pv[0] === pu });
+    });
+    if (!same) {
+      const ws = walk(m.before, [pu].concat(R && R[0] ? R[0].pv : []), 8);
+      lines.push({ tag: "Played", ev: fmt(playedW, me), evN: playedW * (me ? 1 : -1), fen: m.before, ws: ws, played: true });
+    }
+    return { why: why, lines: lines, depth: best0.depth, secs: secs, loss: loss };
+  }
+
+  // ---------- panel ----------
+  const css = ".dp{margin-top:12px;padding-top:10px;border-top:1px solid var(--nl-line,#3d2a63);text-align:left}" +
+    ".dp-btn{width:100%;padding:12px;border-radius:12px;border:0;background:var(--nl-grad,linear-gradient(135deg,#f044ad,#922de2));color:#fff;font-weight:800;font-size:14px;cursor:pointer}" +
+    ".dp-btn.o{background:transparent;border:1px solid var(--nl-line,#3d2a63)}" +
+    ".dp-t{display:flex;gap:6px;margin-top:8px}.dp-t button{flex:1;padding:7px 0;border-radius:999px;border:1px solid var(--nl-line,#3d2a63);background:transparent;color:inherit;font-size:12px;font-weight:700;cursor:pointer}.dp-t button.on{background:#fff;color:#120b24;border-color:#fff}" +
+    ".dp-why{margin:0 0 10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.07);font-size:14px;line-height:1.55}.dp-why p{margin:0 0 6px}.dp-why p:last-child{margin:0}" +
+    ".dp-ln{margin:8px 0;font-size:13px;line-height:1.9}.dp-ln.pl{opacity:.95;padding:6px 8px;border-radius:10px;background:rgba(255,107,120,.12)}" +
+    ".dp-tag{display:inline-block;min-width:46px;margin-right:4px;font-size:10.5px;font-weight:800;letter-spacing:.06em;opacity:.7}" +
+    ".dp-ev{display:inline-block;min-width:54px;text-align:center;margin-right:6px;padding:2px 6px;border-radius:8px;font-weight:800;background:rgba(255,255,255,.12)}.dp-ev.pos{color:#4ade80}.dp-ev.neg{color:#ff7b86}" +
+    ".dp-mv{background:none;border:0;color:inherit;font:inherit;padding:2px 3px;border-radius:6px;cursor:pointer}.dp-mv.on{background:var(--nl-grad,#922de2);color:#fff}.dp-n{opacity:.6;margin-left:3px}" +
+    ".dp-prev{width:210px;max-width:70%;margin:8px auto 4px}.dp-note{font-size:11.5px;opacity:.7;margin:8px 0 0}";
+  function addCss() { if (document.getElementById("dp-css")) return; const s = document.createElement("style"); s.id = "dp-css"; s.textContent = css; document.head.appendChild(s); }
+  const rich = t => safe(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  const getMs = () => { let v = 4000; try { v = Number(localStorage.getItem("chessnet_deep_ms")) || 4000; } catch (e) {} return [2000, 4000, 8000].includes(v) ? v : 4000; };
+
+  function lineHtml(L) {
+    const parts = L.fen.split(" "); let n = Number(parts[5]) || 1, white = parts[1] === "w", first = true, h = "";
+    L.ws.forEach(w => {
+      if (w.color === "w") h += '<span class="dp-n">' + n + ".</span>";
+      else if (first) h += '<span class="dp-n">' + n + "...</span>";
+      first = false;
+      h += '<button type="button" class="dp-mv" data-f="' + safe(w.fen) + '" data-a="' + w.from + w.to + '">' + safe(w.san) + "</button>";
+      if (w.color === "b") n++;
+    });
+    return '<div class="dp-ln' + (L.played ? " pl" : "") + '"><span class="dp-tag">' + L.tag + '</span><span class="dp-ev ' + (L.evN >= 30 ? "pos" : L.evN <= -30 ? "neg" : "") + '">' + L.ev + "</span>" + h + "</div>";
+  }
+
+  function mount(host, m, me) {
+    addCss();
+    const box = document.createElement("div"); box.className = "dp"; host.appendChild(box);
+    const mine = m.white === me, bad = ["inaccuracy", "mistake", "miss", "blunder"].includes(m.k);
+    const auto = mine && ["mistake", "blunder", "miss"].includes(m.k);
+    const flip = !me;
+    const key = m.before + "|" + m.san;
+    const gone = () => !box.isConnected;
+
+    function paint(res) {
+      box.innerHTML = '<div class="dp-why">' + res.why.map(x => "<p>" + rich(x) + "</p>").join("") + "</div>" +
+        res.lines.map(lineHtml).join("") + '<div class="dp-prev" data-pv></div>' +
+        '<p class="dp-note">Stockfish 10 on your phone · depth ' + res.depth + " · " + res.secs.toFixed(1) + "s. Numbers show who is better: +1.00 is one pawn better for you. Tap any move to see the position.</p>";
+      box.onclick = e => {
+        const b = e.target.closest(".dp-mv"); if (!b) return;
+        box.querySelectorAll(".dp-mv.on").forEach(x => x.classList.remove("on")); b.classList.add("on");
+        const a = b.dataset.a, hl = {};
+        hl[sqIdx(a.slice(0, 2))] = "from"; hl[sqIdx(a.slice(2, 4))] = "to";
+        const hh = flip ? Object.fromEntries(Object.entries(hl).map(([k, v]) => [63 - Number(k), v])) : hl;
+        const pv = box.querySelector("[data-pv]"); if (pv) pv.innerHTML = miniBoard(b.dataset.f, flip, hh);
+      };
+    }
+    function failed(msg) {
+      box.innerHTML = '<p class="dp-note">' + safe(msg) + '</p><button type="button" class="dp-btn o" data-go>Try again</button>';
+      box.querySelector("[data-go]").onclick = start;
+    }
+    function start() {
+      const ms = getMs();
+      box.innerHTML = '<p class="dp-note" data-st>Stockfish is thinking. The first time it can take 10 to 20 seconds to load.</p>';
+      const t0 = Date.now();
+      (async () => {
+        const A = await search(m.before, ms, 3, gone);
+        if (gone()) return;
+        if (!A || !A.length) throw new Error("no lines");
+        const g = new Chess(m.fen); let R = null;
+        if (!(g.in_checkmate() || g.in_stalemate() || g.in_draw())) R = await search(m.fen, Math.round(ms * 0.75), 1, gone);
+        if (gone()) return;
+        const res = build(m, A, R, me, ms, (Date.now() - t0) / 1000);
+        cache.set(key + "|" + ms, res);
+        paint(res);
+      })().catch(e => { if (!gone()) failed("Stockfish could not run. Check your internet connection and try again."); });
+    }
+    const hit = cache.get(key + "|" + getMs());
+    if (hit) { paint(hit); return; }
+    if (auto) { start(); return; }
+    const ms = getMs();
+    box.innerHTML = '<button type="button" class="dp-btn' + (bad ? "" : " o") + '" data-go>' + (bad ? "Why was this a " + (m.k === "miss" ? "miss" : m.k) + "? Ask Stockfish" : "Show Stockfish lines") + "</button>" +
+      '<div class="dp-t">' + [[2000, "Quick"], [4000, "Standard"], [8000, "Deep"]].map(x => '<button type="button" data-ms="' + x[0] + '" class="' + (x[0] === ms ? "on" : "") + '">' + x[1] + "</button>").join("") + "</div>";
+    box.onclick = e => {
+      const t = e.target.closest("[data-ms]");
+      if (t) { try { localStorage.setItem("chessnet_deep_ms", t.dataset.ms); } catch (x) {} box.querySelectorAll("[data-ms]").forEach(b => b.classList.toggle("on", b === t)); return; }
+      if (e.target.closest("[data-go]")) start();
+    };
+  }
+  return { mount: mount, _build: build, _walk: walk };
+})();
+window.chessnetDeep = DP;
+// ===== CHESSNET DEEP END =====
+
 window.cnAnalyse = analyse; window.cnClassify = classify;
 window.cnSaveReview = function (id, an) { try { keep("chessnet_review_" + id, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n })); } catch (e) {} };
 window.chessnetReview = {
