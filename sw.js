@@ -1,128 +1,14 @@
-// Chessnet app worker.
-// The page: newest version when the internet answers in time, otherwise the saved copy.
-// Libraries and icons: saved copy first (so the app opens fast), refreshed quietly.
-const CACHE = "chessnet-app-v3";
-const FILES = "chessnet-files-v1";
-const WAIT = 10000;
-
-self.addEventListener("install", event => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE).then(cache => cache.add("/")).catch(() => {})
-  );
+// Chessnet service worker: always try the network first so you never get stuck on an old copy.
+const CACHE = "chessnet-v4";
+self.addEventListener("install", e => { self.skipWaiting(); });
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-
-self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys
-        .filter(k => k.startsWith("chessnet-app-") && k !== CACHE)
-        .map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
-
-// only these fixed files are saved; Supabase and Lichess always go to the internet
-function isAppFile(url) {
-  if (url.origin === self.location.origin) {
-    return url.pathname === "/icon-192.png" || url.pathname === "/icon-512.png";
-  }
-  return (url.hostname === "cdn.jsdelivr.net" &&
-      /^\/npm\/(@supabase\/supabase-js@|@tabler\/icons-webfont@)/.test(url.pathname)) ||
-    (url.hostname === "cdnjs.cloudflare.com" && url.pathname.startsWith("/ajax/libs/chess.js/"));
-}
-
-function openPage(event) {
-  const url = new URL(event.request.url);
-  const fresh = fetch(event.request).then(async response => {
-    const type = response.headers.get("content-type") || "";
-    if (response.ok && !response.redirected && !url.search && type.includes("text/html")) {
-      const cache = await caches.open(CACHE);
-      await cache.put("/", response.clone());
-    }
-    return response;
-  });
-  // keep downloading even if the saved copy is shown first
-  event.waitUntil(fresh.catch(() => {}));
-
-  const savedAfterWait = new Promise(resolve => setTimeout(resolve, WAIT))
-    .then(() => caches.match("/"))
-    .then(saved => saved || fresh);
-
-  return Promise.race([fresh, savedAfterWait]).catch(async () =>
-    (await caches.match("/")) ||
-    new Response("You are offline. Check your internet and try again.",
-      { headers: { "Content-Type": "text/plain" } })
-  );
-}
-
-async function appFile(event) {
-  const cache = await caches.open(FILES);
-  const key = event.request.url;
-  const saved = await cache.match(key);
-  const update = fetch(key, { mode: "cors", credentials: "omit" }).then(async response => {
-    if (response.ok) await cache.put(key, response.clone());
-    return response;
-  });
-  if (saved) {
-    event.waitUntil(update.catch(() => {}));
-    return saved;
-  }
-  return update.catch(() => fetch(event.request));
-}
-
-self.addEventListener("fetch", event => {
-  const request = event.request;
-  if (request.method !== "GET") return;
-  const url = new URL(request.url);
-
-  if (request.mode === "navigate") {
-    if (url.origin === self.location.origin &&
-        (url.pathname === "/" || url.pathname === "/index.html")) {
-      event.respondWith(openPage(event));
-    }
-    return;
-  }
-
-  if (isAppFile(url)) event.respondWith(appFile(event));
-});
-
-// ===== NOTIFICATIONS =====
-const PUSH_URL = "https://hezjsdywyzgxbavavlyh.supabase.co/rest/v1/rpc/chessnet_push_peek";
-const PUSH_KEY = "sb_publishable_9G4RvWQem_cxBfNomuyoRQ_8x_PdZSE"; // the public key already in index.html
-
-self.addEventListener("push", event => {
-  event.waitUntil((async () => {
-    let note = null;
-    try {
-      const sub = await self.registration.pushManager.getSubscription();
-      const res = await fetch(PUSH_URL, {
-        method: "POST",
-        headers: { apikey: PUSH_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ p_endpoint: sub.endpoint })
-      });
-      if (res.ok) note = await res.json();
-    } catch (e) {}
-    const title = (note && note.title) || "Chessnet";
-    const body = (note && note.body) || "You have something new in Chessnet.";
-    // no pop-up for chat while you are already looking at the app (tests always show)
-    if (!body.startsWith("Test:")) {
-      const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      if (open.some(c => c.focused)) return;
-    }
-    await self.registration.showNotification(title, {
-      body: body, icon: "/icon-192.png", badge: "/icon-192.png",
-      tag: "chessnet-chat", renotify: true, data: { url: "/#chessnet-groups" }
-    });
-  })());
-});
-
-self.addEventListener("notificationclick", event => {
-  event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || "/";
-  event.waitUntil((async () => {
-    const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    if (open.length) return open[0].focus();   // keep your screen (and any game) as it is
-    return self.clients.openWindow(url);
-  })());
+self.addEventListener("fetch", e => {
+  const req = e.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith(fetch(req).then(res => {
+    if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); }
+    return res;
+  }).catch(() => caches.match(req).then(h => h || caches.match("./"))));
 });

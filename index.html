@@ -12,9 +12,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="msapplication-TileColor" content="#0c081b">
 <meta name="msapplication-TileImage" content="">
-<link rel="manifest" id="cn-manifest" href="/manifest.json">
-<link rel="icon" type="image/png" id="cn-icon" href="/icon-192.png">
-<link rel="apple-touch-icon" id="cn-apple-icon" href="/icon-192.png">
+<link rel="manifest" id="cn-manifest" href="manifest.json">
+<link rel="icon" type="image/png" id="cn-icon" href="icon-192.png">
+<link rel="apple-touch-icon" id="cn-apple-icon" href="icon-192.png">
 <title>Chessnet</title>
 <meta name="description" content="Chessnet — chess community app. Groups, tournaments, live events, training.">
 <meta name="robots" content="index, follow">
@@ -7803,6 +7803,8 @@ main .home-shortcuts small{display:block}
   }
 
   function setupManifest() {
+    // When served from a real website, use the real manifest.json and icon files next to index.html
+    if (/^https?:/i.test(location.protocol)) return;
     const icon192 = cnIconDataUrl(192);
     const icon512 = cnIconDataUrl(512);
     const iconLink = document.getElementById("cn-icon");
@@ -7871,16 +7873,7 @@ main .home-shortcuts small{display:block}
         );
       });
     `;
-    try {
-      const blob = new Blob([swCode], { type: "text/javascript" });
-      const swUrl = URL.createObjectURL(blob);
-      navigator.serviceWorker.register(swUrl, { scope: "./" }).catch(function () {
-        // Fallback: try classic path if host provides sw.js
-        navigator.serviceWorker.register("/sw.js").catch(function () {});
-      });
-    } catch (e) {
-      navigator.serviceWorker.register("/sw.js").catch(function () {});
-    }
+    try { navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {}
   }
 
   function showInstallBanner(deferred) {
