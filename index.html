@@ -18908,5 +18908,58 @@ window.addEventListener("focus",function(){window.cnTheme()});
 })();
 </script>
 <!-- ===== CHESSNET LOOK 5 END ===== -->
+<style>
+.cn-dl{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:linear-gradient(120deg,#f044ad,#922de2);color:#fff;font:800 15px inherit;font-family:inherit;cursor:pointer}
+.cn-dl svg{width:20px;height:20px}
+.profile-dropdown .cn-dl-i{display:flex;align-items:center;gap:8px}
+.install-pop ol{margin:12px 0 0 18px;padding:0;font-size:14px;line-height:1.6;color:#eadfff}
+.install-pop .btn{display:block;width:100%;margin-top:14px}
+</style>
+<script>
+// CHESSNET: permanent "Download & install app" option (profile menu + Home)
+(function () {
+  var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg>';
+  function installed() { return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+  function help() {
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    var pop = document.createElement("div"); pop.className = "install-pop";
+    var steps = ios
+      ? "<li>Open Chessnet in <b>Safari</b>.</li><li>Tap the <b>Share</b> button.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>"
+      : "<li>Open Chessnet in <b>Chrome</b> (not inside WhatsApp or Facebook).</li><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Install app</b> (or <b>Add to Home screen</b>), then <b>Install</b>.</li>";
+    pop.innerHTML = "<div><h3>Download &amp; install Chessnet</h3><p style='text-align:center;font-size:13px;color:#cbb5ff'>Chessnet installs like a normal app. It gets its own icon and opens full screen.</p><ol>" + steps + "</ol><button type='button' class='btn btn-outline'>Got it</button></div>";
+    pop.onclick = function (e) { if (e.target === pop || e.target.tagName === "BUTTON") pop.remove(); };
+    document.body.appendChild(pop);
+  }
+  async function go() {
+    if (installed()) { try { window.chessnetToast && window.chessnetToast("Chessnet is already installed"); } catch (e) {} return; }
+    var d = window.__cnDeferredInstall;
+    if (d && d.prompt) {
+      try { d.prompt(); var c = await d.userChoice; if (c && c.outcome === "accepted") { window.__cnDeferredInstall = null; refresh(); } return; } catch (e) {}
+    }
+    help();
+  }
+  function refresh() {
+    var hide = installed();
+    document.querySelectorAll(".cn-dl,.cn-dl-i").forEach(function (b) { b.style.display = hide ? "none" : ""; });
+  }
+  function mount() {
+    var dd = document.getElementById("profile-dropdown");
+    if (dd && !dd.querySelector(".cn-dl-i")) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "cn-dl-i"; b.innerHTML = ICON.replace("<svg", "<svg width='16' height='16'") + " Download &amp; install app";
+      b.onclick = function () { go(); };
+      var lo = document.getElementById("profile-logout"); dd.insertBefore(b, lo || null);
+    }
+    var home = document.getElementById("nl-home");
+    if (home && !home.querySelector(".cn-dl")) {
+      var h = document.createElement("button"); h.type = "button"; h.className = "cn-dl"; h.innerHTML = ICON + " Download &amp; install app";
+      h.onclick = function () { go(); };
+      home.appendChild(h);
+    }
+    refresh();
+  }
+  window.addEventListener("load", function () { mount(); setTimeout(mount, 1500); setTimeout(mount, 4000); });
+  window.addEventListener("appinstalled", refresh);
+})();
+</script>
 </body>
 </html>
