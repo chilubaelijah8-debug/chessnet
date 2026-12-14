@@ -6884,6 +6884,58 @@ main .home-shortcuts small{display:block}
   }
 
   // ---------- RANKINGS ----------
+  // ---------- weekly strength ranking ----------
+  const weekly = {}, weeklyAt = {}, weeklyBusy = {};
+  function loadWeekly(p) {
+    if (!db) return;
+    weeklyBusy[p] = true;
+    Promise.resolve(db.rpc("chessnet_week_get", { p_perf: p })).then(r => {
+      weeklyBusy[p] = false; weeklyAt[p] = Date.now();
+      const rows = r && Array.isArray(r.data) ? r.data : [];
+      const changed = JSON.stringify(rows) !== JSON.stringify(weekly[p] || []);
+      weekly[p] = rows;
+      if (changed && tab === "rankings" && perf === p) renderRankings();
+    }).catch(() => { weeklyBusy[p] = false; weeklyAt[p] = Date.now(); weekly[p] = weekly[p] || []; });
+  }
+  function paintWeekly(rows) {
+    const note = body.querySelector("#hub-note"), listEl = body.querySelector("#hub-list");
+    const ws = rows[0] && rows[0].week_start ? new Date(rows[0].week_start + "T12:00:00") : null;
+    note.textContent = "Strength ranking for the week of " + (ws ? ws.toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "this week") +
+      ". It follows rated games between group members and group tournaments, and resets every Monday. Ratings are not shown.";
+    note.style.display = "block";
+    const tt = body.querySelector(".rk-title"); if (tt) tt.textContent = "Weekly Strength Ranking";
+    const ranked = rows.filter(r => r.ranked), rest = rows.filter(r => !r.ranked);
+    const why = r => '<div class="wk-why" hidden data-for="' + safe(r.user_id) + '">' + (r.reasons || []).map(x => "<p>" + safe(x) + "</p>").join("") + "</div>";
+    const rowHtml = r => {
+      const mv = (r.start_rank || r.rank) - r.rank;
+      const move = mv > 0 ? '<span class="up">▲' + mv + "</span>" : mv < 0 ? '<span class="down">▼' + (-mv) + "</span>" : '<span class="same">—</span>';
+      return '<div class="rk-row' + (r.rank <= 3 ? " t" + r.rank : "") + (r.user_id === myLichess ? " mine" : "") + '" data-row="' + safe(r.user_id) + '">' +
+        '<div class="rk-pos"><b>' + r.rank + "</b>" + move + "</div>" +
+        '<div class="rk-name"><b>' + safe(r.name) + '</b><div class="rk-meta"><span>' + r.wins + "W " + r.draws + "D " + r.losses + "L</span></div></div>" +
+        '<div class="rk-rating"><button type="button" class="wk-go" data-w="' + safe(r.user_id) + '">Why</button></div></div>' + why(r);
+    };
+    const restHtml = r => '<div class="wk-rest" data-row="' + safe(r.user_id) + '"><b>' + safe(r.name) + "</b><small>" + safe((r.reasons || [""])[0]) + "</small></div>";
+    listEl.setAttribute("data-wk", "1");
+    listEl.innerHTML = '<div class="rk-head"><span>RANK</span><span>PLAYER · RECORD VS MEMBERS</span><span>REASON</span></div>' +
+      ranked.map(rowHtml).join("") + (rest.length ? '<div class="wk-sep">Not ranked yet</div>' + rest.map(restHtml).join("") : "");
+    listEl.onclick = e => {
+      const b = e.target.closest(".wk-go"); if (!b) return;
+      const box = listEl.querySelector('.wk-why[data-for="' + b.getAttribute("data-w") + '"]');
+      if (box) { box.hidden = !box.hidden; b.textContent = box.hidden ? "Why" : "Hide"; }
+    };
+    const me = rows.find(r => r.user_id === myLichess);
+    if (me) {
+      const above = me.ranked ? ranked[ranked.indexOf(me) - 1] : null;
+      listEl.setAttribute("data-you", JSON.stringify({
+        rank: me.ranked ? "#" + me.rank : "—", name: me.name,
+        msg: me.ranked ? (above ? "Next to pass: " + above.name + " (#" + above.rank + ")" : "You lead this week") : (me.reasons && me.reasons[0]) || ""
+      }));
+    } else listEl.removeAttribute("data-you");
+    body.querySelector("#rk-foot").innerHTML = '<button type="button" class="off" id="hub-refresh">Refresh</button>';
+    const rf = body.querySelector("#hub-refresh");
+    if (rf) rf.onclick = () => { weeklyAt[perf] = 0; loadWeekly(perf); };
+  }
+
   function renderRankings() {
     body.innerHTML = '<div class="rk-title">Elite League</div><div class="rk-lines" id="hub-perf"></div>' +
       '<div id="rk-me"></div><p class="hub-msg" id="hub-note"></p>' +
@@ -6894,6 +6946,11 @@ main .home-shortcuts small{display:block}
 
     const note = body.querySelector("#hub-note");
     if (loading) { note.textContent = "Loading team..."; return; }
+
+    // Weekly strength ranking: rated games between group members, shown without ratings
+    const wk = weekly[perf];
+    if (!weeklyBusy[perf] && (!wk || Date.now() - (weeklyAt[perf] || 0) > 60000)) loadWeekly(perf);
+    if (wk && wk.length) { paintWeekly(wk); return; }
 
     // Anything older than 24 hours is neutral
     const moves = {};
@@ -16065,6 +16122,11 @@ const DP = (() => {
     ".dp-tag{display:inline-block;min-width:46px;margin-right:4px;font-size:10.5px;font-weight:800;letter-spacing:.06em;opacity:.7}" +
     ".dp-ev{display:inline-block;min-width:54px;text-align:center;margin-right:6px;padding:2px 6px;border-radius:8px;font-weight:800;background:rgba(255,255,255,.12)}.dp-ev.pos{color:#4ade80}.dp-ev.neg{color:#ff7b86}" +
     ".dp-mv{background:none;border:0;color:inherit;font:inherit;padding:2px 3px;border-radius:6px;cursor:pointer}.dp-mv.on{background:var(--nl-grad,#922de2);color:#fff}.dp-n{opacity:.6;margin-left:3px}" +
+ ".dp-has .rv-k>p{display:none}.dp-has .rv-k{margin-bottom:0}" +
+    ".dp-why{position:relative;border:1px solid var(--nl-line,#3d2a63)}" +
+    ".rv-load{padding:28px 18px;text-align:center}.rv-load .lc{width:84px;height:84px;margin:6px auto 14px;border-radius:50%;display:grid;place-items:center;font-size:42px;background:var(--nl-grad,linear-gradient(135deg,#f044ad,#922de2));box-shadow:0 10px 26px rgba(0,0,0,.35)}" +
+    ".rv-load .pc{font-family:var(--nl-d,inherit);font-size:34px;margin:4px 0 12px}.rv-load .bar{height:12px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}.rv-load .bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--nl-grad,linear-gradient(90deg,#f044ad,#922de2));transition:width .35s}" +
+    ".rv-load .st{margin:12px 0 22px;font-size:13.5px;opacity:.85}.rv-load .tp{padding:14px;border-radius:14px;background:rgba(255,255,255,.07);font-size:14px;line-height:1.5;min-height:48px;text-align:left}.rv-load .tp b{display:block;font-size:11px;letter-spacing:.1em;opacity:.7;margin-bottom:4px}" +
     ".dp-prev{width:210px;max-width:70%;margin:8px auto 4px}.dp-note{font-size:11.5px;opacity:.7;margin:8px 0 0}";
   function addCss() { if (document.getElementById("dp-css")) return; const s = document.createElement("style"); s.id = "dp-css"; s.textContent = css; document.head.appendChild(s); }
   const rich = t => safe(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
@@ -16092,6 +16154,7 @@ const DP = (() => {
     const gone = () => !box.isConnected;
 
     function paint(res) {
+      host.classList.add("dp-has");
       box.innerHTML = '<div class="dp-why">' + res.why.map(x => "<p>" + rich(x) + "</p>").join("") + "</div>" +
         res.lines.map(lineHtml).join("") + '<div class="dp-prev" data-pv></div>' +
         '<p class="dp-note">' + (window.__sfName || "Stockfish") + ' on your phone · depth ' + res.depth + " · " + res.secs.toFixed(1) + "s. Numbers show who is better: +1.00 is one pawn better for you. Tap any move to see the position.</p>";
@@ -16124,7 +16187,7 @@ const DP = (() => {
         paint(res);
       })().catch(e => { if (!gone()) failed("Stockfish could not run. Check your internet connection and try again."); });
     }
-    const hit = cache.get(key + "|" + getMs());
+    const hit = cache.get(key + "|" + getMs()) || cache.get(key);
     if (hit) { paint(hit); return; }
     if (auto) { start(); return; }
     const ms = getMs();
@@ -16136,13 +16199,58 @@ const DP = (() => {
       if (e.target.closest("[data-go]")) start();
     };
   }
-  return { mount: mount, _build: build, _walk: walk };
+  // Explains the worst moves before the review opens, so the reasons are ready (saved on the phone per game).
+  async function prepare(list, me, ck, onProg, stopped) {
+    const store = "chessnet_deep_" + ck;
+    try { (JSON.parse(localStorage.getItem(store) || "[]") || []).forEach(p => cache.set(p[0], p[1])); } catch (e) {}
+    const todo = list.filter(m => !cache.has(m.before + "|" + m.san));
+    const have = list.length - todo.length;
+    onProg && onProg(have, list.length);
+    const ms = 1800; let d = have, ok = true;
+    for (const m of todo) {
+      if (stopped && stopped()) return false;
+      const t0 = Date.now();
+      try {
+        const A = await search(m.before, ms, 3, stopped);
+        if (!A || !A.length) { if (d === have) return false; d++; continue; }
+        const g = new Chess(m.fen); let R = null;
+        if (!(g.in_checkmate() || g.in_stalemate() || g.in_draw())) R = await search(m.fen, Math.round(ms * 0.75), 1, stopped);
+        cache.set(m.before + "|" + m.san, build(m, A, R, me, ms, (Date.now() - t0) / 1000));
+      } catch (e) { if (d === have) return false; ok = false; }
+      d++; onProg && onProg(d, list.length);
+    }
+    try {
+      const rows = list.map(m => [m.before + "|" + m.san, cache.get(m.before + "|" + m.san)]).filter(p => p[1]);
+      localStorage.setItem(store, JSON.stringify(rows));
+    } catch (e) {}
+    return ok;
+  }
+  return { mount: mount, prepare: prepare, css: addCss, _build: build, _walk: walk };
 })();
 window.chessnetDeep = DP;
 // ===== CHESSNET DEEP END =====
 
 window.cnAnalyse = analyse; window.cnClassify = classify;
 window.cnSaveReview = function (id, an) { try { keep("chessnet_review_" + id, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n })); } catch (e) {} };
+const TIPS = ["Before every move, check your opponent's checks, captures and threats.", "Ask yourself: what does my opponent want to do next?", "A piece that is not protected is a piece that can be lost.", "Develop your knights and bishops before moving the queen out.", "Castle early to keep your king safe.", "Control the centre and the rest of the board gets easier.", "When you are ahead, trade pieces. When you are behind, keep them on.", "Rooks belong on open files.", "Do not move the same piece twice in the opening without a reason.", "If you find a good move, look for a better one.", "Before you capture, check what your opponent can recapture.", "In the endgame, activate your king.", "Use your clock early. Time trouble loses won games.", "Every pawn move leaves weaknesses behind. Move them with care."];
+function loadUI(o) {
+  try { window.chessnetDeep.css(); } catch (e) {}
+  o.body.innerHTML = '<div class="rv-load"><div class="lc">&#9822;</div><div class="pc" data-pc>0%</div><div class="bar"><i data-bar></i></div><div class="st" data-st>Getting the game ready...</div><div class="tp"><b>CHESS TIP</b><span data-tip></span></div></div>';
+  const pc = $("[data-pc]", o.body), bar = $("[data-bar]", o.body), st = $("[data-st]", o.body), tp = $("[data-tip]", o.body);
+  let t = Math.floor(Math.random() * TIPS.length); tp.textContent = TIPS[t];
+  const iv = setInterval(() => { if (!tp.isConnected) { clearInterval(iv); return; } t = (t + 1) % TIPS.length; tp.textContent = TIPS[t]; }, 5000);
+  return { set(p, label) { if (!pc.isConnected) return; p = Math.max(0, Math.min(99, Math.round(p))); pc.textContent = p + "%"; bar.style.width = p + "%"; if (label) st.textContent = label; }, stop() { clearInterval(iv); } };
+}
+async function explainAll(o, an, color, L, ck) {
+  try {
+    classify(an);
+    const me = color === "white";
+    const list = an.moves.filter(m => ["mistake", "blunder", "miss"].includes(m.k)).sort((a, b) => (b.white === me) - (a.white === me) || b.loss - a.loss).slice(0, 14);
+    if (!list.length || !window.chessnetDeep) return;
+    L.set(58, "Working out why moves went wrong...");
+    await window.chessnetDeep.prepare(list, me, ck, (d, n) => L.set(58 + d / Math.max(1, n) * 41, "Explaining mistake " + Math.min(d + 1, n) + " of " + n + "..."), () => o._closed);
+  } catch (e) {}
+}
 window.chessnetReview = {
   async open(gameId, color) {
     const o = overlay("Game review");
@@ -16152,11 +16260,15 @@ window.chessnetReview = {
       if (o._closed) return;
       const ck = "chessnet_review_" + gameId;
       let an = null; try { an = JSON.parse(read(ck) || "null"); } catch (e) {}
+      const L = loadUI(o);
       if (!an) {
-        an = await analyse(gm, (i, n) => { const p = $("[data-p]", o.body); if (p) p.textContent = "Analysing move " + i + " of " + n + "..."; });
+        an = await analyse(gm, (i, n) => L.set(i / Math.max(1, n) * 55, "Checking move " + i + " of " + n + "..."));
         if (o._closed) return;
         try { keep(ck, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n })); } catch (e) {}
       }
+      await explainAll(o, an, color || "white", L, ck.replace(/[^a-z0-9_]/gi, "").slice(0, 60));
+      L.stop();
+      if (o._closed) return;
       reviewScreen(o, gm, an, color || "white");
     } catch (e) { o.body.innerHTML = '<div class="cn-msg">' + (navigator.onLine === false ? "You are offline." : "The review could not be made. " + safe(e.message)) + "</div>"; }
   },
@@ -16168,12 +16280,15 @@ window.chessnetReview = {
       if (o._closed) return;
       const ck = "chessnet_review_pgn_" + (gm.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 40) + "_" + (gm.moves || "").length;
       let an = null; try { an = JSON.parse(read(ck) || "null"); } catch (e) {}
+      const L = loadUI(o);
       if (!an) {
-        const p = $("[data-p]", o.body); if (p) p.textContent = "Analysing on your phone. Keep this screen open...";
-        an = await analyse(gm, (i, n) => { const el = $("[data-p]", o.body); if (el) el.textContent = "Analysing move " + i + " of " + n + "..."; });
+        an = await analyse(gm, (i, n) => L.set(i / Math.max(1, n) * 55, "Checking move " + i + " of " + n + "..."));
         if (o._closed) return;
         try { keep(ck, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n })); } catch (e) {}
       }
+      await explainAll(o, an, color || "white", L, ck.replace(/[^a-z0-9_]/gi, "").slice(0, 60));
+      L.stop();
+      if (o._closed) return;
       reviewScreen(o, gm, an, color || "white");
     } catch (e) { o.body.innerHTML = '<div class="cn-msg">' + (navigator.onLine === false ? "You are offline." : "The review could not be made. " + safe(e.message)) + "</div>"; }
   }
@@ -18498,6 +18613,15 @@ window.addEventListener("focus",function(){window.cnTheme()});
 #hub-ko button.l5-fab{border-radius:999px!important}
 #hub-ko .l5-fab{right:14px;background:var(--nl-card)!important;border:1px solid var(--nl-line)!important;color:#fff!important}
 #zed-hub .hub-box{padding-bottom:96px!important}
+/* ---------- weekly strength ranking ---------- */
+#hub-list:not([data-wk]) .rk-rating,#hub-list:not([data-wk]) .rk-head span:last-child{visibility:hidden}
+#hub-list[data-wk] .wk-go{padding:7px 12px;border-radius:999px;border:1px solid var(--nl-line);background:transparent;color:var(--nl-dim);font-size:12px;font-weight:800;cursor:pointer}
+#hub-list[data-wk] .wk-why{margin:-4px 0 10px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.07);font-size:13.5px;line-height:1.5}
+#hub-list[data-wk] .wk-why[hidden]{display:none}
+#hub-list[data-wk] .wk-why p{margin:0 0 6px}#hub-list[data-wk] .wk-why p:last-child{margin:0}
+#hub-list[data-wk] .wk-sep{margin:18px 0 6px;font-size:11.5px;font-weight:800;letter-spacing:.1em;color:var(--nl-dim)}
+#hub-list[data-wk] .wk-rest{padding:10px 2px;border-top:1px solid var(--nl-line)}
+#hub-list[data-wk] .wk-rest b{display:block;font-size:14.5px}#hub-list[data-wk] .wk-rest small{opacity:.75}
 /* ---------- RANKINGS B : leaderboard ---------- */
 #hub-body:has(.rk-title) #nl-pod,#hub-body:has(.rk-title) #rk-me,#hub-body:has(.rk-title) #rk-me.lg-me,#hub-body:has(.rk-title) #rk-me.rk-sum{display:none!important}
 #hub-body:has(.rk-title) #hub-list .rk-row.nl-top{display:none!important}
@@ -18733,10 +18857,12 @@ window.addEventListener("focus",function(){window.cnTheme()});
     try { meUser = (localStorage.getItem("chessnet_lichess_user") || "").toLowerCase(); } catch (e) {}
     var rows = $$(".rk-row", listEl);
     var mine = rows.filter(function (r) { return r.classList.contains("mine") || (meUser && r.getAttribute("data-row") === meUser); })[0];
+    var wy = null;
+    try { wy = JSON.parse(listEl.getAttribute("data-you") || "null"); } catch (e) {}
     var ring = $("#rk-me .lg-ring b");
     var ofx = $("#rk-me .lg-ring small");
     var txt = $("#rk-me .lg-txt");
-    var rank = ring ? ring.textContent : (mine ? "#" + (($(".rk-pos b", mine) || {}).textContent || "") : "");
+    var rank = wy ? wy.rank : ring ? ring.textContent : (mine ? "#" + (($(".rk-pos b", mine) || {}).textContent || "") : "");
     var rating = mine ? (($(".rk-rating b", mine) || {}).textContent || "") : "";
     if (!rating) {
       try {
@@ -18750,7 +18876,8 @@ window.addEventListener("focus",function(){window.cnTheme()});
     var dl = mine ? $(".rk-rating small", mine) : null;
     var delta = dl ? dl.textContent.trim() : "";
     var nm = mine ? (($(".rk-name b", mine) || {}).textContent || "") : (localStorage.getItem("chessnet_lichess_user") || "You");
-    var msg = txt ? txt.textContent.replace(/\s+/g, " ").trim() : "";
+    var msg = wy ? wy.msg : txt ? txt.textContent.replace(/\s+/g, " ").trim() : "";
+    if (wy) { rating = ""; delta = ""; nm = wy.name; }
     if (!rank) { if (you) you.classList.remove("on"); return; }
     if (!you) {
       you = document.createElement("div");
