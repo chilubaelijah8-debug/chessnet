@@ -6583,7 +6583,7 @@ main .home-shortcuts small{display:block}
     try { localStorage.setItem("zed_" + key, value); } catch (e) {}
   };
 
-  let role = null, tab = recall("tab", "rankings"), perf = recall("perf", "rapid");
+  let role = null, tab = recall("tab", "rankings"), perf = recall("perf", "rapid"), rview = recall("rview", "strength");
   let members = [], statuses = {}, history_ = {}, myLichess = "";
   let isMember = false, session = null, run = 0;
   let loading = false, loadError = "", loadedAt = 0;
@@ -6887,37 +6887,79 @@ main .home-shortcuts small{display:block}
   // ---------- weekly strength ranking ----------
   const weekly = {}, weeklyAt = {}, weeklyBusy = {};
   function loadWeekly(p) {
-    if (!db) return;
+    if (!db) { weekly[p] = weekly[p] || []; return; }
     weeklyBusy[p] = true;
     Promise.resolve(db.rpc("chessnet_week_get", { p_perf: p })).then(r => {
       weeklyBusy[p] = false; weeklyAt[p] = Date.now();
       const rows = r && Array.isArray(r.data) ? r.data : [];
       const changed = JSON.stringify(rows) !== JSON.stringify(weekly[p] || []);
       weekly[p] = rows;
-      if (changed && tab === "rankings" && perf === p) renderRankings();
+      if (changed && tab === "rankings" && (rview === "strength" || perf === p)) renderRankings();
     }).catch(() => { weeklyBusy[p] = false; weeklyAt[p] = Date.now(); weekly[p] = weekly[p] || []; });
+  }
+  const perfNames = { rapid: "Rapid", blitz: "Blitz", bullet: "Bullet" };
+  // One strength ladder from the three weekly lists: average position across the formats a player is ranked in
+  function combineWeekly() {
+    const by = {}; let week = null;
+    ["rapid", "blitz", "bullet"].forEach(p => {
+      const rows = weekly[p] || [], n = rows.filter(r => r.ranked).length || 1;
+      rows.forEach(r => {
+        week = week || r.week_start;
+        const u = by[r.user_id] || (by[r.user_id] = { user_id: r.user_id, name: r.name, wins: 0, draws: 0, losses: 0, pos: [], start: [], reasons: [], hint: "" });
+        u.wins += r.wins || 0; u.draws += r.draws || 0; u.losses += r.losses || 0;
+        if (r.ranked) {
+          u.pos.push(r.rank / n); u.start.push((r.start_rank || r.rank) / n);
+          (r.reasons || []).slice(0, 2).forEach(x => u.reasons.push(perfNames[p] + ": " + x));
+        } else if (!u.hint) u.hint = (r.reasons || [])[0] || "";
+      });
+    });
+    const avg = a => a.reduce((t, x) => t + x, 0) / a.length;
+    const all = Object.keys(by).map(k => {
+      const u = by[k];
+      u.ranked = u.pos.length > 0;
+      u.score = u.ranked ? avg(u.pos) : 9;
+      u.sscore = u.start.length ? avg(u.start) : 9;
+      u.games = u.wins + u.draws + u.losses;
+      u.week_start = week;
+      return u;
+    });
+    const ranked = all.filter(u => u.ranked).sort((a, b) => a.score - b.score || b.games - a.games || a.name.localeCompare(b.name));
+    ranked.forEach((u, i) => { u.rank = i + 1; });
+    ranked.slice().sort((a, b) => a.sscore - b.sscore || a.name.localeCompare(b.name)).forEach((u, i) => { u.start_rank = i + 1; });
+    const rest = all.filter(u => !u.ranked).sort((a, b) => a.name.localeCompare(b.name));
+    rest.forEach(u => { u.rank = null; u.reasons = u.hint ? [u.hint] : []; });
+    return ranked.concat(rest);
   }
   function paintWeekly(rows) {
     const note = body.querySelector("#hub-note"), listEl = body.querySelector("#hub-list");
     const ws = rows[0] && rows[0].week_start ? new Date(rows[0].week_start + "T12:00:00") : null;
-    note.textContent = "Strength ranking for the week of " + (ws ? ws.toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "this week") +
-      ". It follows rated games between group members and group tournaments, and resets every Monday. Ratings are not shown.";
+    note.textContent = "Strength ladder for the week of " + (ws ? ws.toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "this week") +
+      ". It combines Rapid, Blitz and Bullet, using rated games between group members and group tournaments. It resets every Monday and does not show ratings.";
     note.style.display = "block";
-    const tt = body.querySelector(".rk-title"); if (tt) tt.textContent = "Weekly Strength Ranking";
+    const tt = body.querySelector(".rk-title"); if (tt) tt.textContent = "Strength Ladder";
     const ranked = rows.filter(r => r.ranked), rest = rows.filter(r => !r.ranked);
     const why = r => '<div class="wk-why" hidden data-for="' + safe(r.user_id) + '">' + (r.reasons || []).map(x => "<p>" + safe(x) + "</p>").join("") + "</div>";
+    const moveOf = r => (r.start_rank || r.rank) - r.rank;
     const rowHtml = r => {
-      const mv = (r.start_rank || r.rank) - r.rank;
+      const mv = moveOf(r);
       const move = mv > 0 ? '<span class="up">▲' + mv + "</span>" : mv < 0 ? '<span class="down">▼' + (-mv) + "</span>" : '<span class="same">—</span>';
-      return '<div class="rk-row' + (r.rank <= 3 ? " t" + r.rank : "") + (r.user_id === myLichess ? " mine" : "") + '" data-row="' + safe(r.user_id) + '">' +
+      return '<div class="rk-row' + (r.user_id === myLichess ? " mine" : "") + '" data-row="' + safe(r.user_id) + '">' +
         '<div class="rk-pos"><b>' + r.rank + "</b>" + move + "</div>" +
         '<div class="rk-name"><b>' + safe(r.name) + '</b><div class="rk-meta"><span>' + r.wins + "W " + r.draws + "D " + r.losses + "L</span></div></div>" +
         '<div class="rk-rating"><button type="button" class="wk-go" data-w="' + safe(r.user_id) + '">Why</button></div></div>' + why(r);
     };
     const restHtml = r => '<div class="wk-rest" data-row="' + safe(r.user_id) + '"><b>' + safe(r.name) + "</b><small>" + safe((r.reasons || [""])[0]) + "</small></div>";
+    const top = ranked.slice(0, 3);
+    const topHtml = top.length ? '<div class="wk-top"><h4>TOP ' + top.length + "</h4>" + top.map(r => {
+      const mv = moveOf(r);
+      const pill = mv > 0 ? '<em class="wk-up">▲ ' + mv + "</em>" : mv < 0 ? '<em class="wk-dn">▼ ' + (-mv) + "</em>" : '<em class="wk-eq">Held</em>';
+      const reason = ((r.reasons || [])[0] || "").replace(/^[A-Za-z]+: /, "");
+      return '<div class="wk-t' + r.rank + (r.user_id === myLichess ? " mine" : "") + '" data-row="' + safe(r.user_id) + '"><i>' + r.rank + "</i><div><b>" +
+        safe(r.name) + "</b><small>" + safe(reason || (r.wins + "W " + r.draws + "D " + r.losses + "L")) + "</small></div>" + pill + "</div>";
+    }).join("") + "</div>" : "";
     listEl.setAttribute("data-wk", "1");
-    listEl.innerHTML = '<div class="rk-head"><span>RANK</span><span>PLAYER · RECORD VS MEMBERS</span><span>REASON</span></div>' +
-      ranked.map(rowHtml).join("") + (rest.length ? '<div class="wk-sep">Not ranked yet</div>' + rest.map(restHtml).join("") : "");
+    listEl.innerHTML = topHtml + (ranked.length > 3 ? '<div class="rk-head"><span>RANK</span><span>PLAYER · RECORD VS MEMBERS</span><span>REASON</span></div>' +
+      ranked.slice(3).map(rowHtml).join("") : "") + (rest.length ? '<div class="wk-sep">Not ranked yet</div>' + rest.map(restHtml).join("") : "");
     listEl.onclick = e => {
       const b = e.target.closest(".wk-go"); if (!b) return;
       const box = listEl.querySelector('.wk-why[data-for="' + b.getAttribute("data-w") + '"]');
@@ -6926,31 +6968,43 @@ main .home-shortcuts small{display:block}
     const me = rows.find(r => r.user_id === myLichess);
     if (me) {
       const above = me.ranked ? ranked[ranked.indexOf(me) - 1] : null;
+      const mv = me.ranked ? moveOf(me) : 0;
       listEl.setAttribute("data-you", JSON.stringify({
         rank: me.ranked ? "#" + me.rank : "—", name: me.name,
-        msg: me.ranked ? (above ? "Next to pass: " + above.name + " (#" + above.rank + ")" : "You lead this week") : (me.reasons && me.reasons[0]) || ""
+        msg: me.ranked ? (above ? "Next to pass: " + above.name + " (#" + above.rank + ")" : "You lead this week") + (mv ? (mv > 0 ? " · up " : " · down ") + Math.abs(mv) + " this week" : "") : (me.reasons && me.reasons[0]) || ""
       }));
     } else listEl.removeAttribute("data-you");
     body.querySelector("#rk-foot").innerHTML = '<button type="button" class="off" id="hub-refresh">Refresh</button>';
     const rf = body.querySelector("#hub-refresh");
-    if (rf) rf.onclick = () => { weeklyAt[perf] = 0; loadWeekly(perf); };
+    if (rf) rf.onclick = () => { ["rapid", "blitz", "bullet"].forEach(p => { weeklyAt[p] = 0; loadWeekly(p); }); };
   }
 
   function renderRankings() {
-    body.innerHTML = '<div class="rk-title">Elite League</div><div class="rk-lines" id="hub-perf"></div>' +
+    body.innerHTML = '<div class="rk-title">Elite League</div><div class="rk-lines" id="hub-view"></div><div class="rk-lines" id="hub-perf"></div>' +
       '<div id="rk-me"></div><p class="hub-msg" id="hub-note"></p>' +
       '<div id="hub-list"></div><div id="rk-foot"></div>';
-    tabButtons(body.querySelector("#hub-perf"),
+    tabButtons(body.querySelector("#hub-view"), [["strength", "By strength"], ["rating", "By rating"]], rview,
+      v => { rview = v; page = 0; openId = ""; remember("rview", v); renderRankings(); });
+    if (rview === "strength") body.querySelector("#hub-perf").style.display = "none";
+    else tabButtons(body.querySelector("#hub-perf"),
       [["rapid", "Rapid"], ["blitz", "Blitz"], ["bullet", "Bullet"]], perf,
       v => { perf = v; page = 0; openId = ""; remember("perf", v); renderRankings(); });
 
     const note = body.querySelector("#hub-note");
     if (loading) { note.textContent = "Loading team..."; return; }
 
-    // Weekly strength ranking: rated games between group members, shown without ratings
-    const wk = weekly[perf];
-    if (!weeklyBusy[perf] && (!wk || Date.now() - (weeklyAt[perf] || 0) > 60000)) loadWeekly(perf);
-    if (wk && wk.length) { paintWeekly(wk); return; }
+    // By strength: one ladder from rated games between group members, shown without ratings or formats
+    if (rview === "strength") {
+      const ps = ["rapid", "blitz", "bullet"];
+      ps.forEach(p => { if (!weeklyBusy[p] && (!weekly[p] || Date.now() - (weeklyAt[p] || 0) > 60000)) loadWeekly(p); });
+      const ready = ps.every(p => weekly[p]);
+      const rows = ready ? combineWeekly() : [];
+      if (rows.length) { paintWeekly(rows); return; }
+      const tt = body.querySelector(".rk-title"); if (tt) tt.textContent = "Strength Ladder";
+      note.textContent = ready ? "The ladder fills up once members play each other in rated games this week. It updates every few minutes." : "Loading the weekly ladder...";
+      note.style.display = "block";
+      return;
+    }
 
     // Anything older than 24 hours is neutral
     const moves = {};
@@ -18607,7 +18661,20 @@ window.addEventListener("focus",function(){window.cnTheme()});
 #hub-ko .l5-fab{right:14px;background:var(--nl-card)!important;border:1px solid var(--nl-line)!important;color:#fff!important}
 #zed-hub .hub-box{padding-bottom:96px!important}
 /* ---------- weekly strength ranking ---------- */
-#hub-list:not([data-wk]) .rk-rating,#hub-list:not([data-wk]) .rk-head span:last-child{visibility:hidden}
+#chessnet-groups #zed-hub #hub-view{display:flex;gap:6px;padding:4px;margin:10px 0 8px;border:1px solid var(--nl-line);border-radius:16px;background:var(--nl-card)}
+#chessnet-groups #zed-hub #hub-view button,#chessnet-groups #zed-hub #hub-view button.off{flex:1;min-height:44px;padding:0;border:0;border-radius:12px;background:var(--nl-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer}
+#chessnet-groups #zed-hub #hub-view button.off{background:transparent;color:var(--nl-dim)}
+.wk-top{margin:6px 0 14px;padding:4px 14px 2px;border:1px solid var(--nl-line);border-radius:14px;background:var(--nl-card)}
+.wk-top h4{margin:12px 0 4px;font-size:12px;letter-spacing:.12em;color:var(--nl-dim)}
+.wk-top>div{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--nl-line)}
+.wk-top h4+div{border-top:0}
+.wk-top i{flex:none;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:400 13px var(--nl-d);color:#17102a}
+.wk-t1 i{background:#ffd34d}.wk-t2 i{background:#d6dbe4}.wk-t3 i{background:#e0955a}
+.wk-top>div>div{flex:1;min-width:0}
+.wk-top b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wk-top small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;font-size:12px;line-height:1.35;color:var(--nl-dim)}
+.wk-top em{flex:none;font-style:normal;font-size:12px;font-weight:800;padding:4px 9px;border-radius:10px}
+.wk-up{background:#12372a;color:#5fe39a}.wk-dn{background:#3a1a22;color:#ff8f99}.wk-eq{background:#1c2c40;color:#b4c4d8}
 #hub-list[data-wk] .wk-go{padding:7px 12px;border-radius:999px;border:1px solid var(--nl-line);background:transparent;color:var(--nl-dim);font-size:12px;font-weight:800;cursor:pointer}
 #hub-list[data-wk] .wk-why{margin:-4px 0 10px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.07);font-size:13.5px;line-height:1.5}
 #hub-list[data-wk] .wk-why[hidden]{display:none}
