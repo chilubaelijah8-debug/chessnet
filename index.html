@@ -6885,17 +6885,18 @@ main .home-shortcuts small{display:block}
 
   // ---------- RANKINGS ----------
   // ---------- weekly strength ranking ----------
-  const weekly = {}, weeklyAt = {}, weeklyBusy = {};
+  const weekly = {}, weeklyAt = {}, weeklyBusy = {}, weeklyErr = {};
   function loadWeekly(p) {
     if (!db) { weekly[p] = weekly[p] || []; return; }
     weeklyBusy[p] = true;
     Promise.resolve(db.rpc("chessnet_week_get", { p_perf: p })).then(r => {
       weeklyBusy[p] = false; weeklyAt[p] = Date.now();
       const rows = r && Array.isArray(r.data) ? r.data : [];
+      weeklyErr[p] = r && r.error ? String(r.error.message || r.error.code || "error") : "";
       const changed = JSON.stringify(rows) !== JSON.stringify(weekly[p] || []);
       weekly[p] = rows;
       if (changed && tab === "rankings" && (rview === "strength" || perf === p)) renderRankings();
-    }).catch(() => { weeklyBusy[p] = false; weeklyAt[p] = Date.now(); weekly[p] = weekly[p] || []; });
+    }).catch(e => { weeklyBusy[p] = false; weeklyAt[p] = Date.now(); weekly[p] = weekly[p] || []; weeklyErr[p] = String((e && e.message) || "network error"); });
   }
   const perfNames = { rapid: "Rapid", blitz: "Blitz", bullet: "Bullet" };
   // One strength ladder from the three weekly lists: average position across the formats a player is ranked in
@@ -6933,8 +6934,8 @@ main .home-shortcuts small{display:block}
   function paintWeekly(rows) {
     const note = body.querySelector("#hub-note"), listEl = body.querySelector("#hub-list");
     const ws = rows[0] && rows[0].week_start ? new Date(rows[0].week_start + "T12:00:00") : null;
-    note.textContent = "Strength ladder for the week of " + (ws ? ws.toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "this week") +
-      ". It combines Rapid, Blitz and Bullet, using rated games between group members and group tournaments. It resets every Monday and does not show ratings.";
+    note.textContent = "Strength ladder since " + (ws ? ws.toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "the start") +
+      ". It combines Rapid, Blitz and Bullet, using group tournaments and rated games between group members. Ratings are not shown.";
     note.style.display = "block";
     const tt = body.querySelector(".rk-title"); if (tt) tt.textContent = "Strength Ladder";
     const ranked = rows.filter(r => r.ranked), rest = rows.filter(r => !r.ranked);
@@ -7001,7 +7002,10 @@ main .home-shortcuts small{display:block}
       const rows = ready ? combineWeekly() : [];
       if (rows.length) { paintWeekly(rows); return; }
       const tt = body.querySelector(".rk-title"); if (tt) tt.textContent = "Strength Ladder";
-      note.textContent = ready ? "The ladder fills up once members play each other in rated games this week. It updates every few minutes." : "Loading the weekly ladder...";
+      const err = ps.map(p => weeklyErr[p]).filter(Boolean)[0];
+      note.textContent = !ready ? "Loading the ladder..." : err
+        ? "The ladder could not load: " + err.slice(0, 140) + (/function|schema cache|does not exist|permission|42883|PGRST/i.test(err) ? ". The ranking SQL has probably not been run in Supabase yet (step1-weekly-sql.txt)." : ". Check your connection and try Refresh.")
+        : "No ranking data has been saved yet. Run the ranking SQL in Supabase and deploy the Worker. The ladder fills in about 1 to 2 hours after the Worker's first run.";
       note.style.display = "block";
       return;
     }
