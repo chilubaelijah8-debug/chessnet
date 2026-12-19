@@ -6898,16 +6898,158 @@ main .home-shortcuts small{display:block}
       if (changed && tab === "rankings" && (rview === "strength" || perf === p)) renderRankings();
     }).catch(e => { weeklyBusy[p] = false; weeklyAt[p] = Date.now(); weekly[p] = weekly[p] || []; weeklyErr[p] = String((e && e.message) || "network error"); });
   }
+
+  // ---------- ladder built inside the app from Lichess (needs no Supabase or Worker) ----------
+  const LD_SIGMA = 70, LD_NEEDED = 3, LD_K = Math.log(10) / 400;
+  const LD_START = "2026-10-19", LD_START_MS = Date.parse("2026-10-19T00:00:00+02:00");
+function ldEstimate(base, obs) {
+  // most likely strength shift given the results, pulled toward 0 so a few games cannot move a player far
+  let d = 0;
+  for (let it = 0; it < 12; it++) {
+    let g = -d / (LD_SIGMA * LD_SIGMA), h = -1 / (LD_SIGMA * LD_SIGMA);
+    for (const o of obs) {
+      const e = 1 / (1 + Math.pow(10, -((base + d) - o.opp) / 400));
+      g += o.w * LD_K * (o.a - e);
+      h -= o.w * LD_K * LD_K * e * (1 - e);
+    }
+    const step = g / h;
+    d -= step;
+    if (Math.abs(step) < 0.01) break;
+  }
+  return Math.max(-250, Math.min(250, d));
+}
+
+function ldOrd(n) { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+function ldNames(a) { return a.slice(0, 2).join(" and ") + (a.length > 2 ? " and " + (a.length - 2) + " more" : ""); }
+
+// members: {id: displayName}; base: {id: rating at the start of the week}; games: [{white, black, result:'w'|'b'|'d'}]
+// tours: [{name, order_ids:[ids of members, best first]}]
+function computeLadder(members, base, games, tours) {
+  const ids = Object.keys(members);
+  const st = {};
+  ids.forEach(id => { st[id] = { id: id, name: members[id], obs: [], w: 0, d: 0, l: 0, g: 0, t: 0, beat: [], lost: [], tl: [] }; });
+  games.forEach(x => {
+    if (!st[x.white] || !st[x.black] || base[x.white] == null || base[x.black] == null) return;
+    const aw = x.result === "w" ? 1 : x.result === "d" ? 0.5 : 0;
+    const W = st[x.white], B = st[x.black];
+    W.obs.push({ opp: base[x.black], a: aw, w: 1 }); B.obs.push({ opp: base[x.white], a: 1 - aw, w: 1 });
+    W.g++; B.g++;
+    if (aw === 1) { W.w++; B.l++; W.beat.push(x.black); B.lost.push(x.white); }
+    else if (aw === 0) { B.w++; W.l++; B.beat.push(x.white); W.lost.push(x.black); }
+    else { W.d++; B.d++; }
+  });
+  (tours || []).forEach(t => {
+    const o = (t.order_ids || []).filter(id => st[id] && base[id] != null);
+    if (o.length < 2) return;
+    const w = Math.min(1, 3 / (o.length - 1));
+    o.forEach((a, i) => {
+      st[a].t++; st[a].tl.push({ name: t.name, pos: i + 1, of: o.length });
+      o.forEach((b, j) => { if (i !== j) st[a].obs.push({ opp: base[b], a: i < j ? 1 : 0, w: w }); });
+    });
+  });
+  const rows = ids.map(id => {
+    const s = st[id], pts = s.g + 2 * s.t;
+    const ranked = base[id] != null && pts >= LD_NEEDED;
+    s.strength = base[id] != null ? base[id] + ldEstimate(base[id], s.obs) : null;
+    s.ranked = ranked; s.pts = pts;
+    return s;
+  });
+  const by = (a, b) => b.strength - a.strength || b.pts - a.pts || a.name.localeCompare(b.name);
+  const rk = rows.filter(r => r.ranked).sort(by);
+  const startOrder = rk.slice().sort((a, b) => base[b.id] - base[a.id] || a.name.localeCompare(b.name));
+  const pos = {}, start = {};
+  rk.forEach((r, i) => { pos[r.id] = i + 1; });
+  startOrder.forEach((r, i) => { start[r.id] = i + 1; });
+  const nm = id => (st[id] ? st[id].name : id);
+  const out = rk.map(r => {
+    const reasons = [], move = start[r.id] - pos[r.id];
+    const up = [...new Set(r.beat)].filter(o => pos[o] && pos[o] < pos[r.id]).map(nm);
+    const down = [...new Set(r.lost)].filter(o => pos[o] && pos[o] > pos[r.id]).map(nm);
+    if (move > 0) reasons.push("Up " + move + " place" + (move > 1 ? "s" : "") + " since the start. " + r.w + " win" + (r.w === 1 ? "" : "s") + (r.d ? ", " + r.d + " draw" + (r.d > 1 ? "s" : "") : "") + " and " + r.l + " loss" + (r.l === 1 ? "" : "es") + " in rated games against group members.");
+    else if (move < 0) reasons.push("Down " + (-move) + " place" + (move < -1 ? "s" : "") + " since the start. " + r.w + " win" + (r.w === 1 ? "" : "s") + (r.d ? ", " + r.d + " draw" + (r.d > 1 ? "s" : "") : "") + " and " + r.l + " loss" + (r.l === 1 ? "" : "es") + " against group members.");
+    else reasons.push("Holding the same place as at the start. " + r.w + " win" + (r.w === 1 ? "" : "s") + ", " + r.d + " draw" + (r.d === 1 ? "" : "s") + ", " + r.l + " loss" + (r.l === 1 ? "" : "es") + " against group members.");
+    if (up.length) reasons.push("Beat " + ldNames(up) + ", who " + (up.length > 1 ? "are" : "is") + " ranked above.");
+    if (down.length) reasons.push("Lost to " + ldNames(down) + ", who " + (down.length > 1 ? "are" : "is") + " ranked below.");
+    r.tl.forEach(t => reasons.push(ldOrd(t.pos) + " of " + t.of + " group members in " + t.name + "."));
+    if (r.g < 6) reasons.push((r.g ? "Only " + r.g + " game" + (r.g === 1 ? "" : "s") + " counted so far" : "Based on tournament results so far") + ", so the position moves slowly until more are played.");
+    else reasons.push("A single result rarely changes this order. It follows all the results so far.");
+    return { user_id: r.id, name: r.name, rank: pos[r.id], start_rank: start[r.id], ranked: true, games: r.g, wins: r.w, draws: r.d, losses: r.l, reasons: reasons, need: 0, tours: r.t };
+  });
+  const rest = rows.filter(r => !r.ranked).sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name)).map(r => ({
+    user_id: r.id, name: r.name, tours: r.t, rank: null, start_rank: null, ranked: false, games: r.g, wins: r.w, draws: r.d, losses: r.l,
+    reasons: [base[r.id] == null ? "No rated games in this speed yet." : "Play " + Math.max(1, LD_NEEDED - r.pts) + " more rated game" + (LD_NEEDED - r.pts > 1 ? "s" : "") + " against group members to be ranked."],
+    need: Math.max(1, LD_NEEDED - r.pts)
+  }));
+  return out.concat(rest);
+}
+  const LD_KEY = "chessnet_ladder_tours_v1";
+  let localTours = {}, localRows = {}, localBusy = false, localMsg = "", localAt = 0, localTried = false, localErr = "", localPause = 0;
+  try { localTours = JSON.parse(localStorage.getItem(LD_KEY) || "{}") || {}; } catch (e) { localTours = {}; }
+  const swissSpeed = c => { if (!c) return null; const t = c.limit + 40 * (c.increment || 0); return t < 30 ? null : t < 180 ? "bullet" : t < 480 ? "blitz" : t < 1500 ? "rapid" : null; };
+  async function lichessLines(url) {
+    const res = await fetch(url, { headers: headers({ Accept: "application/x-ndjson" }) });
+    if (res.status === 429) throw new Error("429");
+    if (!res.ok) throw new Error("Lichess " + res.status);
+    return ndjson(await res.text());
+  }
+  function applyLocal() {
+    const names = {}; members.forEach(m => { names[m.id] = m.username; });
+    ["rapid", "blitz", "bullet"].forEach(p => {
+      const base = {};
+      members.forEach(m => { const x = m.perfs && m.perfs[p]; if (x && x.games > 0 && Number.isFinite(x.rating)) base[m.id] = x.rating; });
+      const tours = Object.keys(localTours).map(k => localTours[k]).filter(t => t.perf === p).map(t => ({ name: t.name, order_ids: t.order }));
+      localRows[p] = computeLadder(names, base, [], tours).map(r => Object.assign(r, {
+        week_start: LD_START,
+        reasons: (r.reasons || []).map(x => x.replace(/\. \d+ wins?.*$/, ".").replace("since the start", "compared with where their rating would put them").replace("the same place as at the start", "the same place as their rating order"))
+      }));
+    });
+    if (tab === "rankings" && rview === "strength") renderRankings();
+  }
+  async function loadLocal() {
+    if (localBusy || !members.length || Date.now() < localPause) return;
+    localBusy = true; localAt = Date.now(); localErr = "";
+    try {
+      localMsg = "Finding your group's tournaments..."; if (tab === "rankings" && rview === "strength") renderRankings();
+      const found = [];
+      (await lichessLines(API + "/api/team/" + TEAM + "/arena?max=100")).forEach(t => {
+        if (t.status === 30 && t.startsAt >= LD_START_MS && t.perf && ["rapid", "blitz", "bullet"].includes(t.perf.key))
+          found.push({ kind: "tournament", id: t.id, perf: t.perf.key, name: t.fullName || t.id, at: t.startsAt });
+      });
+      (await lichessLines(API + "/api/team/" + TEAM + "/swiss?max=50")).forEach(t => {
+        const p = swissSpeed(t.clock);
+        if (t.status === "finished" && Date.parse(t.startsAt) >= LD_START_MS && p) found.push({ kind: "swiss", id: t.id, perf: p, name: t.name || t.id, at: Date.parse(t.startsAt) });
+      });
+      const todo = found.filter(t => !localTours[t.id]);
+      let n = 0;
+      for (const t of todo) {
+        n++; localMsg = "Reading tournament " + n + " of " + todo.length + "...";
+        const res = await fetch(API + "/api/" + t.kind + "/" + t.id + "/results?nb=300", { headers: headers({ Accept: "application/x-ndjson" }) });
+        if (res.status === 429) { localPause = Date.now() + 65000; setTimeout(loadLocal, 66000); break; }
+        if (!res.ok) continue;
+        const list = ndjson(await res.text());
+        localTours[t.id] = { perf: t.perf, name: t.name, at: t.at, order: list.sort((a, b) => a.rank - b.rank).map(x => String(x.username || "").toLowerCase()) };
+        try { localStorage.setItem(LD_KEY, JSON.stringify(localTours)); } catch (e) {}
+        if (n % 4 === 0) applyLocal();
+      }
+    } catch (e) {
+      if (/429/.test(e.message)) { localPause = Date.now() + 65000; setTimeout(loadLocal, 66000); } else localErr = e.message;
+    }
+    localBusy = false; localMsg = ""; localTried = true;
+    applyLocal();
+  }
+
+  const weeklyHas = () => ["rapid", "blitz", "bullet"].some(p => (weekly[p] || []).length);
   const perfNames = { rapid: "Rapid", blitz: "Blitz", bullet: "Bullet" };
   // One strength ladder from the three weekly lists: average position across the formats a player is ranked in
-  function combineWeekly() {
+  function combineWeekly(src) {
+    src = src || weekly;
     const by = {}; let week = null;
     ["rapid", "blitz", "bullet"].forEach(p => {
-      const rows = weekly[p] || [], n = rows.filter(r => r.ranked).length || 1;
+      const rows = src[p] || [], n = rows.filter(r => r.ranked).length || 1;
       rows.forEach(r => {
         week = week || r.week_start;
-        const u = by[r.user_id] || (by[r.user_id] = { user_id: r.user_id, name: r.name, wins: 0, draws: 0, losses: 0, pos: [], start: [], reasons: [], hint: "" });
-        u.wins += r.wins || 0; u.draws += r.draws || 0; u.losses += r.losses || 0;
+        const u = by[r.user_id] || (by[r.user_id] = { user_id: r.user_id, name: r.name, wins: 0, draws: 0, losses: 0, tours: 0, pos: [], start: [], reasons: [], hint: "" });
+        u.wins += r.wins || 0; u.draws += r.draws || 0; u.losses += r.losses || 0; u.tours += r.tours || 0;
         if (r.ranked) {
           u.pos.push(r.rank / n); u.start.push((r.start_rank || r.rank) / n);
           (r.reasons || []).slice(0, 2).forEach(x => u.reasons.push(perfNames[p] + ": " + x));
@@ -6920,7 +7062,7 @@ main .home-shortcuts small{display:block}
       u.ranked = u.pos.length > 0;
       u.score = u.ranked ? avg(u.pos) : 9;
       u.sscore = u.start.length ? avg(u.start) : 9;
-      u.games = u.wins + u.draws + u.losses;
+      u.games = u.wins + u.draws + u.losses + u.tours;
       u.week_start = week;
       return u;
     });
@@ -6935,7 +7077,7 @@ main .home-shortcuts small{display:block}
     const note = body.querySelector("#hub-note"), listEl = body.querySelector("#hub-list");
     const ws = rows[0] && rows[0].week_start ? new Date(rows[0].week_start + "T12:00:00") : null;
     note.textContent = "Strength ladder since " + (ws ? ws.toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "the start") +
-      ". It combines Rapid, Blitz and Bullet, using group tournaments and rated games between group members. Ratings are not shown.";
+      ". It combines Rapid, Blitz and Bullet from your group's tournaments" + (rows.some(r => r.week_start && !weeklyHas()) ? " (read from Lichess on this phone)" : " and rated games between members") + ". Ratings are not shown.";
     note.style.display = "block";
     const tt = body.querySelector(".rk-title"); if (tt) tt.textContent = "Strength Ladder";
     const ranked = rows.filter(r => r.ranked), rest = rows.filter(r => !r.ranked);
@@ -6946,7 +7088,7 @@ main .home-shortcuts small{display:block}
       const move = mv > 0 ? '<span class="up">▲' + mv + "</span>" : mv < 0 ? '<span class="down">▼' + (-mv) + "</span>" : '<span class="same">—</span>';
       return '<div class="rk-row' + (r.user_id === myLichess ? " mine" : "") + '" data-row="' + safe(r.user_id) + '">' +
         '<div class="rk-pos"><b>' + r.rank + "</b>" + move + "</div>" +
-        '<div class="rk-name"><b>' + safe(r.name) + '</b><div class="rk-meta"><span>' + r.wins + "W " + r.draws + "D " + r.losses + "L</span></div></div>" +
+        '<div class="rk-name"><b>' + safe(r.name) + '</b><div class="rk-meta"><span>' + (r.tours ? r.tours + (r.tours === 1 ? " tournament" : " tournaments") + (r.wins + r.draws + r.losses ? " · " : "") : "") + (r.wins + r.draws + r.losses || !r.tours ? r.wins + "W " + r.draws + "D " + r.losses + "L" : "") + "</span></div></div>" +
         '<div class="rk-rating"><button type="button" class="wk-go" data-w="' + safe(r.user_id) + '">Why</button></div></div>' + why(r);
     };
     const restHtml = r => '<div class="wk-rest" data-row="' + safe(r.user_id) + '"><b>' + safe(r.name) + "</b><small>" + safe((r.reasons || [""])[0]) + "</small></div>";
@@ -6954,9 +7096,9 @@ main .home-shortcuts small{display:block}
     const topHtml = top.length ? '<div class="wk-top"><h4>TOP ' + top.length + "</h4>" + top.map(r => {
       const mv = moveOf(r);
       const pill = mv > 0 ? '<em class="wk-up">▲ ' + mv + "</em>" : mv < 0 ? '<em class="wk-dn">▼ ' + (-mv) + "</em>" : '<em class="wk-eq">Held</em>';
-      const reason = ((r.reasons || [])[0] || "").replace(/^[A-Za-z]+: /, "");
+      const rs = r.reasons || [], reason = (rs.find(x => / group members in /.test(x)) || rs[0] || "").replace(/^[A-Za-z]+: /, "");
       return '<div class="wk-t' + r.rank + (r.user_id === myLichess ? " mine" : "") + '" data-row="' + safe(r.user_id) + '"><i>' + r.rank + "</i><div><b>" +
-        safe(r.name) + "</b><small>" + safe(reason || (r.wins + "W " + r.draws + "D " + r.losses + "L")) + "</small></div>" + pill + "</div>";
+        safe(r.name) + "</b><small>" + safe(reason || (r.tours ? r.tours + " tournaments" : r.wins + "W " + r.draws + "D " + r.losses + "L")) + "</small></div>" + pill + "</div>";
     }).join("") + "</div>" : "";
     listEl.setAttribute("data-wk", "1");
     listEl.innerHTML = topHtml + (ranked.length > 3 ? '<div class="rk-head"><span>RANK</span><span>PLAYER · RECORD VS MEMBERS</span><span>REASON</span></div>' +
@@ -6977,7 +7119,7 @@ main .home-shortcuts small{display:block}
     } else listEl.removeAttribute("data-you");
     body.querySelector("#rk-foot").innerHTML = '<button type="button" class="off" id="hub-refresh">Refresh</button>';
     const rf = body.querySelector("#hub-refresh");
-    if (rf) rf.onclick = () => { ["rapid", "blitz", "bullet"].forEach(p => { weeklyAt[p] = 0; loadWeekly(p); }); };
+    if (rf) rf.onclick = () => { ["rapid", "blitz", "bullet"].forEach(p => { weeklyAt[p] = 0; loadWeekly(p); }); localAt = 0; localPause = 0; loadLocal(); };
   }
 
   function renderRankings() {
@@ -6999,14 +7141,22 @@ main .home-shortcuts small{display:block}
       const ps = ["rapid", "blitz", "bullet"];
       ps.forEach(p => { if (!weeklyBusy[p] && (!weekly[p] || Date.now() - (weeklyAt[p] || 0) > 60000)) loadWeekly(p); });
       const ready = ps.every(p => weekly[p]);
-      const rows = ready ? combineWeekly() : [];
+      let rows = ready ? combineWeekly(weekly) : [];
+      if (!rows.length && ready) {
+        if (!localBusy && !localTried && members.length) loadLocal();
+        else if (!localBusy && localTried && Date.now() - localAt > 600000) loadLocal();
+        if (localTried || Object.keys(localTours).length) rows = combineWeekly(localRows);
+      }
       if (rows.length) { paintWeekly(rows); return; }
       const tt = body.querySelector(".rk-title"); if (tt) tt.textContent = "Strength Ladder";
       const err = ps.map(p => weeklyErr[p]).filter(Boolean)[0];
-      note.textContent = !ready ? "Loading the ladder..." : err
-        ? "The ladder could not load: " + err.slice(0, 140) + (/function|schema cache|does not exist|permission|42883|PGRST/i.test(err) ? ". The ranking SQL has probably not been run in Supabase yet (step1-weekly-sql.txt)." : ". Check your connection and try Refresh.")
-        : "No ranking data has been saved yet. Run the ranking SQL in Supabase and deploy the Worker. The ladder fills in about 1 to 2 hours after the Worker's first run.";
+      note.textContent = localBusy ? (localMsg || "Reading your group's tournaments from Lichess...") + " This can take a minute the first time."
+        : localErr ? "Could not read tournaments from Lichess: " + localErr.slice(0, 120) + ". Tap Refresh to try again."
+        : !ready ? "Loading the ladder..." : "No finished group tournaments were found since 19 Oct yet.";
       note.style.display = "block";
+      body.querySelector("#rk-foot").innerHTML = '<button type="button" class="off" id="hub-refresh">Refresh</button>';
+      const rf2 = body.querySelector("#hub-refresh");
+      if (rf2) rf2.onclick = () => { localAt = 0; localPause = 0; localTried = false; loadLocal(); };
       return;
     }
 
