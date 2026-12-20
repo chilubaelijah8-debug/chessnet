@@ -7015,8 +7015,14 @@ function computeLadder(members, base, games, tours) {
         reasons: (r.reasons || []).map(x => x.replace(/\. \d+ wins?.*$/, ".").replace("since the start", "compared with where their rating would put them").replace("the same place as at the start", "the same place as their rating order"))
       }));
     });
+    try {
+      const lr = combineWeekly(localRows), mine = lr.find(r => r.user_id === myLichess), tot = lr.filter(r => r.rank).length;
+      if (mine) localStorage.setItem("chessnet_ladder_me_v1", JSON.stringify(mine.rank ? { rank: mine.rank, total: tot, start: mine.start_rank, why: ((mine.reasons || [])[0] || "").replace(/^(Rapid|Blitz|Bullet): /, ""), at: Date.now() } : { rank: 0, total: tot, hint: mine.hint || "", at: Date.now() }));
+      window.__cnLadder = lr; window.dispatchEvent(new Event("cn-ladder"));
+    } catch (e) {}
     if (tab === "rankings" && rview === "strength") renderRankings();
   }
+  window.__cnLadderKick = () => { if (!localBusy && !localTried && members.length) loadLocal(); };
   async function loadLocal() {
     if (localBusy || !members.length || Date.now() < localPause) return;
     localBusy = true; localAt = Date.now(); localErr = "";
@@ -19220,5 +19226,222 @@ window.addEventListener("focus",function(){window.cnTheme()});
   if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.type === "cn-update") offer(); });
 })();
 </script>
+<!-- ===== CHESSNET LOOK 6 START (Home C feed and stories, Profile C banner and tabs) ===== -->
+<style id="look6-css">
+/* ---------- rating change arrows, as on Chess.com and FIDE lists ---------- */
+.l6-d,#nl-rd:not(:empty){display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:13px;color:#3ddc84!important;font-style:normal}
+.l6-d::before,#nl-rd:not(:empty)::before{content:"";width:10px;height:9px;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%);flex:none}
+.l6-d.dn,#nl-rd.dn:not(:empty){color:#ff6b78!important}
+.l6-d.dn::before,#nl-rd.dn:not(:empty)::before{clip-path:polygon(0 0,100% 0,50% 100%)}
+
+/* ---------- HOME C: stories, results, ladder, review ---------- */
+#l6-stories{display:flex;gap:12px;overflow-x:auto;margin:4px calc(var(--nl-pad,20px)*-1) 14px;padding:2px var(--nl-pad,20px);scrollbar-width:none}
+#l6-stories::-webkit-scrollbar{display:none}
+.l6-st{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:66px;background:none;border:0;padding:0;color:#fff;font:700 11px/1.1 var(--nl-b);cursor:pointer}
+.l6-ring{width:62px;height:62px;border-radius:50%;padding:3px;box-sizing:border-box;display:flex}
+.l6-ring span{flex:1;border-radius:50%;background:var(--nl-card);display:flex;align-items:center;justify-content:center;color:#fff}
+.l6-ring svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.l6-card{background:var(--nl-card);border:1px solid var(--nl-line);border-radius:18px;padding:16px;margin:0 0 14px;box-sizing:border-box}
+.l6-lab{font:800 11px/1 var(--nl-b);letter-spacing:.12em;color:var(--nl-dim);margin:0 0 8px}
+.l6-ttl{font:400 17px/1.15 var(--nl-d);color:#fff}
+.l6-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.l6-tag{font:800 11px/1 var(--nl-b);border:1px solid currentColor;border-radius:8px;padding:6px 8px;flex:none;letter-spacing:.06em}
+.l6-aw{display:flex;align-items:center;gap:10px;margin:0 0 8px;min-height:32px}
+.l6-chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:999px;font:800 12px/1 var(--nl-b);flex:none;width:150px;box-sizing:border-box}
+.l6-chip svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.l6-who{font:700 14px/1.2 var(--nl-b);color:#fff;min-width:0}
+.l6-who small{display:block;font:600 11.5px/1.2 var(--nl-b);color:var(--nl-dim);margin-top:2px}
+.l6-note{font:600 12px/1.4 var(--nl-b);color:var(--nl-dim);margin:12px 0 0;padding-top:12px;border-top:1px solid var(--nl-line)}
+.l6-btn{min-height:46px;width:100%;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;font:800 14px/1 var(--nl-b);margin-top:12px;cursor:pointer}
+.l6-big{font:400 32px/1 var(--nl-d);color:#fff}
+.l6-row{display:flex;align-items:center;gap:12px}
+.l6-dim{font:600 13px/1.4 var(--nl-b);color:var(--nl-dim);margin-top:8px}
+
+/* ---------- PROFILE C: banner, avatar, tabs ---------- */
+.l6-banner{height:120px;margin:-6px calc(var(--nl-pad,20px)*-1) 0;position:relative;background:var(--nl-grad);overflow:hidden}
+.l6-banner::after{content:"";position:absolute;inset:0;background:repeating-conic-gradient(rgba(255,255,255,.08) 0 25%,transparent 0 50%) 0 0/48px 48px}
+#player-profile .v2>.l6-banner{order:0!important}
+#player-profile .v2>.l6-tabs{order:3!important}
+#player-profile .v2>.pf-head{order:1!important;margin-top:-52px!important;align-items:flex-end!important;position:relative;z-index:1;padding:0 4px!important}
+#player-profile .v2>.pf-head .pf-av{width:88px!important;height:88px!important;flex:0 0 88px!important;border-radius:50%!important;border:4px solid var(--c-0c081b,#0c081b)!important;font-size:34px!important}
+#player-profile .v2>.pf-head .pf-who{padding-bottom:6px}
+#player-profile .v2>.pc-gauge{display:none!important}
+#player-profile .v2>.v2-grid{order:2!important;display:flex!important;gap:8px!important}
+#player-profile .v2>.v2-grid>*{flex:1 1 0!important;flex-direction:row!important;justify-content:center!important;min-height:46px!important;border-radius:14px!important;background:rgba(255,255,255,.08)!important;border:1px solid var(--nl-line)!important;padding:0 6px!important;font:800 14px/1 var(--nl-b)!important;color:#fff!important;gap:0!important;position:relative}
+#player-profile .v2>.v2-grid>.v2-main{background:var(--nl-grad)!important;border-color:transparent!important}
+#player-profile .v2>.v2-grid>* .pc-ic{display:none!important}
+#player-profile .v2>.v2-grid>.v2-line:nth-child(2){display:none!important}
+.l6-tabs{display:flex;border-bottom:1px solid var(--nl-line);margin:0 calc(var(--nl-pad,20px)*-1);padding:0 var(--nl-pad,20px)}
+.l6-tabs button{flex:1;min-height:46px;border:0;border-bottom:3px solid transparent;background:none;color:var(--nl-dim);font:800 14px/1 var(--nl-b);cursor:pointer}
+.l6-tabs button.on{color:#fff;border-bottom-color:var(--nl-pk)}
+#player-profile .v2 .nl-score .pf-tiles{order:4!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px!important;overflow:visible!important}
+#player-profile .v2 .nl-score .pf-tiles button{flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:6px!important;padding:12px!important;border-radius:16px!important;background:var(--nl-card)!important;border:1px solid var(--nl-line)!important;border-top:3px solid var(--l6c,#9aa8bd)!important;color:#fff!important}
+#player-profile .v2 .nl-score .pf-tiles button.on{box-shadow:0 0 0 2px var(--l6c,#9aa8bd) inset}
+#player-profile .v2 .nl-score .pf-tiles button span{order:1;font:800 11px/1 var(--nl-b)!important;letter-spacing:.08em;text-transform:uppercase;color:var(--l6c,#9aa8bd)!important}
+#player-profile .v2 .nl-score .pf-tiles button b{order:2;font:400 22px/1 var(--nl-d)!important}
+#player-profile .v2 .nl-score .pf-tiles button .l6-d{order:3}
+#player-profile .v2 .nl-score .pf-tiles button[data-l6s="rapid"]{--l6c:#5fd18a}
+#player-profile .v2 .nl-score .pf-tiles button[data-l6s="blitz"]{--l6c:#ffc83d}
+#player-profile .v2 .nl-score .pf-tiles button[data-l6s="bullet"]{--l6c:#ff6b4a}
+#player-profile .v2 .nl-ranges{order:5!important}
+#player-profile .v2 .nl-score>.v2-card{order:6!important}
+#player-profile .v2>.pf-stats{order:7!important}
+#player-profile .v2:has(.cn-badges)>.l6-empty{display:none!important}
+.l6-rv{background:var(--nl-card);border:1px solid var(--nl-line);border-radius:18px;padding:16px}
+#player-profile .v2[data-l6tab="ov"]>[data-l6]:not([data-l6="ov"]):not([data-l6="all"]),
+#player-profile .v2[data-l6tab="gm"]>[data-l6]:not([data-l6="gm"]):not([data-l6="all"]),
+#player-profile .v2[data-l6tab="rv"]>[data-l6]:not([data-l6="rv"]):not([data-l6="all"]),
+#player-profile .v2[data-l6tab="bd"]>[data-l6]:not([data-l6="bd"]):not([data-l6="all"]){display:none!important}
+</style>
+<script>
+// CHESSNET LOOK 6: Home C (stories, latest results with awards, ladder spot, review) and Profile C (banner, tabs, rating arrows)
+(function () {
+  const API = "https://lichess.org", TEAM = "zedchess-of-the-elites";
+  const $ = (q, r) => (r || document).querySelector(q);
+  const $$ = (q, r) => Array.from((r || document).querySelectorAll(q));
+  const safe = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const go = h => { const a = $('.main-nav a[href="' + h + '"]'); if (a) a.click(); else location.hash = h; };
+  const SPEED = { bullet: ["BULLET", "#ff6b4a"], blitz: ["BLITZ", "#ffc83d"], rapid: ["RAPID", "#5fd18a"], classical: ["CLASSICAL", "#9aa8bd"] };
+  const I = {
+    live: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M5 12a7 7 0 0 1 14 0M2 12a10 10 0 0 1 20 0"/></svg>',
+    group: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/></svg>',
+    cup: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 20h8"/></svg>',
+    bulb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+    star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>',
+    up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>'
+  };
+  const tri = (up, n, label) => '<span class="l6-d' + (up ? "" : " dn") + '">' + (up ? "+" : "-") + Math.abs(n) + (label ? " " + label : "") + "</span>";
+  const scrollTo = el => { if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
+
+  // ================= HOME C =================
+  function buildHome() {
+    const h = $("#nl-home"); if (!h || h.dataset.l6) return;
+    const me = $(".nl-me", h), ls = $("#nl-ls", h); if (!me || !ls) return;
+    h.dataset.l6 = "1";
+    const stories = document.createElement("div"); stories.id = "l6-stories";
+    const S = [["Live", I.live, "linear-gradient(140deg,#ff4d5e,#ff9a3d)", () => scrollTo($("#nl-ls", h))],
+      ["ZED Chess", I.group, "var(--nl-grad)", () => go("#chessnet-groups")],
+      ["Results", I.cup, "linear-gradient(140deg,#ffc83d,#ff9a3d)", () => scrollTo($("#l6-results"))],
+      ["Puzzle", I.bulb, "linear-gradient(140deg,#5fd18a,#2fa86b)", () => scrollTo($("#nl-pz", h))],
+      ["Events", I.cal, "linear-gradient(140deg,#4aa8ff,#3b6dff)", () => go("#chess-events")]];
+    S.forEach(s => { const b = document.createElement("button"); b.type = "button"; b.className = "l6-st"; b.innerHTML = '<span class="l6-ring" style="background:' + s[2] + '"><span>' + s[1] + "</span></span>" + s[0]; b.onclick = s[3]; stories.appendChild(b); });
+    me.insertAdjacentElement("afterend", stories);
+
+    const res = document.createElement("div"); res.id = "l6-results"; res.className = "l6-card"; res.style.display = "none";
+    stories.insertAdjacentElement("afterend", res);
+
+    const lad = document.createElement("div"); lad.id = "l6-ladder"; lad.className = "l6-card"; lad.style.display = "none";
+    const rev = document.createElement("div"); rev.id = "l6-review"; rev.className = "l6-card";
+    rev.innerHTML = '<p class="l6-lab" style="color:#8ee7ae">GAME REVIEW</p><div class="l6-who" style="font-size:15px">Review your last game with Stockfish<small>Every mistake explained in plain words.</small></div><button type="button" class="l6-btn" style="background:var(--nl-grad)">Open review</button>';
+    rev.querySelector("button").onclick = () => { const t = $$("#nl-home .nl-tools button, #nl-home button").find(b => /last game/i.test(b.textContent)); if (t) t.click(); else go("#player-profile"); };
+    ls.insertAdjacentElement("afterend", rev);
+    ls.insertAdjacentElement("afterend", lad);
+    paintLadder(); loadResults(res);
+    window.addEventListener("cn-ladder", paintLadder);
+    const kick = n => { try { if (window.__cnLadderKick) window.__cnLadderKick(); } catch (e) {} if (n > 0) setTimeout(() => kick(n - 1), 20000); };
+    setTimeout(() => kick(6), 6000);
+  }
+
+  function paintLadder() {
+    const el = $("#l6-ladder"); if (!el) return;
+    let c = null; try { c = JSON.parse(store.get("chessnet_ladder_me_v1") || "null"); } catch (e) {}
+    if (!c) { el.style.display = "none"; return; }
+    el.style.display = "";
+    if (c.rank) {
+      const mv = (c.start || c.rank) - c.rank;
+      el.innerHTML = '<p class="l6-lab" style="color:#b9a2ff">GROUP LADDER</p><div class="l6-row"><span class="l6-big">#' + c.rank + "</span>" + (mv ? tri(mv > 0, mv, Math.abs(mv) === 1 ? "place" : "places") : "") + '</div><div class="l6-dim">of ' + c.total + " ranked by strength. " + safe(c.why || "") + '</div><button type="button" class="l6-btn">Open ladder</button>';
+    } else {
+      el.innerHTML = '<p class="l6-lab" style="color:#b9a2ff">GROUP LADDER</p><div class="l6-who" style="font-size:15px">Not ranked yet<small>' + safe(c.hint || "Finish a couple of group tournaments to join the ladder.") + '</small></div><button type="button" class="l6-btn">Open ladder</button>';
+    }
+    el.querySelector("button").onclick = () => go("#chessnet-groups");
+  }
+
+  async function loadResults(card) {
+    const KEY = "l6_results_v1"; let c = null;
+    try { c = JSON.parse(store.get(KEY) || "null"); } catch (e) {}
+    if (c && c.html) { card.innerHTML = c.html; card.style.display = ""; bind(card); }
+    if (c && Date.now() - c.at < 600000) return;
+    const ask = async p => { const r = await fetch(API + p, { headers: { Accept: "application/x-ndjson" } }); if (!r.ok) throw new Error(String(r.status)); return (await r.text()).split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); };
+    function bind(el) { const b = el.querySelector("button"); if (b) b.onclick = () => go("#tournaments"); }
+    try {
+      const got = await Promise.all([ask("/api/team/" + TEAM + "/arena?max=8").catch(() => []), ask("/api/team/" + TEAM + "/swiss?max=5").catch(() => [])]);
+      const list = [];
+      got[0].forEach(t => { if (t.status === 30 && t.perf) list.push({ kind: "tournament", id: t.id, name: t.fullName || t.id, at: t.startsAt, perf: t.perf.key }); });
+      got[1].forEach(t => { if (t.status === "finished") { const k = t.clock || {}, m = (k.limit || 0) + 40 * (k.increment || 0); list.push({ kind: "swiss", id: t.id, name: t.name || t.id, at: Date.parse(t.startsAt), perf: m < 180 ? "bullet" : m < 480 ? "blitz" : m < 1500 ? "rapid" : "classical" }); } });
+      list.sort((a, b) => b.at - a.at);
+      const t = list[0]; if (!t) return;
+      const rows = (await ask("/api/" + t.kind + "/" + t.id + "/results?nb=100")).filter(r => r.username);
+      if (!rows.length) return;
+      const pts = r => r.score != null ? r.score : r.points;
+      const win = rows.slice().sort((a, b) => (a.rank || 99) - (b.rank || 99))[0];
+      const withP = rows.filter(r => Number.isFinite(r.performance));
+      const best = withP.slice().sort((a, b) => b.performance - a.performance)[0];
+      const over = withP.filter(r => Number.isFinite(r.rating)).map(r => ({ r: r, d: r.performance - r.rating })).sort((a, b) => b.d - a.d)[0];
+      const sp = SPEED[t.perf] || SPEED.classical;
+      const aw = (bg, col, icon, label, name, sub) => '<div class="l6-aw"><span class="l6-chip" style="background:' + bg + ";color:" + col + '">' + icon + label + '</span><span class="l6-who">' + safe(name) + (sub ? "<small>" + safe(sub) + "</small>" : "") + "</span></div>";
+      let html = '<div class="l6-top"><div><p class="l6-lab" style="color:#ffd96b">LATEST RESULTS</p><div class="l6-ttl">' + safe(t.name) + '</div></div><span class="l6-tag" style="color:' + sp[1] + '">' + sp[0] + "</span></div>";
+      html += aw("#3a2f0b", "#ffd96b", I.cup, "Winner", win.username, pts(win) != null ? pts(win) + " points" : "");
+      if (best) html += aw("#1d2a4a", "#9bb8ff", I.star, "Best performance", best.username, "Performance " + best.performance);
+      if (over && over.d > 0) html += aw("#35172a", "#ff9ac8", I.up, "Biggest upset", over.r.username, over.d + " above their rating");
+      html += '<div class="l6-note">Best performance is the strongest result against the field, not just the most wins.</div><button type="button" class="l6-btn">All tournaments</button>';
+      card.innerHTML = html; card.style.display = ""; bind(card);
+      store.set(KEY, JSON.stringify({ at: Date.now(), html: html }));
+    } catch (e) {}
+  }
+
+  // ================= PROFILE C =================
+  const TABS = [["ov", "Overview"], ["gm", "Games"], ["rv", "Review"], ["bd", "Badges"]];
+  let tab = "ov";
+  function classify(c) {
+    if (c.classList.contains("l6-banner") || c.classList.contains("l6-tabs") || c.classList.contains("pf-head") || c.classList.contains("v2-grid") || c.classList.contains("nl-over") || c.classList.contains("pc-gauge")) return "all";
+    if (c.classList.contains("cn-badges")) return "bd";
+    if (c.classList.contains("nl-score") || c.classList.contains("pf-stats")) return "ov";
+    const t = ((c.querySelector("h3") || {}).textContent || c.textContent || "").trim().slice(0, 60);
+    if (c.classList.contains("nl-form") || /history|^last \d|games per/i.test(t)) return "gm";
+    if (/coach|focus|weak|opening|time.trouble|endgame|train|mistake|blunder|style|goal|quest|review|season|head to head/i.test(t)) return "rv";
+    return "ov";
+  }
+  function arrows(v) {
+    let perfs = null;
+    try { perfs = (window.__nlMe && window.__nlMe.perfs) || JSON.parse(store.get("nl_ratings") || "null"); } catch (e) {}
+    $$(".pf-tiles button", v).forEach(b => {
+      const nm = (($("span", b) || {}).textContent || "").trim().toLowerCase();
+      if (["rapid", "blitz", "bullet"].includes(nm) && b.dataset.l6s !== nm) b.dataset.l6s = nm;
+      const d = perfs && perfs[nm] && typeof perfs[nm].prog === "number" ? perfs[nm].prog : 0;
+      const old = $(".l6-d", b);
+      if (!d) { if (old) old.remove(); return; }
+      const want = (d > 0 ? "+" : "-") + Math.abs(d);
+      if (old && old.textContent === want) return;
+      if (old) old.remove();
+      b.insertAdjacentHTML("beforeend", tri(d > 0, d));
+    });
+  }
+  function buildProfile() {
+    const v = $("#player-profile .v2"); if (!v) return;
+    if (!$(".l6-banner", v)) { const b = document.createElement("div"); b.className = "l6-banner"; v.insertBefore(b, v.firstChild); }
+    if (!$(".l6-tabs", v)) {
+      const t = document.createElement("div"); t.className = "l6-tabs";
+      TABS.forEach(x => { const b = document.createElement("button"); b.type = "button"; b.dataset.t = x[0]; b.textContent = x[1]; b.onclick = () => { tab = x[0]; paintTabs(v); }; t.appendChild(b); });
+      const g = $(":scope > .v2-grid", v); if (g) g.insertAdjacentElement("afterend", t); else v.appendChild(t);
+    }
+    if (!$(".l6-empty", v)) { const e = document.createElement("div"); e.className = "l6-rv l6-empty"; e.dataset.l6 = "bd"; e.innerHTML = '<div class="l6-who" style="font-size:15px">Badges<small>They appear here once your Lichess account is connected and your games are loaded.</small></div>'; v.appendChild(e); }
+    Array.from(v.children).forEach(c => { const k = classify(c); if (c.dataset.l6 !== k) c.dataset.l6 = k; });
+    paintTabs(v); arrows(v);
+  }
+  function paintTabs(v) {
+    if (v.dataset.l6tab !== tab) v.dataset.l6tab = tab;
+    $$(".l6-tabs button", v).forEach(b => { const on = b.dataset.t === tab; if (b.classList.contains("on") !== on) b.classList.toggle("on", on); });
+  }
+  let raf = 0;
+  const later = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; try { buildHome(); buildProfile(); } catch (e) {} }); };
+  later();
+  const pp = $("#player-profile");
+  if (pp) new MutationObserver(later).observe(pp, { childList: true, subtree: true });
+  setTimeout(later, 1500); setTimeout(later, 4000);
+})();
+</script>
+<!-- ===== CHESSNET LOOK 6 END ===== -->
 </body>
 </html>
