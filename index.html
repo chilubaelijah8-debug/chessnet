@@ -12,7 +12,19 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="msapplication-TileColor" content="#0c081b">
 <meta name="msapplication-TileImage" content="">
-<link rel="manifest" id="cn-manifest" href="manifest.json">
+<link rel="manifest" id="cn-manifest" href="/manifest.json">
+<script>
+// Chessnet speed: quick timers sleep while the app is in the background; cnNow() is the clock corrected to the server
+(function () {
+  var si = window.setInterval;
+  window.setInterval = function (fn, ms) {
+    var rest = [].slice.call(arguments, 2);
+    if (typeof fn === "function" && ms < 3000) { var f = fn; fn = function () { if (document.hidden) return; return f.apply(this, arguments); }; }
+    return si.apply(window, [fn, ms].concat(rest));
+  };
+  window.cnNow = function () { return Date.now() + (window.__cnSkew || 0); };
+})();
+</script>
 <link rel="icon" type="image/png" id="cn-icon" href="icon-192.png">
 <link rel="apple-touch-icon" id="cn-apple-icon" href="icon-192.png">
 <title>Chessnet</title>
@@ -5397,7 +5409,7 @@ body:has(.online-overlay.open) #cn-install-banner,body:has(#nl-watch.open) #cn-i
     const tick = () => {
       const el = inner.querySelector("#lb-time");
       if (!el) return;
-      const left = Math.floor((t.startsAt - Date.now()) / 1000);
+      const left = Math.floor((t.startsAt - cnNow()) / 1000);
       const txt = left > 0
         ? "Starts in " + (left >= 3600 ? Math.floor(left / 3600) + "h " : "") +
           Math.floor(left % 3600 / 60) + "m " + (left % 60) + "s"
@@ -5405,7 +5417,7 @@ body:has(.online-overlay.open) #cn-install-banner,body:has(#nl-watch.open) #cn-i
       if (el._t !== txt) { el.textContent = txt; el._t = txt; }
     };
     tick();
-    tickTimer = setInterval(tick, 200);
+    tickTimer = setInterval(tick, 500);
     if (!eventCtrl) watchTournament();
     // Dual path: also poll /api/account/playing so we catch pairs even if the event stream lags
     const seen = window.__cnSeenGames || (window.__cnSeenGames = {});
@@ -13228,7 +13240,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   (hero || main.firstElementChild).insertAdjacentElement("beforebegin", home);
   const pzSlot = $("#nl-pz", home);
   const seat = () => { const p = $("#daily-puzzle"); if (p && p.parentElement !== pzSlot) pzSlot.appendChild(p); };
-  seat(); setInterval(seat, 1500);
+  seat(); setInterval(seat, 5000);
   $$("[data-go]", home).forEach(a => a.onclick = e => { e.preventDefault(); go(a.dataset.go); });
 
   const h1 = $(".home-hero h1", main);
@@ -13748,6 +13760,8 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
     if (c.in_checkmate()) r = { cp: c.turn() === "w" ? -10000 : 10000, mate: 0, depth: 0, src: "sf" };
     else if (c.in_draw() || c.in_stalemate()) r = { cp: 0, mate: null, depth: 0, src: "sf" };
     if (!r && S.feedEv[p]) r = S.feedEv[p];
+    // bullet and faster: no engine while the game is running, so the phone keeps up (the full analysis runs once it ends)
+    if (!r && !S.over && S.init != null && S.init <= 180) r = { cp: material(fen) * 100, mate: null, depth: 0, src: "mat", fast: true };
     if (!r && (shown || p === S.sans.length)) r = await cloudEval(fen);
     if (seq !== wSeq) return;
     if (r) { S.ev[p] = r; S.cache[key] = r; if (p === curPly()) paintEval(); return; }
@@ -13774,8 +13788,11 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   // ---- feeding the game in ----
   function setMoves(sans, cks, evs, opt) {
     opt = opt || {};
-    const prevN = S.sans.length, ch = new Chess(S.start === START ? undefined : S.start), fens = [ch.fen()], ucis = [""], ok = [];
-    for (const s of sans) { const m = ch.move(s, { sloppy: true }); if (!m) break; ok.push(m.san); fens.push(ch.fen()); ucis.push(m.from + m.to + (m.promotion || "")); }
+    const prevN = S.sans.length;
+    const inc = prevN > 0 && sans.length >= prevN && S.fens.length === prevN + 1 && S.sans.every((x, i) => x === sans[i]);
+    const ch = new Chess(inc ? S.fens[prevN] : (S.start === START ? undefined : S.start));
+    const fens = inc ? S.fens.slice() : [ch.fen()], ucis = inc ? S.ucis.slice() : [""], ok = inc ? S.sans.slice() : [];
+    for (const s of (inc ? sans.slice(prevN) : sans)) { const m = ch.move(s, { sloppy: true }); if (!m) break; ok.push(m.san); fens.push(ch.fen()); ucis.push(m.from + m.to + (m.promotion || "")); }
     const changed = ok.length !== prevN || ok.join(" ") !== S.sans.join(" ");
     S.sans = ok; S.fens = fens; S.ucis = ucis;
     if (cks) { S.ck = [null].concat(cks.slice(0, ok.length)); if (opt.ckOffset) S.ck = cks.slice(); }
@@ -13798,7 +13815,8 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   }
   const msg = (t, id) => { const box = $w("#nlw-msgs"); if (!box) return; id = id || "m"; let o = $("[data-m=" + id + "]", box); if (!t) { if (o) o.remove(); return; } if (!o) { o = document.createElement("p"); o.className = "nlw-note"; o.dataset.m = id; box.appendChild(o); } o.innerHTML = t; };
   function finish(text, review) {
-    S.over = true; S.result = text; S.base = null; msg("", "load"); msg("<b>" + safe(text) + "</b>", "end"); paintMoves(); paintEval();
+    S.over = true; S.result = text; S.base = null; msg("", "load");
+    try { if (S.init != null && S.init <= 180) { Object.keys(S.ev).forEach(k => { if (S.ev[k] && S.ev[k].fast) delete S.ev[k]; }); setTimeout(() => pump(S.seq), 400); } } catch (e) {} msg("<b>" + safe(text) + "</b>", "end"); paintMoves(); paintEval();
     try { window.chessnetSound && window.chessnetSound.play("end"); } catch (e) {}
     if (review) { const ex = $w("#nlw-ext"); if (ex && !$("#nlw-rv", ex)) { ex.insertAdjacentHTML("afterbegin", '<button type="button" class="nlw-open" id="nlw-rv">Open full game review</button>'); $("#nlw-rv", ex).onclick = () => { wClose(); window.chessnetReview && window.chessnetReview.open(review, "white"); }; } }
   }
@@ -14601,7 +14619,7 @@ body{-webkit-tap-highlight-color:transparent}
     o = o || {};
     const startsAt = new Date(t.startsAt).getTime(), finishesAt = t.finishesAt ? new Date(t.finishesAt).getTime() : startsAt + (t.minutes || 60) * 60000;
     const kind = o.kind || (t.system === "arena" || t.minutes ? "arena" : "swiss");
-    const live = Date.now() >= startsAt;
+    const live = cnNow() >= startsAt;
     const ps = t.perf && t.perf.name ? t.perf.name : speedOf(t.clock || {});
     const pl = playable(t);
     const myr = me && me.perfs && t.perf && me.perfs[t.perf.key] ? me.perfs[t.perf.key].rating : null;
@@ -14615,7 +14633,7 @@ body{-webkit-tap-highlight-color:transparent}
       "<div><h4>" + safe(t.fullName || t.name) + "</h4><p>" + safe(clockText(t.clock)) + " " + safe(ps) + " · " + (t.rated === false ? "Casual" : "Rated") + " · " + (t.nbPlayers != null ? t.nbPlayers + " players" : "") + (kind === "swiss" ? " · Swiss" : "") + '</p><p data-cd class="cdtxt"></p>' +
       '<span class="tg ' + elig + '">' + safe(why) + '</span><span class="tg ' + (pl ? "pl" : "no") + '">' + (pl ? "Play on Chessnet" : "Play on Lichess") + '</span><span class="tg">' + (o.group ? "Group tournament" : "Free tournament") + '</span><div class="ac"></div></div>';
     const cd = $("[data-cd]", card);
-    const tick = () => { if (!card.isConnected) return; const now = Date.now(); const txt = now < startsAt ? "Starts in " + fmtIn(startsAt - now) : now < finishesAt ? "Playing now · " + fmtIn(finishesAt - now) + " left" : "Finished"; if (cd.textContent !== txt) cd.textContent = txt; };
+    const tick = () => { if (!card.isConnected) return; const now = cnNow(); const txt = now < startsAt ? "Starts in " + fmtIn(startsAt - now) : now < finishesAt ? "Playing now · " + fmtIn(finishesAt - now) + " left" : "Finished"; if (cd.textContent !== txt) cd.textContent = txt; };
     tick(); const iv = setInterval(() => { if (!card.isConnected) { clearInterval(iv); return; } tick(); }, 500);
     const ac = $(".ac", card);
     const link = (txt, href, o2) => { const a = document.createElement("a"); a.href = href; a.target = "_blank"; a.rel = "noopener"; a.textContent = txt; if (o2) a.className = "o"; ac.appendChild(a); };
@@ -14634,7 +14652,7 @@ body{-webkit-tap-highlight-color:transparent}
       };
       ac.appendChild(b);
     }
-    if (Date.now() < startsAt && window.chessnetRemind) {
+    if (cnNow() < startsAt && window.chessnetRemind) {
       const rb = document.createElement("button"); rb.type = "button"; rb.className = "o";
       const paint = () => { rb.textContent = window.chessnetHasReminder(t.id) ? "Reminder on" : "Remind me"; };
       rb.onclick = () => { window.chessnetRemind(t.id, t.fullName || t.name, startsAt); paint(); }; paint(); ac.appendChild(rb);
@@ -15150,7 +15168,7 @@ function cnPickBroadcastRound(entry) {
   if (!rounds.length) return null;
   const live = rounds.find(r => r.ongoing);
   if (live) return live;
-  const up = rounds.filter(r => r.startsAt && r.startsAt > Date.now() && !r.finished).sort((a, b) => a.startsAt - b.startsAt);
+  const up = rounds.filter(r => r.startsAt && r.startsAt > cnNow() && !r.finished).sort((a, b) => a.startsAt - b.startsAt);
   if (up.length) return up[0];
   const fin = rounds.filter(r => r.finished || r.finishedAt).sort((a, b) => (b.startsAt || 0) - (a.startsAt || 0));
   if (fin.length) return fin[0];
@@ -15265,7 +15283,7 @@ async function quickInfo(tourId, roundId, el) {
         }
       }
     }
-    const next = q.rounds.find(r => r.startsAt && r.startsAt > Date.now() && !r.ongoing && !r.finished);
+    const next = q.rounds.find(r => r.startsAt && r.startsAt > cnNow() && !r.ongoing && !r.finished);
     const parts = [];
     if (q.score) parts.push(q.score);
     if (next) parts.push("Next: " + (next.name || "round") + " " + whenText(next.startsAt));
@@ -16546,7 +16564,7 @@ function addActions() {
     if (map[a]) map[a]();
   };
 }
-setInterval(addActions, 1500);
+setInterval(addActions, 4000);
 async function reviewLast() {
   let me = myId();
   if (!me && typeof ensureLichessIdentity === "function") me = await ensureLichessIdentity();
@@ -17886,7 +17904,7 @@ setInterval(() => { if (document.getElementById("nl-newsbox") && homeBox && home
     if (!rounds.length) return null;
     const live = rounds.find(r => r.ongoing);
     if (live) return live;
-    const up = rounds.filter(r => r.startsAt && r.startsAt > Date.now() && !r.finished).sort((a, b) => a.startsAt - b.startsAt);
+    const up = rounds.filter(r => r.startsAt && r.startsAt > cnNow() && !r.finished).sort((a, b) => a.startsAt - b.startsAt);
     if (up.length) return up[0];
     const fin = rounds.filter(r => r.finished || r.finishedAt).sort((a, b) => (b.startsAt || 0) - (a.startsAt || 0));
     if (fin.length) return fin[0];
@@ -18493,7 +18511,7 @@ window.cnTheme=function(){
   }catch(e){}
   pr.remove();
 };
-document.addEventListener("DOMContentLoaded",function(){window.cnTheme();setInterval(window.cnTheme,2500)});
+document.addEventListener("DOMContentLoaded",function(){window.cnTheme();setInterval(window.cnTheme,10000)});
 window.addEventListener("focus",function(){window.cnTheme()});
 })();
 </script>
@@ -19116,7 +19134,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
   var tm = 0;
   function later() { if (tm) return; tm = requestAnimationFrame(function () { tm = 0; run(); }); }
   new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
-  setInterval(run, 400);
+  setInterval(run, 900);
   window.addEventListener("resize", later);
   run();
 })();
@@ -19173,6 +19191,33 @@ window.addEventListener("focus",function(){window.cnTheme()});
   }
   window.addEventListener("load", function () { mount(); setTimeout(mount, 1500); setTimeout(mount, 4000); });
   window.addEventListener("appinstalled", refresh);
+})();
+</script>
+
+<script>
+// ===== CHESSNET RELEASE 1: fast opening, update notice, server clock =====
+(function () {
+  // clock: our own site answers with the true time in its Date header
+  try {
+    const t0 = Date.now();
+    fetch("/manifest.json", { method: "HEAD", cache: "no-store" }).then(r => {
+      const d = Date.parse(r.headers.get("date") || ""), t1 = Date.now();
+      if (d) window.__cnSkew = Math.round(d - (t0 + t1) / 2);
+    }).catch(() => {});
+  } catch (e) {}
+  // the app opens from the saved copy at once; when a newer version has arrived, offer it
+  function offer() {
+    if (document.getElementById("cn-upd")) return;
+    const b = document.createElement("div");
+    b.id = "cn-upd";
+    b.setAttribute("role", "status");
+    b.style.cssText = "position:fixed;left:12px;right:12px;bottom:92px;z-index:9500;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#2a1177;color:#fff;font:600 14px Arial,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.5)";
+    b.innerHTML = '<span style="flex:1">A new version of Chessnet is ready.</span><button type="button" style="min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#fff;color:#2a1177;font:800 14px Arial,sans-serif">Update</button><button type="button" aria-label="Later" style="min-height:44px;min-width:44px;border:0;background:transparent;color:#cfc4ff;font:700 18px Arial,sans-serif">×</button>';
+    b.querySelectorAll("button")[0].onclick = () => location.reload();
+    b.querySelectorAll("button")[1].onclick = () => b.remove();
+    document.body.appendChild(b);
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.type === "cn-update") offer(); });
 })();
 </script>
 </body>
