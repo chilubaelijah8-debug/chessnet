@@ -1,7 +1,7 @@
 // Chessnet app worker.
-// The page: the saved copy at once, refreshed quietly in the background.
+// The page: the newest copy first, the saved copy only on a very slow network.
 // Libraries and icons: saved copy first (so the app opens fast), refreshed quietly.
-const CACHE = "chessnet-app-v4";
+const CACHE = "chessnet-app-v5";
 const FILES = "chessnet-files-v1";
 
 self.addEventListener("install", event => {
@@ -31,30 +31,27 @@ function isAppFile(url) {
     (url.hostname === "cdnjs.cloudflare.com" && url.pathname.startsWith("/ajax/libs/chess.js/"));
 }
 
-// The page opens from the saved copy at once (fast on slow networks). A newer copy is fetched quietly,
-// saved for next time, and the app is told so it can offer an Update button.
+// The page: the newest copy from the internet first (waits up to 4 seconds), so every upload shows up at once.
+// On a very slow network it opens the saved copy and quietly fetches the new one for next time.
 async function openPage(event) {
   const cache = await caches.open(CACHE);
   const saved = await cache.match("/");
-  const refresh = fetch("/", { cache: "no-cache" }).then(async response => {
+  const net = fetch("/", { cache: "no-store" }).then(async response => {
     const type = response.headers.get("content-type") || "";
-    if (!response.ok || response.redirected || !type.includes("text/html")) return response;
-    if (saved) {
-      const [a, b] = await Promise.all([saved.clone().text(), response.clone().text()]);
-      await cache.put("/", response.clone());
-      if (a !== b) {
-        const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-        open.forEach(c => c.postMessage({ type: "cn-update" }));
-      }
-    } else {
-      await cache.put("/", response.clone());
-    }
+    if (!response.ok || response.redirected || !type.includes("text/html")) throw new Error("bad");
+    await cache.put("/", response.clone());
     return response;
   });
-  event.waitUntil(refresh.catch(() => {}));
-  if (saved) return saved;
-  return refresh.catch(() => new Response("You are offline. Check your internet and try again.",
+  if (!saved) return net.catch(() => new Response("You are offline. Check your internet and try again.",
     { headers: { "Content-Type": "text/plain" } }));
+  const slow = new Promise(resolve => setTimeout(() => resolve(null), 4000));
+  const first = await Promise.race([net.catch(() => null), slow]);
+  if (first) return first;
+  event.waitUntil(net.then(async () => {
+    const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    open.forEach(c => c.postMessage({ type: "cn-update" }));
+  }).catch(() => {}));
+  return saved;
 }
 
 async function appFile(event) {

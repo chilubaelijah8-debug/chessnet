@@ -2,6 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="chessnet-build" content="r3-20261220-2240">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#a51c91">
@@ -19642,5 +19643,47 @@ window.addEventListener("focus",function(){window.cnTheme()});
 })();
 </script>
 
+
+<script id="cn-autoupdate">
+// ===== AUTO UPDATE: every upload reaches the app by itself =====
+(function () {
+  var BUILD = "r3-20261220-2240", busy = false;
+  function offer() { try { window.dispatchEvent(new Event("cn-need-update")); } catch (e) {} }
+  function showBar() {
+    if (document.getElementById("cn-upd2") || document.getElementById("cn-upd")) return;
+    var b = document.createElement("div"); b.id = "cn-upd2";
+    b.style.cssText = "position:fixed;left:12px;right:12px;bottom:92px;z-index:9500;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#2a1177;color:#fff;font:600 14px Arial,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.5)";
+    b.innerHTML = '<span style="flex:1">A new version of Chessnet is ready.</span><button type="button" style="min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#fff;color:#2a1177;font:800 14px Arial,sans-serif">Update</button>';
+    b.querySelector("button").onclick = function () { apply(); };
+    document.body.appendChild(b);
+  }
+  function apply(to) {
+    try { if (to) sessionStorage.setItem("cn_upd_to", to); } catch (e) {}
+    var jobs = [];
+    try { if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf("chessnet-app-") === 0; }).map(function (n) { return caches.delete(n); })); })); } catch (e) {}
+    try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistration().then(function (r) { return r && r.update(); })); } catch (e) {}
+    Promise.all(jobs.map(function (j) { return j.catch(function () {}); })).then(function () { location.reload(); });
+  }
+  function check() {
+    if (busy || document.hidden || navigator.onLine === false) return;
+    busy = true;
+    fetch("/?cb=" + Date.now(), { cache: "no-store", headers: { "Cache-Control": "no-cache" } })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (t) {
+        var m = /name="chessnet-build" content="([^"]+)"/.exec(t || "");
+        if (!m || m[1] === BUILD) return;
+        var tried = ""; try { tried = sessionStorage.getItem("cn_upd_to") || ""; } catch (e) {}
+        var playing = false; try { playing = !!(window.chessnetBoardBusy && window.chessnetBoardBusy()); } catch (e) {}
+        if (playing || tried === m[1]) { showBar(); return; }
+        apply(m[1]);
+      })
+      .catch(function () {})
+      .then(function () { busy = false; });
+  }
+  setTimeout(check, 2500);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+  setInterval(check, 120000);
+})();
+</script>
 </body>
 </html>
