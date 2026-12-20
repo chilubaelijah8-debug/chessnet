@@ -9501,6 +9501,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
 
   const TIMES = [["600,0", "Rapid 10+0"], ["600,5", "Rapid 10+5"], ["900,10", "Rapid 15+10"],
                  ["300,0", "Blitz 5+0"], ["180,2", "Blitz 3+2"]];
+  const spdOf = k => { const e = (Number(k.clock_limit) || 0) + 40 * (Number(k.clock_inc) || 0); return e < 180 ? 'bullet' : e < 480 ? 'blitz' : e < 1500 ? 'rapid' : 'classical'; };
   const timeName = k => {
     const found = TIMES.find(t => t[0] === k.clock_limit + "," + k.clock_inc);
     return found ? found[1] : k.clock_limit / 60 + "+" + k.clock_inc;
@@ -10027,7 +10028,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
       list.innerHTML = result.data.length ? "" : "No knockouts yet.";
       result.data.forEach(k => {
         const item = document.createElement("div");
-        item.className = "ko-item";
+        item.className = "ko-item"; item.dataset.spd = spdOf(k);
         item.innerHTML = "<div><b>" + safe(k.name) + "</b><small>" + k.size + " players · " + timeName(k) +
           " · " + (k.rated ? "Rated" : "Casual") + "</small><small>" + (k.champion ? "\u{1F3C6} Champion: " + safe((k.players.find(p => p.id === k.champion) || {}).name || k.champion) : safe(startText(k))) + '</small></div><button type="button" class="ko-b ko-o">' + (k.champion ? "Results" : "Open") + "</button>";
         item.querySelector("button").onclick = () => { state.open = k; state.selected = null; show(); };
@@ -10200,7 +10201,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
         return out;
       };
       const firstDraw = root.dataset.shown !== k.id;
-      root.dataset.shown = k.id;
+      root.dataset.shown = k.id; root.dataset.spd = spdOf(k);
       root.innerHTML = '<button type="button" class="ko-b ko-o" data-back>‹ All knockouts</button>' +
         '<div class="ko-banner"><h3>' + safe(k.name) + "</h3><p>" + k.size + " players · " + timeName(k) + " · " +
         (k.rated ? "Rated" : "Casual") + " · " + matchText(k) + " · " + safe(startText(k)) + "</p></div>" +
@@ -19443,5 +19444,203 @@ window.addEventListener("focus",function(){window.cnTheme()});
 })();
 </script>
 <!-- ===== CHESSNET LOOK 6 END ===== -->
+<style id="look7-css">
+/* ===== LOOK 7: speed themes ===== */
+:root{--l7-bu:#ff6b4a;--l7-bu2:#ff9a80;--l7-bl:#ffc83d;--l7-bl2:#ffd96b;--l7-ra:#5fd18a;--l7-ra2:#8ee7ae}
+
+/* ---- Knockouts by time control ---- */
+.ko[data-spd="rapid"]:has(.ko-banner){background:radial-gradient(circle at 50% 0%,#1d5a3b,#0e2a1d 45%,#0a1511);border-radius:16px;padding:10px}
+.ko[data-spd="blitz"]:has(.ko-banner){background:linear-gradient(160deg,#5a4510,#1a1608 55%,#0c0a05);border-radius:16px;padding:10px}
+.ko[data-spd="bullet"]:has(.ko-banner){background:linear-gradient(170deg,#6a2314,#1a0f0e 55%,#0c0706);border-radius:16px;padding:10px}
+.ko[data-spd="rapid"] .ko-banner{background:linear-gradient(120deg,#14402a,#1f7a4c 60%,#5fd18a)}
+.ko[data-spd="blitz"] .ko-banner{background:linear-gradient(120deg,#5a4510,#a37a10 60%,#ffc83d);color:#1a1405}
+.ko[data-spd="bullet"] .ko-banner{background:linear-gradient(120deg,#6a2314,#b83a1e 60%,#ff6b4a)}
+.ko[data-spd="rapid"] .ko-scroll{background:radial-gradient(circle,rgba(95,209,138,.08) 1.5px,transparent 2px) 0 0/22px 22px,rgba(8,20,14,.55);border-color:#2f6b4c}
+.ko[data-spd="blitz"] .ko-scroll{background:repeating-linear-gradient(115deg,rgba(255,200,61,.08) 0 2px,transparent 2px 26px),rgba(12,10,5,.6);border-color:#7a6218}
+.ko[data-spd="bullet"] .ko-scroll{background:repeating-linear-gradient(0deg,rgba(255,107,74,.09) 0 1px,transparent 1px 14px),rgba(12,7,6,.6);border-color:#8a3a28}
+.ko[data-spd="rapid"] .ko-round,.ko[data-spd="rapid"] .ko-side b,.ko[data-spd="rapid"] .ko-champ b{color:var(--l7-ra2)}
+.ko[data-spd="blitz"] .ko-round,.ko[data-spd="blitz"] .ko-side b,.ko[data-spd="blitz"] .ko-champ b{color:var(--l7-bl2)}
+.ko[data-spd="bullet"] .ko-round,.ko[data-spd="bullet"] .ko-side b,.ko[data-spd="bullet"] .ko-champ b{color:var(--l7-bu2)}
+.ko[data-spd="rapid"] .ko-match{background:#0f2a1d;border-color:#2f6b4c}
+.ko[data-spd="blitz"] .ko-match{background:#1d1808;border-color:#7a6218}
+.ko[data-spd="bullet"] .ko-match{background:#1d0f0c;border-color:#8a3a28}
+.ko[data-spd="rapid"] .ko-match.sel{border-color:#5fd18a;box-shadow:0 0 0 1px rgba(95,209,138,.4),0 8px 20px rgba(95,209,138,.15)}
+.ko[data-spd="blitz"] .ko-match.sel{border-color:#ffc83d;box-shadow:0 0 0 1px rgba(255,200,61,.4),0 8px 20px rgba(255,200,61,.15)}
+.ko[data-spd="bullet"] .ko-match.sel{border-color:#ff6b4a;box-shadow:0 0 0 1px rgba(255,107,74,.4),0 8px 20px rgba(255,107,74,.15)}
+.ko[data-spd="rapid"] .ko-side.won{background:rgba(95,209,138,.14);border-left-color:#5fd18a}
+.ko[data-spd="blitz"] .ko-side.won{background:rgba(255,200,61,.14);border-left-color:#ffc83d}
+.ko[data-spd="bullet"] .ko-side.won{background:rgba(255,107,74,.14);border-left-color:#ff6b4a}
+.ko[data-spd="rapid"] .ko-champ{border-color:#5fd18a;background:linear-gradient(135deg,#14402a,#0f2a1d)}
+.ko[data-spd="blitz"] .ko-champ{border-color:#ffc83d;background:linear-gradient(135deg,#5a4510,#1d1808)}
+.ko[data-spd="bullet"] .ko-champ{border-color:#ff6b4a;background:linear-gradient(135deg,#6a2314,#1d0f0c)}
+.ko .ko-item[data-spd]{border-left:4px solid var(--c-2b1f45,#2b1f45)}
+.ko .ko-item[data-spd="rapid"]{border-left-color:#5fd18a}
+.ko .ko-item[data-spd="blitz"]{border-left-color:#ffc83d}
+.ko .ko-item[data-spd="bullet"]{border-left-color:#ff6b4a}
+
+/* ---- Tournaments C ---- */
+#tournaments #cn-lt .cn-lab::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d5e;margin-right:7px;vertical-align:1px;animation:l7p 1.6s ease-in-out infinite}
+@keyframes l7p{50%{opacity:.35}}
+#tournaments .cn-row[data-spd],#tournaments .hub-row[data-spd]{border-left:4px solid var(--nl-line,#3d2a63)!important;border-radius:12px}
+#tournaments [data-spd="rapid"].cn-row,#tournaments [data-spd="rapid"].hub-row{border-left-color:#5fd18a!important}
+#tournaments [data-spd="blitz"].cn-row,#tournaments [data-spd="blitz"].hub-row{border-left-color:#ffc83d!important}
+#tournaments [data-spd="bullet"].cn-row,#tournaments [data-spd="bullet"].hub-row{border-left-color:#ff6b4a!important}
+#l7-up{margin:18px 0 6px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:900;color:var(--nl-dim,#9e8db8)}
+#l7-awards{margin:12px 0}
+#l7-awards .l6-btn{display:none}
+
+/* ---- Play C ---- */
+#l7-play{display:none;margin:6px 0 12px}
+#quick-match[data-l7] #l7-play{display:block}
+#quick-match[data-l7] .nl-clocks,#quick-match[data-l7] .nl-sub,#quick-match[data-l7] .ply-title{display:none!important}
+#l7-play .l7-h{font-family:var(--nl-d);font-size:clamp(24px,7.5vw,30px);font-weight:400;margin:2px 0 10px}
+#l7-play .l7-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(0,0,0,.25);border-radius:14px;padding:5px}
+#l7-play .l7-tabs button{border:0;border-radius:10px;padding:10px 4px;font-weight:800;font-size:13px;color:var(--nl-dim,#cbbfe0);background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px}
+#l7-play .l7-tabs button small{font-size:10px;font-weight:600;opacity:.8}
+#l7-play .l7-tabs button.on{color:#10151a}
+#l7-play[data-s="bullet"] .l7-tabs button.on{background:var(--l7-bu)}
+#l7-play[data-s="blitz"] .l7-tabs button.on{background:var(--l7-bl)}
+#l7-play[data-s="rapid"] .l7-tabs button.on{background:var(--l7-ra)}
+#l7-play .l7-big{margin:12px 0 8px;border-radius:18px;padding:20px 14px;text-align:center;border:1px solid}
+#l7-play[data-s="bullet"] .l7-big{background:linear-gradient(170deg,#4a1a10,#1a0f0e);border-color:#8a3a28}
+#l7-play[data-s="blitz"] .l7-big{background:linear-gradient(160deg,#4a3a0d,#1a1608);border-color:#7a6218}
+#l7-play[data-s="rapid"] .l7-big{background:radial-gradient(circle at 50% 0%,#1d5a3b,#0e2a1d);border-color:#2f6b4c}
+#l7-play .l7-big b{display:block;font-family:var(--nl-d);font-weight:400;font-size:clamp(46px,16vw,64px);line-height:1}
+#l7-play[data-s="bullet"] .l7-big b{color:var(--l7-bu2)}
+#l7-play[data-s="blitz"] .l7-big b{color:var(--l7-bl2)}
+#l7-play[data-s="rapid"] .l7-big b{color:var(--l7-ra2)}
+#l7-play .l7-big span{display:block;color:var(--nl-dim,#cbbfe0);font-size:13px;margin-top:4px}
+#l7-play .l7-chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+#l7-play .l7-chips button{border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.28);color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;font-size:14px}
+#l7-play[data-s="bullet"] .l7-chips button.on{background:var(--l7-bu);color:#10151a;border-color:transparent}
+#l7-play[data-s="blitz"] .l7-chips button.on{background:var(--l7-bl);color:#10151a;border-color:transparent}
+#l7-play[data-s="rapid"] .l7-chips button.on{background:var(--l7-ra);color:#10151a;border-color:transparent}
+#l7-play .l7-rt{display:flex;align-items:center;justify-content:space-between;background:var(--nl-card,#1b1232);border:1px solid var(--nl-line,#3d2a63);border-radius:14px;padding:12px 14px;margin-top:8px;font-size:13px;color:var(--nl-dim,#cbbfe0)}
+#l7-play .l7-rt b{font-size:20px;color:#fff;font-family:var(--nl-d);font-weight:400}
+#l7-play .l7-lich{display:none;width:100%;margin-top:10px;border:0;border-radius:14px;padding:15px;font-weight:900;font-size:16px;color:#10151a}
+#l7-play[data-s="bullet"] .l7-lich{background:var(--l7-bu)}
+#l7-play[data-s="blitz"] .l7-lich{background:var(--l7-bl)}
+#l7-play .l7-note{display:none;margin:8px 2px 0;font-size:12px;color:var(--nl-dim,#cbbfe0);text-align:center}
+#l7-play[data-s="bullet"] .l7-lich,#l7-play[data-s="blitz"] .l7-lich,#l7-play[data-s="bullet"] .l7-note,#l7-play[data-s="blitz"] .l7-note{display:block}
+/* Bullet and Blitz open on Lichess, so the in-app start options are hidden then */
+#quick-match[data-l7][data-l7s="bullet"] .v2-main.v2-wide,#quick-match[data-l7][data-l7s="blitz"] .v2-main.v2-wide,#quick-match[data-l7][data-l7s="bullet"] .v2-grid,#quick-match[data-l7][data-l7s="blitz"] .v2-grid,#quick-match[data-l7][data-l7s="bullet"] .v2 > .v2-dim,#quick-match[data-l7][data-l7s="blitz"] .v2 > .v2-dim{display:none!important}
+#quick-match[data-l7][data-l7s="rapid"] .v2-main.v2-wide [data-start]{background:var(--l7-ra)!important;color:#10151a!important}
+</style>
+<script id="look7-js">
+(function () {
+  "use strict";
+  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const tag = (el, c, on) => { if (el.classList.contains(c) !== !!on) el.classList.toggle(c, !!on); };
+  const spdOf = txt => { const m = /ultra\s*bullet|bullet/i.test(txt) ? "bullet" : /blitz/i.test(txt) ? "blitz" : /rapid/i.test(txt) ? "rapid" : /classical/i.test(txt) ? "classical" : ""; return m; };
+  const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const SPEEDS = [["bullet", "Bullet", "1 to 2 min"], ["blitz", "Blitz", "3 to 5 min"], ["rapid", "Rapid", "10 to 30 min"]];
+  const CHIPS = {
+    bullet: [["1+0", 1, 0], ["1+1", 1, 1], ["2+1", 2, 1]],
+    blitz: [["3+0", 3, 0], ["3+2", 3, 2], ["5+0", 5, 0]],
+    rapid: [["10+0", 10, 0, 0], ["15+10", 15, 10, 1], ["30+0", 30, 0, 2]]
+  };
+  let spd = store.get("l7_play_spd") || "rapid"; if (!CHIPS[spd]) spd = "rapid";
+  const chipSel = { bullet: 0, blitz: 0, rapid: 0 };
+
+  function myRating(s) {
+    let p = null;
+    try { p = (window.__nlMe && window.__nlMe.perfs) || JSON.parse(store.get("nl_ratings") || "null"); } catch (e) {}
+    p = p && p[s]; if (!p) return null;
+    return { r: p.rating, d: typeof p.prog === "number" ? p.prog : 0 };
+  }
+
+  /* ---------- PLAY C ---------- */
+  function buildPlay() {
+    const page = $("#quick-match"), v = page && $(".v2", page);
+    if (!v) return;
+    const main = $(":scope > .v2-main.v2-wide", v), sel = $(":scope > select", v), title = $(".ply-title", v);
+    const mainScreen = title && sel && main && $(":scope > .ply-way", v);
+    let box = $("#l7-play", v);
+    if (!mainScreen) { page.removeAttribute("data-l7"); page.removeAttribute("data-l7s"); if (box) box.remove(); return; }
+    page.setAttribute("data-l7", "1");
+    if (page.getAttribute("data-l7s") !== spd) page.setAttribute("data-l7s", spd);
+    if (!box) {
+      box = document.createElement("div"); box.id = "l7-play";
+      box.innerHTML = '<h2 class="l7-h">Play</h2><div class="l7-tabs"></div><div class="l7-big"><b></b><span></span><div class="l7-chips"></div></div><div class="l7-rt"></div><button type="button" class="l7-lich"></button><div class="l7-note"></div>';
+      title.insertAdjacentElement("afterend", box);
+      $(".l7-tabs", box).onclick = e => { const b = e.target.closest("button"); if (!b) return; spd = b.dataset.s; store.set("l7_play_spd", spd); paint(); };
+      $(".l7-chips", box).onclick = e => {
+        const b = e.target.closest("button"); if (!b) return;
+        const i = +b.dataset.i; chipSel[spd] = i;
+        if (spd === "rapid") {
+          const c = CHIPS.rapid[i], sb = $(":scope > .nl-clocks button[data-i=\"" + c[3] + "\"]", v);
+          if (sb) sb.click(); else { sel.selectedIndex = c[3]; sel.dispatchEvent(new Event("change", { bubbles: true })); sel.dispatchEvent(new Event("input", { bubbles: true })); }
+        }
+        paint();
+      };
+      $(".l7-lich", box).onclick = () => {
+        const c = CHIPS[spd][chipSel[spd]];
+        window.open("https://lichess.org/?time=" + c[1] + "&increment=" + c[2] + "#hook", "_blank", "noopener");
+      };
+    }
+    paint();
+    function paint() {
+      const b = $("#l7-play"); if (!b) return;
+      if (b.dataset.s !== spd) b.dataset.s = spd;
+      if (page.getAttribute("data-l7s") !== spd) page.setAttribute("data-l7s", spd);
+      const tabs = $(".l7-tabs", b);
+      if (!tabs.children.length) tabs.innerHTML = SPEEDS.map(s => '<button type="button" data-s="' + s[0] + '">' + s[1] + "<small>" + s[2] + "</small></button>").join("");
+      $$("button", tabs).forEach(x => tag(x, "on", x.dataset.s === spd));
+      const list = CHIPS[spd];
+      if (spd === "rapid") { const cur = sel.selectedIndex; const k = list.findIndex(c => c[3] === cur); if (k >= 0) chipSel.rapid = k; }
+      const i = Math.min(chipSel[spd], list.length - 1), c = list[i];
+      const big = $(".l7-big b", b); if (big.textContent !== c[0]) big.textContent = c[0];
+      const sub = $(".l7-big span", b), st = spd === "rapid" ? "Play it here on Chessnet" : "Plays on Lichess";
+      if (sub.textContent !== st) sub.textContent = st;
+      const ch = $(".l7-chips", b), html = list.map((x, j) => '<button type="button" data-i="' + j + '" class="' + (j === i ? "on" : "") + '">' + x[0] + "</button>").join("");
+      if (ch.innerHTML !== html) ch.innerHTML = html;
+      const rt = myRating(spd), rb = $(".l7-rt", b);
+      const rh = rt && rt.r ? "<span>Your " + spd + " rating</span><b>" + rt.r + (rt.d ? ' <span class="l6-d' + (rt.d < 0 ? " dn" : "") + '">' + (rt.d > 0 ? "+" : "-") + Math.abs(rt.d) + "</span>" : "") + "</b>" : "<span>Your " + spd + " rating</span><b>-</b>";
+      if (rb.innerHTML !== rh) rb.innerHTML = rh;
+      const lb = $(".l7-lich", b), lt = "Open " + c[0] + " on Lichess";
+      if (lb.textContent !== lt) lb.textContent = lt;
+      const nt = $(".l7-note", b), nx = "Bullet and Blitz games open on Lichess. Rapid and Classical are played inside Chessnet.";
+      if (nt.textContent !== nx) nt.textContent = nx;
+    }
+  }
+
+  /* ---------- TOURNAMENTS C ---------- */
+  function decorateTour() {
+    const page = $("#tournaments"); if (!page) return;
+    const lab = $("#cn-lt .cn-lab", page); if (lab && lab.textContent !== "Live now on Lichess") lab.textContent = "Live now on Lichess";
+    $$("#cn-lt .cn-row, #t-list .hub-row", page).forEach(r => {
+      const s = spdOf((r.textContent || "").slice(0, 400));
+      if (s && r.dataset.spd !== s) r.dataset.spd = s;
+    });
+    $$("#t-list .hub-row button", page).forEach(b => {
+      const t = b.textContent.trim();
+      if (t === "Open on Chessnet") b.textContent = "Join";
+      else if (t === "Open") b.textContent = "Lichess";
+    });
+    const zf = $("#zed-free", page);
+    if (zf && !$("#l7-up", page)) { const d = document.createElement("div"); d.id = "l7-up"; d.textContent = "Coming up in your group"; zf.insertAdjacentElement("beforebegin", d); }
+    // awards card (reuses the Home results card)
+    const src = $("#l6-results"), lt = $("#cn-lt", page);
+    if (src && src.style.display !== "none" && src.innerHTML && lt) {
+      let a = $("#l7-awards", page);
+      if (!a) { a = document.createElement("div"); a.id = "l7-awards"; a.className = src.className; lt.insertAdjacentElement("afterend", a); }
+      if (a.dataset.src !== String(src.innerHTML.length)) { a.innerHTML = src.innerHTML; a.dataset.src = String(src.innerHTML.length); a.style.display = ""; }
+    }
+  }
+
+  let pend = 0;
+  const run = () => { pend = 0; try { buildPlay(); decorateTour(); } catch (e) { try { console.warn("look7", e); } catch (_) {} } };
+  const kick = () => { if (!pend) pend = requestAnimationFrame(run); };
+  ["quick-match", "tournaments"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) new MutationObserver(kick).observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  });
+  const lr = document.getElementById("l6-results");
+  if (lr) new MutationObserver(kick).observe(lr, { childList: true, attributes: true });
+  window.addEventListener("hashchange", kick);
+  kick();
+})();
+</script>
+
 </body>
 </html>
