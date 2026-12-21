@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r3-20261220-2240">
+<meta name="chessnet-build" content="r3-20261221-0630">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#a51c91">
@@ -7548,6 +7548,9 @@ function computeLadder(members, base, games, tours) {
         '<div id="t-arena"><label>Duration (minutes)</label><select id="t-minutes"><option>30</option><option selected>60</option><option>90</option><option>120</option></select></div>' +
         '<label>Start date and time</label><input id="t-start" type="datetime-local">' +
         '<label>Rating</label><select id="t-rated"><option value="true">Rated</option><option value="false">Casual</option></select>' +
+        '<label>Entry</label><select id="t-entry"><option value="">Not stated</option><option value="Free">Free to enter</option><option value="paid">Pay to enter</option></select>' +
+        '<input id="t-fee" placeholder="Entry fee, for example K50" maxlength="20" style="display:none">' +
+        '<label>Prizes (optional, you pay them out yourself)</label><div class="l7-pf"><input id="t-p1" maxlength="20" placeholder="1st, for example K500"><input id="t-p2" maxlength="20" placeholder="2nd, for example K300"><input id="t-p3" maxlength="20" placeholder="3rd, for example K100"></div>' +
         '<button type="button" id="t-create">Create on Lichess</button></div>' +
         '<p class="hub-msg" id="t-msg"></p><div id="t-share"></div>';
     }
@@ -7561,6 +7564,7 @@ function computeLadder(members, base, games, tours) {
         $("#t-form").style.display = open ? "block" : "none";
         remember("form_" + mode, open ? "yes" : "no");
       };
+      $("#t-entry").onchange = e => { $("#t-fee").style.display = e.target.value === "paid" ? "block" : "none"; };
       if (!isFree) $("#t-type").onchange = e => {
         const swiss = e.target.value === "swiss";
         $("#t-swiss").style.display = swiss ? "block" : "none";
@@ -7583,6 +7587,16 @@ function computeLadder(members, base, games, tours) {
           : { name: name, clockTime: time[0] / 60, clockIncrement: time[1],
               minutes: $("#t-minutes").value, startDate: start, rated: $("#t-rated").value };
         if (type === "arena" && !isFree) data["conditions.teamMember.teamId"] = TEAM;
+        const pz = { p: [$("#t-p1").value.trim(), $("#t-p2").value.trim(), $("#t-p3").value.trim()], entry: $("#t-entry").value === "paid" ? $("#t-fee").value.trim() : $("#t-entry").value };
+        if ($("#t-entry").value === "paid" && !pz.entry) { msg.textContent = "Enter the entry fee, or choose Free."; return; }
+        if (pz.p.some(Boolean) || pz.entry) {
+          const parts = [];
+          if (pz.entry) parts.push("Entry: " + pz.entry);
+          if (pz.p[0]) parts.push("1st: " + pz.p[0]);
+          if (pz.p[1]) parts.push("2nd: " + pz.p[1]);
+          if (pz.p[2]) parts.push("3rd: " + pz.p[2]);
+          data.description = "Chessnet prizes | " + parts.join(" | ");
+        }
 
         button.disabled = true;
         msg.textContent = "Creating...";
@@ -7591,6 +7605,7 @@ function computeLadder(members, base, games, tours) {
             { method: "POST", headers: headers(), body: new URLSearchParams(data) });
           if (!res.ok) throw new Error(await errorText(res));
           const made = await res.json();
+          try { if (data.description) localStorage.setItem("l7_prize_" + made.id, JSON.stringify({ p: pz.p, entry: pz.entry, free: /^free/i.test(pz.entry) })); } catch (e) {}
           const link = API + (type === "swiss" ? "/swiss/" : "/tournament/") + encodeURIComponent(made.id);
           msg.textContent = "Tournament created!";
           $("#t-name").value = "";
@@ -14635,7 +14650,7 @@ body{-webkit-tap-highlight-color:transparent}
     if (t.minRating && myr != null && myr < t.minRating.rating) { elig = "no"; why = "Needs " + t.minRating.rating + "+ rating"; }
     if (t.maxRating && myr != null && myr > t.maxRating.rating) { elig = "no"; why = "For ratings up to " + t.maxRating.rating; }
     const card = document.createElement("div");
-    card.className = "cn-t";
+    card.className = "cn-t"; card.dataset.tid = t.id; card.dataset.kind = kind;
     const d = new Date(startsAt);
     card.innerHTML = '<div class="when' + (live ? " live" : "") + '">' + (live ? "<b>LIVE</b><small>NOW</small>" : "<b>" + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + "</b><small>" + (new Date().toDateString() === d.toDateString() ? "TODAY" : d.toLocaleDateString([], { weekday: "short" }).toUpperCase()) + "</small>") + "</div>" +
       "<div><h4>" + safe(t.fullName || t.name) + "</h4><p>" + safe(clockText(t.clock)) + " " + safe(ps) + " · " + (t.rated === false ? "Casual" : "Rated") + " · " + (t.nbPlayers != null ? t.nbPlayers + " players" : "") + (kind === "swiss" ? " · Swiss" : "") + '</p><p data-cd class="cdtxt"></p>' +
@@ -19620,13 +19635,6 @@ window.addEventListener("focus",function(){window.cnTheme()});
     });
     const zf = $("#zed-free", page);
     if (zf && !$("#l7-up", page)) { const d = document.createElement("div"); d.id = "l7-up"; d.textContent = "Coming up in your group"; zf.insertAdjacentElement("beforebegin", d); }
-    // awards card (reuses the Home results card)
-    const src = $("#l6-results"), lt = $("#cn-lt", page);
-    if (src && src.style.display !== "none" && src.innerHTML && lt) {
-      let a = $("#l7-awards", page);
-      if (!a) { a = document.createElement("div"); a.id = "l7-awards"; a.className = src.className; lt.insertAdjacentElement("afterend", a); }
-      if (a.dataset.src !== String(src.innerHTML.length)) { a.innerHTML = src.innerHTML; a.dataset.src = String(src.innerHTML.length); a.style.display = ""; }
-    }
   }
 
   let pend = 0;
@@ -19644,10 +19652,308 @@ window.addEventListener("focus",function(){window.cnTheme()});
 </script>
 
 
+<style id="look7b-css">
+/* ===== LOOK 7B: prizes, full results, live ===== */
+#l7-awards2{margin:12px 0}
+.l7-card{background:var(--nl-card,#1b1232);border:1px solid var(--nl-line,#3d2a63);border-radius:16px;padding:14px;color:#fff}
+.l7-card .l7-lab{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:900;color:#ffd96b;margin:0}
+.l7-card .l7-ttl{font-size:18px;font-weight:800;margin:2px 0 8px}
+.l7-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.08)}
+.l7-row:first-of-type{border-top:0}
+.l7-medal{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#10151a;flex:none}
+.l7-m1{background:linear-gradient(135deg,#fff3a8,#ffc83d)}.l7-m2{background:linear-gradient(135deg,#fff,#b9b5cf)}.l7-m3{background:linear-gradient(135deg,#f0c09a,#c9803f)}
+.l7-who{flex:1;min-width:0}.l7-who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.l7-who small{color:var(--nl-dim,#cbbfe0);font-size:12px}
+.l7-prize{font-weight:900;color:#8ee7ae;font-size:16px;white-space:nowrap}
+.l7-prize.none{color:var(--nl-dim,#9e8db8);font-weight:700;font-size:12px}
+.l7-entry{display:inline-block;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;margin:0 6px 6px 0}
+.l7-entry.free{background:#143a28;color:#8ee7ae}.l7-entry.paid{background:#4a3a0d;color:#ffd96b}.l7-entry.na{background:#2a2145;color:#cbbfe0}
+.l7-fine{font-size:11px;color:var(--nl-dim,#9e8db8);margin:8px 0 0;line-height:1.4}
+.l7-btn{display:block;width:100%;margin-top:10px;border:0;border-radius:12px;padding:13px;font-weight:900;font-size:15px;background:var(--nl-grad,linear-gradient(120deg,#f044ad,#8a2be2));color:#fff}
+.l7-btn.o{background:transparent;border:1px solid var(--nl-line,#3d2a63)}
+/* full results sheet */
+#l7-res{position:fixed;inset:0;z-index:9400;background:var(--nl-bg,#0e0a1d);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px 90px;display:none}
+#l7-res.on{display:block}
+#l7-res .l7-bar{position:sticky;top:0;z-index:2;background:var(--nl-bg,#0e0a1d);padding:12px 0;display:flex;align-items:center;gap:10px}
+#l7-res .l7-bar button{border:0;border-radius:10px;background:var(--nl-card,#1b1232);color:#fff;font-weight:800;padding:10px 14px}
+#l7-res h2{margin:6px 0 4px;font-size:22px;color:#fff}
+#l7-res .l7-chipsr{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+#l7-res .l7-chipsr span{border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800;background:#2a2145;color:#e7defa}
+#l7-res .l7-sec{margin:14px 0 6px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:900;color:var(--nl-dim,#9e8db8)}
+#l7-res .l7-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#l7-res .l7-grid div{background:var(--nl-card,#1b1232);border:1px solid var(--nl-line,#3d2a63);border-radius:12px;padding:10px}
+#l7-res .l7-grid small{display:block;color:var(--nl-dim,#9e8db8);font-size:11px}
+#l7-res .l7-grid b{font-size:16px;color:#fff}
+#l7-res .l7-aw{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid rgba(255,255,255,.08)}
+#l7-res .l7-aw:first-child{border-top:0}
+#l7-res .l7-aw .t{font-size:12px;font-weight:900;border-radius:999px;padding:5px 10px;min-width:118px;text-align:center}
+#l7-res .l7-me{background:linear-gradient(120deg,#3b1670,#8a2be2);border-radius:16px;padding:14px;color:#fff}
+#l7-res .l7-me b{font-size:28px;font-family:var(--nl-d)}
+#l7-res input.l7-q{width:100%;box-sizing:border-box;margin:6px 0;padding:11px 12px;border-radius:10px;border:1px solid var(--nl-line,#3d2a63);background:var(--nl-card,#1b1232);color:#fff;font-size:15px}
+#l7-res .l7-tw{overflow-x:auto;border-radius:12px;border:1px solid var(--nl-line,#3d2a63)}
+#l7-res table{border-collapse:collapse;width:100%;min-width:480px;font-size:13px;color:#fff}
+#l7-res th{position:sticky;top:0;background:#241a3b;text-align:left;padding:8px 6px;font-size:11px;color:#cbbfe0;white-space:nowrap}
+#l7-res td{padding:8px 6px;border-top:1px solid rgba(255,255,255,.07);white-space:nowrap}
+#l7-res tr.me td{background:rgba(240,68,173,.18)}
+#l7-res td.num,#l7-res th.num{text-align:right}
+#l7-res td .w{color:#3ddc84}#l7-res td .d{color:#cbbfe0}#l7-res td .l{color:#ff6b78}
+#tournaments .cn-t[data-spd]{border-left:4px solid var(--nl-line,#3d2a63)!important}
+#tournaments .cn-t[data-spd="rapid"]{border-left-color:#5fd18a!important}
+#tournaments .cn-t[data-spd="blitz"]{border-left-color:#ffc83d!important}
+#tournaments .cn-t[data-spd="bullet"]{border-left-color:#ff6b4a!important}
+.l7-live{margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:rgba(255,77,94,.1);border:1px solid rgba(255,77,94,.35);font-size:12px;color:#fff}
+.l7-live .h{display:flex;justify-content:space-between;color:#ff9aa5;font-weight:900;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:4px}
+.l7-live .h i{font-style:normal;color:var(--nl-dim,#cbbfe0);font-weight:600;letter-spacing:0;text-transform:none}
+.l7-live .r{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.l7-live .r span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.l7-live .r b{color:#ffd96b}
+.l7-pf{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.l7-pf input,.l7-pf select{width:100%;box-sizing:border-box}
+</style>
+<script id="look7b-js">
+(function () {
+  "use strict";
+  const API = "https://lichess.org", TEAM = "zedchess-of-the-elites";
+  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const myName = () => String(store.get("chessnet_lichess_name") || "").toLowerCase();
+  const spdOfClock = c => { const e = ((c && c.limit) || 0) + 40 * ((c && c.increment) || 0); return e < 180 ? "bullet" : e < 480 ? "blitz" : e < 1500 ? "rapid" : "classical"; };
+  const SP = { bullet: ["Bullet", "#ff9a80"], blitz: ["Blitz", "#ffd96b"], rapid: ["Rapid", "#8ee7ae"], classical: ["Classical", "#cbbfe0"] };
+
+  async function jget(path) { const r = await fetch(API + path, { headers: { Accept: "application/json" } }); if (!r.ok) throw new Error(r.status === 429 ? "Lichess is busy. Try again in a minute." : r.status === 404 ? "Not found on Lichess." : "Lichess error " + r.status); return r.json(); }
+  async function nget(path) { const r = await fetch(API + path, { headers: { Accept: "application/x-ndjson" } }); if (!r.ok) throw new Error(r.status === 429 ? "Lichess is busy. Try again in a minute." : "Lichess error " + r.status); return (await r.text()).split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); }
+
+  /* ---------- prize text, written by the organiser into the tournament description ---------- */
+  function parsePrize(d) {
+    if (!d) return null;
+    const s = String(d).replace(/[*_`]/g, "");
+    const g = re => { const m = re.exec(s); return m ? m[1].trim().replace(/[|\u00b7\u2022,;]+$/, "").trim() : ""; };
+    const p1 = g(/1st\s*[:\-]?\s*([^|\u00b7\u2022\n;]+)/i), p2 = g(/2nd\s*[:\-]?\s*([^|\u00b7\u2022\n;]+)/i), p3 = g(/3rd\s*[:\-]?\s*([^|\u00b7\u2022\n;]+)/i);
+    const entry = g(/entry(?:\s*fee)?\s*[:\-]?\s*([^|\u00b7\u2022\n;]+)/i);
+    if (!p1 && !p2 && !p3 && !entry) return null;
+    return { p: [p1, p2, p3], entry: entry, free: /^(free|none|no fee|nil|0|k\s?0)\b/i.test(entry) };
+  }
+  const localPrize = id => { try { return JSON.parse(store.get("l7_prize_" + id) || "null"); } catch (e) { return null; } };
+  function entryChip(pz) {
+    if (!pz || !pz.entry) return '<span class="l7-entry na">Entry not stated</span>';
+    return pz.free ? '<span class="l7-entry free">Free entry</span>' : '<span class="l7-entry paid">Entry fee: ' + esc(pz.entry) + "</span>";
+  }
+  const FINE = "Prize amounts and entry fees are set by the organiser. Chessnet only shows them. It does not collect entry fees or pay out prizes.";
+
+  /* ---------- load everything about one tournament ---------- */
+  function sheetStats(r) {
+    const o = { g: 0, w: 0, d: 0, l: 0, best: 0, run: 0 };
+    let sc = r.sheet && (typeof r.sheet === "string" ? r.sheet : r.sheet.scores);
+    if (Array.isArray(sc)) sc = sc.join("");
+    if (!sc) return null;
+    for (const ch of String(sc)) {
+      if (ch === "0") { o.g++; o.l++; o.run = 0; }
+      else if (ch === "1") { o.g++; o.d++; o.run = 0; }
+      else if (ch >= "2" && ch <= "6") { o.g++; o.w++; o.run++; if (o.run > o.best) o.best = o.run; }
+    }
+    return o;
+  }
+  async function loadFull(kind, id) {
+    const sw = kind === "swiss";
+    const t = await jget("/api/" + (sw ? "swiss" : "tournament") + "/" + encodeURIComponent(id));
+    let rows = [];
+    try { rows = await nget("/api/" + (sw ? "swiss" : "tournament") + "/" + encodeURIComponent(id) + "/results?nb=400" + (sw ? "" : "&sheet=true")); } catch (e) {}
+    rows = rows.filter(r => r.username || r.name);
+    const pz = parsePrize(t.description) || localPrize(id);
+    return { kind: kind, id: id, t: t, rows: rows, pz: pz };
+  }
+  const ptsOf = r => r.score != null ? r.score : r.points != null ? r.points : 0;
+  const nmOf = r => r.username || r.name || "Player";
+
+  /* ---------- awards ---------- */
+  function awards(rows) {
+    const out = [];
+    if (!rows.length) return out;
+    const sorted = rows.slice().sort((a, b) => (a.rank || 999) - (b.rank || 999));
+    out.push({ k: "Winner", c: "#3a2f0b", f: "#ffd96b", n: nmOf(sorted[0]), s: ptsOf(sorted[0]) + " points" });
+    const withP = rows.filter(r => Number.isFinite(r.performance));
+    const best = withP.slice().sort((a, b) => b.performance - a.performance)[0];
+    if (best) out.push({ k: "Best performance", c: "#1d2a4a", f: "#9bb8ff", n: nmOf(best), s: "Performance " + best.performance });
+    const up = withP.filter(r => Number.isFinite(r.rating)).map(r => ({ r: r, d: r.performance - r.rating })).sort((a, b) => b.d - a.d)[0];
+    if (up && up.d > 0) out.push({ k: "Biggest upset", c: "#35172a", f: "#ff9ac8", n: nmOf(up.r), s: up.d + " above their rating" });
+    const sh = rows.map(r => ({ r: r, s: sheetStats(r) })).filter(x => x.s);
+    if (sh.length) {
+      const mw = sh.slice().sort((a, b) => b.s.w - a.s.w)[0]; if (mw.s.w) out.push({ k: "Most wins", c: "#143a28", f: "#8ee7ae", n: nmOf(mw.r), s: mw.s.w + " wins" });
+      const st = sh.slice().sort((a, b) => b.s.best - a.s.best)[0]; if (st.s.best >= 3) out.push({ k: "Longest streak", c: "#3a1f14", f: "#ffb089", n: nmOf(st.r), s: st.s.best + " wins in a row" });
+      const mg = sh.slice().sort((a, b) => b.s.g - a.s.g)[0]; if (mg.s.g) out.push({ k: "Most games", c: "#2a2145", f: "#cbbfe0", n: nmOf(mg.r), s: mg.s.g + " games" });
+      const un = sh.filter(x => x.s.g >= 4 && x.s.l === 0).sort((a, b) => (a.r.rank || 999) - (b.r.rank || 999))[0]; if (un) out.push({ k: "Unbeaten", c: "#173a3a", f: "#8eeee0", n: nmOf(un.r), s: un.s.g + " games, no losses" });
+    }
+    return out;
+  }
+  const awHTML = a => a.map(x => '<div class="l7-aw"><span class="t" style="background:' + x.c + ";color:" + x.f + '">' + esc(x.k) + '</span><span class="l7-who"><b>' + esc(x.n) + "</b><small>" + esc(x.s) + "</small></span></div>").join("");
+
+  /* ---------- the card on the Tournaments page ---------- */
+  function podiumRows(d, withPrize) {
+    const sorted = d.rows.slice().sort((a, b) => (a.rank || 999) - (b.rank || 999)).slice(0, 3);
+    return sorted.map((r, i) => {
+      const pr = d.pz && d.pz.p[i];
+      return '<div class="l7-row"><span class="l7-medal l7-m' + (i + 1) + '">' + (i + 1) + '</span><span class="l7-who"><b>' + esc(nmOf(r)) + "</b><small>" + esc(ptsOf(r)) + " pts" + (r.performance ? " · perf " + r.performance : "") + "</small></span>" +
+        (withPrize ? '<span class="l7-prize' + (pr ? "" : " none") + '">' + (pr ? esc(pr) : "No prize listed") + "</span>" : "") + "</div>";
+    }).join("");
+  }
+  let cardBusy = false, cardAt = 0;
+  async function buildCard() {
+    const page = $("#tournaments"); if (!page || !page.classList.contains("page-active")) return;
+    const anchor = $("#cn-lt", page); if (!anchor) return;
+    let box = $("#l7-awards2", page);
+    if (!box) { box = document.createElement("div"); box.id = "l7-awards2"; anchor.insertAdjacentElement("afterend", box); try { const c = JSON.parse(store.get("l7_card_v1") || "null"); if (c && c.html) { box.innerHTML = c.html; bindCard(box, c); } } catch (e) {} }
+    if (cardBusy || Date.now() - cardAt < 600000) return;
+    cardBusy = true;
+    try {
+      const got = await Promise.all([nget("/api/team/" + TEAM + "/arena?max=8").catch(() => []), nget("/api/team/" + TEAM + "/swiss?max=5").catch(() => [])]);
+      const list = [];
+      got[0].forEach(t => { if (t.status === 30) list.push({ kind: "arena", id: t.id, at: t.startsAt }); });
+      got[1].forEach(t => { if (t.status === "finished") list.push({ kind: "swiss", id: t.id, at: Date.parse(t.startsAt) }); });
+      list.sort((a, b) => b.at - a.at);
+      if (!list.length) { cardAt = Date.now(); cardBusy = false; return; }
+      const d = await loadFull(list[0].kind, list[0].id);
+      if (d.rows.length) {
+        const sp = SP[spdOfClock(d.t.clock || { limit: (d.t.clock && d.t.clock.limit) || 0 })] || SP.classical;
+        const html = '<div class="l7-card"><p class="l7-lab">LATEST RESULTS</p><div class="l7-ttl">' + esc(d.t.fullName || d.t.name || "Tournament") + "</div>" +
+          '<div>' + entryChip(d.pz) + '<span class="l7-entry na">' + esc(sp[0]) + "</span></div>" + podiumRows(d, true) +
+          '<p class="l7-fine">' + esc(FINE) + '</p><button type="button" class="l7-btn" data-res>Full results and every detail</button></div>';
+        box.innerHTML = html; bindCard(box, { kind: d.kind, id: d.id, name: d.t.fullName || d.t.name });
+        store.set("l7_card_v1", JSON.stringify({ html: html, kind: d.kind, id: d.id, name: d.t.fullName || d.t.name }));
+      }
+      cardAt = Date.now();
+    } catch (e) {}
+    cardBusy = false;
+  }
+  function bindCard(box, c) { const b = $("[data-res]", box); if (b) b.onclick = () => openResults(c.kind, c.id, c.name); }
+
+  /* ---------- the full results sheet ---------- */
+  function sheetEl() {
+    let el = $("#l7-res");
+    if (!el) { el = document.createElement("div"); el.id = "l7-res"; document.body.appendChild(el); }
+    return el;
+  }
+  const fmtDT = ms => { try { return new Date(ms).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
+  async function openResults(kind, id, name) {
+    const el = sheetEl();
+    el.classList.add("on"); document.documentElement.style.overflow = "hidden";
+    const close = () => { el.classList.remove("on"); document.documentElement.style.overflow = ""; };
+    el.innerHTML = '<div class="l7-bar"><button type="button" data-x>‹ Close</button><b style="color:#fff">Results</b></div><p style="color:#cbbfe0">Loading every detail from Lichess...</p>';
+    $("[data-x]", el).onclick = close;
+    try {
+      const d = await loadFull(kind, id), t = d.t, rows = d.rows;
+      const sw = kind === "swiss", ck = t.clock || {};
+      const sp = SP[spdOfClock(ck)] || SP.classical;
+      const startsAt = Date.parse(t.startsAt) || 0;
+      const fin = !!t.isFinished || t.status === "finished";
+      const st = t.stats || {};
+      const tot = (st.whiteWins || 0) + (st.blackWins || 0) + (st.draws || 0);
+      const pc = n => tot ? Math.round(100 * n / tot) + "%" : "-";
+      const cells = [
+        ["Status", fin ? "Finished" : startsAt > Date.now() ? "Not started" : "Playing now"],
+        ["Format", sw ? "Swiss, " + (t.nbRounds || "?") + " rounds" : "Arena, " + (t.minutes || "?") + " min"],
+        ["Time control", (ck.limit ? (ck.limit >= 60 ? Math.round(ck.limit / 60) : ck.limit / 60) : "?") + "+" + (ck.increment || 0) + " " + sp[0]],
+        ["Rated", t.rated === false ? "Casual" : "Rated"],
+        ["Started", startsAt ? fmtDT(startsAt) : "-"],
+        ["Players", t.nbPlayers != null ? t.nbPlayers : rows.length],
+        ["Games played", st.games != null ? st.games : (sw && t.stats && t.stats.games) || "-"],
+        ["Moves played", st.moves != null ? st.moves : "-"],
+        ["Average rating", st.averageRating || "-"],
+        ["White / Draw / Black", tot ? pc(st.whiteWins || 0) + " / " + pc(st.draws || 0) + " / " + pc(st.blackWins || 0) : "-"],
+        ["Berserks", st.berserks != null ? st.berserks : "-"],
+        ["Variant", (t.variant && (t.variant.name || t.variant.key || t.variant)) || "Standard"]
+      ];
+      const me = myName(), mine = me ? rows.find(r => nmOf(r).toLowerCase() === me) : null;
+      let mineHTML = "";
+      if (mine) {
+        const ss = sheetStats(mine);
+        mineHTML = '<div class="l7-sec">Your result</div><div class="l7-me"><b>#' + esc(mine.rank) + '</b> of ' + rows.length + " players<br>" + esc(ptsOf(mine)) + " points" + (mine.performance ? " · performance " + esc(mine.performance) : "") +
+          (ss ? "<br>" + ss.w + " wins · " + ss.d + " draws · " + ss.l + " losses" : "") + "</div>";
+      }
+      const prizeHTML = d.pz ? '<div class="l7-sec">Entry and prizes</div><div class="l7-card">' + entryChip(d.pz) +
+        [0, 1, 2].map(i => '<div class="l7-row"><span class="l7-medal l7-m' + (i + 1) + '">' + (i + 1) + '</span><span class="l7-who"><b>' + ["1st place", "2nd place", "3rd place"][i] + "</b>" + (rows[i] ? "<small>" + esc(nmOf(rows[i])) + "</small>" : "") + '</span><span class="l7-prize' + (d.pz.p[i] ? "" : " none") + '">' + (d.pz.p[i] ? esc(d.pz.p[i]) : "Not listed") + "</span></div>").join("") +
+        '<p class="l7-fine">' + esc(FINE) + "</p></div>"
+        : '<div class="l7-sec">Entry and prizes</div><div class="l7-card"><span class="l7-entry na">Not stated by the organiser</span><p class="l7-fine">The organiser has not listed an entry fee or prizes for this tournament. ' + esc(FINE) + "</p></div>";
+      const hasSheet = rows.some(r => sheetStats(r));
+      const trs = r => { const ss = sheetStats(r); return '<tr data-n="' + esc(nmOf(r).toLowerCase()) + '" class="' + (me && nmOf(r).toLowerCase() === me ? "me" : "") + '"><td class="num">' + esc(r.rank) + "</td><td>" + (r.title ? "<b style='color:#ffc83d'>" + esc(r.title) + "</b> " : "") + esc(nmOf(r)) + '</td><td class="num">' + esc(r.rating || "") + '</td><td class="num">' + esc(r.performance || "") + '</td><td class="num"><b>' + esc(ptsOf(r)) + "</b></td>" + (hasSheet ? '<td class="num">' + (ss ? '<span class="w">' + ss.w + '</span>/<span class="d">' + ss.d + '</span>/<span class="l">' + ss.l + "</span>" : "") + '</td><td class="num">' + (ss ? ss.g : "") + "</td>" : "") + "</tr>"; };
+      el.innerHTML = '<div class="l7-bar"><button type="button" data-x>‹ Close</button><b style="color:#fff">Results</b></div>' +
+        "<h2>" + esc(t.fullName || t.name || name || "Tournament") + '</h2><div class="l7-chipsr"><span style="color:' + sp[1] + '">' + sp[0] + "</span><span>" + (sw ? "Swiss" : "Arena") + "</span><span>" + (fin ? "Finished" : "In progress") + "</span></div>" +
+        (rows.length ? '<div class="l7-sec">Podium</div><div class="l7-card">' + podiumRows(d, !!d.pz) + "</div>" : "") +
+        prizeHTML + mineHTML +
+        (rows.length ? '<div class="l7-sec">Awards</div><div class="l7-card">' + awHTML(awards(rows)) + (hasSheet ? "" : '<p class="l7-fine">Streaks and win counts need the games list, which Lichess did not send for this tournament.</p>') + "</div>" : "") +
+        '<div class="l7-sec">Details</div><div class="l7-grid">' + cells.map(c => "<div><small>" + esc(c[0]) + "</small><b>" + esc(c[1]) + "</b></div>").join("") + "</div>" +
+        '<div class="l7-sec">Full standings (' + rows.length + ')</div><input class="l7-q" placeholder="Search a player" data-q>' +
+        '<div class="l7-tw"><table><thead><tr><th class="num">#</th><th>Player</th><th class="num">Rating</th><th class="num">Perf</th><th class="num">Pts</th>' + (hasSheet ? '<th class="num">W/D/L</th><th class="num">Games</th>' : "") + "</tr></thead><tbody>" + rows.map(trs).join("") + "</tbody></table></div>" +
+        (rows.length ? "" : '<p style="color:#cbbfe0">No standings yet.</p>') +
+        '<a class="l7-btn o" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="' + API + "/" + (sw ? "swiss" : "tournament") + "/" + encodeURIComponent(id) + '">Open on Lichess</a>';
+      $("[data-x]", el).onclick = close;
+      const q = $("[data-q]", el);
+      if (q) q.oninput = () => { const v = q.value.trim().toLowerCase(); $$("tbody tr", el).forEach(tr => { tr.style.display = !v || tr.dataset.n.indexOf(v) >= 0 ? "" : "none"; }); };
+      el.scrollTop = 0;
+    } catch (e) {
+      el.innerHTML = '<div class="l7-bar"><button type="button" data-x>‹ Close</button></div><p style="color:#ff9aa5">' + esc(e.message || "Could not load the results.") + "</p>";
+      $("[data-x]", el).onclick = close;
+    }
+  }
+  window.chessnetFullResults = openResults;
+
+  /* ---------- Results button on every tournament card, and live standings ---------- */
+  const liveAt = {};
+  async function liveTick() {
+    const page = $("#tournaments"); if (!page || !page.classList.contains("page-active") || document.hidden) return;
+    const cards = $$("#cn-lt .cn-t, #t-list .cn-t", page).filter(c => c.dataset.tid && c.dataset.kind === "arena" && $(".when.live", c)).slice(0, 4);
+    let n = 0;
+    for (const c of cards) {
+      if (n >= 2) break;
+      const id = c.dataset.tid;
+      if (liveAt[id] && Date.now() - liveAt[id] < 20000) continue;
+      liveAt[id] = Date.now(); n++;
+      try {
+        const t = await jget("/api/tournament/" + encodeURIComponent(id));
+        const pl = (t.standing && t.standing.players || []).slice(0, 3);
+        let box = $(".l7-live", c);
+        if (!box) { box = document.createElement("div"); box.className = "l7-live"; const ac = $(".ac", c); (ac || c).insertAdjacentElement("beforebegin", box); }
+        box.dataset.at = String(Date.now());
+        box.innerHTML = '<div class="h"><span>Live standings</span><i data-ago>just now</i></div>' + (pl.length ? pl.map((p, i) => '<div class="r"><span>' + (i + 1) + ". " + esc(p.name) + "</span><b>" + esc(p.score) + "</b></div>").join("") : '<div class="r"><span>Waiting for the first games...</span></div>') +
+          '<div class="r" style="color:#cbbfe0"><span>' + esc(t.nbPlayers || 0) + " players</span><span>" + esc((t.stats && t.stats.games) || 0) + " games</span></div>";
+      } catch (e) {}
+    }
+  }
+  setInterval(() => { $$(".l7-live").forEach(b => { const a = $("[data-ago]", b); if (!a) return; const s = Math.round((Date.now() - (+b.dataset.at || Date.now())) / 1000); const t = s < 5 ? "just now" : s + "s ago"; if (a.textContent !== t) a.textContent = t; }); }, 3000);
+  setInterval(liveTick, 8000);
+
+  function decorate() {
+    const page = $("#tournaments"); if (!page) return;
+    $$(".cn-t", page).forEach(c => {
+      const sd = (() => { const x = (c.textContent || "").slice(0, 300); return /ultra\s*bullet|bullet/i.test(x) ? "bullet" : /blitz/i.test(x) ? "blitz" : /rapid/i.test(x) ? "rapid" : ""; })();
+      if (sd && c.dataset.spd !== sd) c.dataset.spd = sd;
+      const ac = $(".ac", c);
+      if (ac && c.dataset.tid && !$("[data-l7r]", ac)) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "o"; b.setAttribute("data-l7r", "1"); b.textContent = "Results";
+        b.onclick = () => openResults(c.dataset.kind === "swiss" ? "swiss" : "arena", c.dataset.tid, "");
+        ac.insertBefore(b, ac.firstChild);
+      }
+    });
+    // an empty list should still offer something to do
+    const msg = $("#cn-lt [data-l].cn-msg", page);
+    if (msg && /no tournaments match/i.test(msg.textContent) && !$("#l7-all", msg)) {
+      const b = document.createElement("button"); b.type = "button"; b.id = "l7-all"; b.className = "l7-btn"; b.textContent = "Show all tournaments";
+      b.onclick = () => { const a = $('#cn-lt [data-f] button[data-k="all"]', page); if (a) a.click(); };
+      msg.appendChild(b);
+    }
+  }
+  let pend = 0;
+  const kick = () => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; try { decorate(); buildCard(); } catch (e) {} }); };
+  const tp = document.getElementById("tournaments");
+  if (tp) new MutationObserver(kick).observe(tp, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("hashchange", kick);
+  kick();
+})();
+</script>
+
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r3-20261220-2240", busy = false;
+  var BUILD = "r3-20261221-0630", busy = false;
   function offer() { try { window.dispatchEvent(new Event("cn-need-update")); } catch (e) {} }
   function showBar() {
     if (document.getElementById("cn-upd2") || document.getElementById("cn-upd")) return;
