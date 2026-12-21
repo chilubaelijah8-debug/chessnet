@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r3-20261221-0630">
+<meta name="chessnet-build" content="r4-20261221-2330">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#a51c91">
@@ -6615,6 +6615,11 @@ main .home-shortcuts small{display:block}
   };
   const ndjson = text => text.split("\n").filter(l => l.trim()).map(l => JSON.parse(l));
 
+  // Look 8: arrows like Chess.com and FIDE lists (a triangle and a number)
+  const l8a = n => { n = Number(n) || 0; return n > 0 ? '<span class="l8-up">' + n + "</span>" : n < 0 ? '<span class="l8-dn">' + (-n) + "</span>" : '<span class="l8-eq">–</span>'; };
+  const l8Tint = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) % 360; return "linear-gradient(135deg,hsl(" + h + ",70%,52%),hsl(" + ((h + 50) % 360) + ",65%,40%))"; };
+  let l8Admins = [], l8AdminsTried = false, l8Filter = "all", l8Q = "", l8Rf = "all";
+
   // ---------- LAYOUT ----------
   const hub = document.createElement("div");
   hub.id = "zed-hub";
@@ -6635,7 +6640,7 @@ main .home-shortcuts small{display:block}
     opener.innerHTML = '<i class="ti ti-users"></i> ZED Chess of the Elites ' + (open ? "▴" : "▾");
     remember("open", open ? "yes" : "no");
   }
-  showBox(recall("open", "yes") === "yes");
+  showBox(true);
 
   opener.onclick = () => {
     showBox(box.style.display === "none");
@@ -6691,8 +6696,9 @@ main .home-shortcuts small{display:block}
   function render() {
     showAccess();
     if (!isMember) { body.innerHTML = ""; return; }
-    const list = [["rankings", "Rankings"], ["tournaments", "Tournaments"], ["chat", "Chat"]];
+    const list = [["rankings", "Rankings"], ["tournaments", "Tournaments"], ["chat", "Chat"], ["members", "Members"]];
     list.push(["admins", "Admins"]);
+    l8Head();
     // Wait for the role before rejecting a remembered Admins tab
     if (!list.some(i => i[0] === tab) || tab === "chat") tab = "rankings";
     tabButtons(hub.querySelector("#hub-main"), list, tab, v => {
@@ -6706,7 +6712,55 @@ main .home-shortcuts small{display:block}
       // don't reset an open knockout either
       if ((!typing || !typing.value) && !body.querySelector("[data-ko-busy], .th-panel:not(:empty)")) renderTournaments();
     }
+    else if (tab === "members") renderMembers();
     else renderAdmins();
+  }
+
+  // ---------- LOOK 8: group header and Members tab ----------
+  const l8On = m => { const s = statuses[m.id] || {}; return !!(s.online || s.playing); };
+  function l8Head() {
+    let h = box.querySelector("#l8-head");
+    if (!h) { h = document.createElement("div"); h.id = "l8-head"; box.insertBefore(h, box.firstChild); }
+    const on = members.filter(l8On).length;
+    const html = '<div class="l8-z">Z</div><div><b>ZED Chess of the Elites</b><small>' + (members.length ? members.length + " members · " + on + " online" : "Loading members...") + "</small></div>";
+    if (h.innerHTML !== html) h.innerHTML = html;
+  }
+  async function l8LoadAdmins() {
+    try {
+      const res = await fetch(API + "/api/team/" + TEAM, { headers: headers({ Accept: "application/json" }) });
+      if (res.ok) { const t = await res.json(); l8Admins = (t.leaders || (t.leader ? [t.leader] : [])).map(x => String(x.name || x.username || x.id || "").toLowerCase()).filter(Boolean); }
+    } catch (e) {}
+    if (tab === "members") renderMembers();
+  }
+  const l8Rating = (m, p) => { const x = m.perfs && m.perfs[p]; return x && x.rating ? Number(x.rating) : null; };
+  const l8Move = id => { for (const p of ["rapid", "blitz", "bullet"]) { const m = (history_[p] || {})[id]; if (m && Date.now() - new Date(m.at).getTime() < 86400000 && m.elo) return Number(m.elo); } return 0; };
+  function renderMembers() {
+    if (!l8AdminsTried) { l8AdminsTried = true; l8LoadAdmins(); }
+    if (loading) { body.innerHTML = '<p class="hub-msg">Loading members...</p>'; return; }
+    const isAdm = m => l8Admins.indexOf(m.id) >= 0, isPl = m => !!(statuses[m.id] || {}).playing;
+    const counts = { all: members.length, online: members.filter(l8On).length, playing: members.filter(isPl).length, admins: members.filter(isAdm).length };
+    const q = l8Q.trim().toLowerCase();
+    const list = members.filter(m => (l8Filter === "online" ? l8On(m) : l8Filter === "playing" ? isPl(m) : l8Filter === "admins" ? isAdm(m) : true) && (!q || String(m.username).toLowerCase().indexOf(q) >= 0));
+    const best = m => Math.max(0, ...["rapid", "blitz", "bullet"].map(p => l8Rating(m, p) || 0));
+    list.sort((a, b) => (isPl(b) - isPl(a)) || (l8On(b) - l8On(a)) || (best(b) - best(a)));
+    const chip = (k, t) => '<button type="button" data-f="' + k + '" class="' + (l8Filter === k ? "on" : "") + '">' + t + " " + counts[k] + "</button>";
+    body.innerHTML = '<div class="l8-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8f82ad" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="l8-q" placeholder="Search a member" autocomplete="off" value="' + safe(l8Q) + '"></div>' +
+      '<div class="l8-chips">' + chip("all", "All") + chip("online", "Online") + chip("playing", "Playing") + chip("admins", "Admins") + "</div>" +
+      '<div id="l8-list">' + (list.length ? list.slice(0, 60).map(m => {
+        const s = statuses[m.id] || {}, mv = l8Move(m.id), r = p => l8Rating(m, p);
+        return '<div class="l8-card' + (m.id === myLichess ? " mine" : "") + '" role="button" tabindex="0" data-m="' + safe(m.id) + '"><div class="l8-av" style="background:' + l8Tint(m.username) + '">' + safe(String(m.username).charAt(0).toUpperCase()) + '<i class="l8-dot ' + (s.playing ? "pl" : s.online ? "on" : "") + '"></i></div>' +
+          '<div class="l8-mid"><div class="l8-nm">' + safe(m.username) + (isAdm(m) ? '<span class="l8-tag">ADMIN</span>' : "") + (m.id === myLichess ? '<span class="l8-tag you">YOU</span>' : "") + "</div>" +
+          '<div class="l8-sq"><span><i style="background:#5fd18a"></i>' + (r("rapid") || "-") + '</span><span><i style="background:#ffc83d"></i>' + (r("blitz") || "-") + '</span><span><i style="background:#ff6b4a"></i>' + (r("bullet") || "-") + "</span></div></div>" +
+          '<div class="l8-rt"><div class="l8-st' + (s.playing ? " pl" : "") + '">' + (s.playing ? "Playing" : s.online ? "Online" : "Offline") + '</div><div style="margin-top:6px">' + l8a(mv) + "</div></div></div>";
+      }).join("") : '<p class="hub-msg">No members match.</p>') + "</div>" +
+      '<p class="l8-legend">Rating squares: green Rapid, gold Blitz, red Bullet. The arrow is the change in the last 24 hours.</p>';
+    const qi = body.querySelector("#l8-q");
+    qi.oninput = () => { l8Q = qi.value; const pos = qi.selectionStart; renderMembers(); const n = body.querySelector("#l8-q"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } };
+    body.querySelectorAll(".l8-chips button").forEach(b => { b.onclick = () => { l8Filter = b.dataset.f; renderMembers(); }; });
+    body.querySelectorAll("[data-m]").forEach(c => {
+      const open = () => { const m = members.find(x => x.id === c.dataset.m); if (m) openCard(m.username, statuses[m.id]); };
+      c.onclick = open; c.onkeydown = e => { if (e.key === "Enter") open(); };
+    });
   }
 
   async function loadRole() {
@@ -7102,38 +7156,52 @@ function computeLadder(members, base, games, tours) {
     const ranked = rows.filter(r => r.ranked), rest = rows.filter(r => !r.ranked);
     const why = r => '<div class="wk-why" hidden data-for="' + safe(r.user_id) + '">' + (r.reasons || []).map(x => "<p>" + safe(x) + "</p>").join("") + "</div>";
     const moveOf = r => (r.start_rank || r.rank) - r.rank;
-    const rowHtml = r => {
-      const mv = moveOf(r);
-      const move = mv > 0 ? '<span class="up">▲' + mv + "</span>" : mv < 0 ? '<span class="down">▼' + (-mv) + "</span>" : '<span class="same">—</span>';
-      return '<div class="rk-row' + (r.user_id === myLichess ? " mine" : "") + '" data-row="' + safe(r.user_id) + '">' +
-        '<div class="rk-pos"><b>' + r.rank + "</b>" + move + "</div>" +
-        '<div class="rk-name"><b>' + safe(r.name) + '</b><div class="rk-meta"><span>' + (r.tours ? r.tours + (r.tours === 1 ? " tournament" : " tournaments") + (r.wins + r.draws + r.losses ? " · " : "") : "") + (r.wins + r.draws + r.losses || !r.tours ? r.wins + "W " + r.draws + "D " + r.losses + "L" : "") + "</span></div></div>" +
-        '<div class="rk-rating"><button type="button" class="wk-go" data-w="' + safe(r.user_id) + '">Why</button></div></div>' + why(r);
-    };
+    // rating rank: members ordered by the average of their Rapid, Blitz and Bullet ratings (only used to compare positions)
+    const rrank = {};
+    members.map(m => { const v = ["rapid", "blitz", "bullet"].map(p => l8Rating(m, p)).filter(Boolean); return v.length ? { id: m.id, v: v.reduce((t, x) => t + x, 0) / v.length } : null; })
+      .filter(Boolean).sort((x, y) => y.v - x.v).forEach((x, i) => { rrank[x.id] = i + 1; });
+    const diffOf = r => rrank[r.user_id] ? rrank[r.user_id] - r.rank : 0;
+    const kindOf = r => { const d = diffOf(r); return !rrank[r.user_id] ? "na" : d >= 2 ? "ab" : d <= -2 ? "be" : "ok"; };
+    const tagOf = r => { const k = kindOf(r); return k === "na" ? "" : '<span class="l8-lbl ' + k + '">' + (k === "ab" ? "Above rating" : k === "be" ? "Below rating" : "In line") + " · rating #" + rrank[r.user_id] + "</span>"; };
+    const me = rows.find(r => r.user_id === myLichess);
+    const meBox = body.querySelector("#rk-me");
+    if (meBox) {
+      meBox.className = "l8-tiles"; meBox.onclick = null;
+      let tiles = "", noteHtml = "";
+      if (me && me.ranked) {
+        const d = diffOf(me), mr = rrank[me.user_id];
+        tiles = '<div class="l8-tl"><div class="l8-big me"><small>BY STRENGTH</small><b>#' + me.rank + "</b>" + l8a(moveOf(me)) + '</div><div class="l8-big"><small>BY RATING</small><b>' + (mr ? "#" + mr : "-") + '</b><span style="font:600 12px/1 Archivo,Arial,sans-serif;color:#bdb0d6">of ' + Object.keys(rrank).length + "</span></div></div>";
+        if (mr) noteHtml = '<div class="l8-note"><b>' + (d >= 2 ? "You rank " + d + " places above your rating" : d <= -2 ? "You rank " + (-d) + " places below your rating" : "Your strength rank matches your rating") + "</b><span>" +
+          (d >= 2 ? "You are beating stronger players or finishing high in tournaments. Keep that up and you keep climbing." : d <= -2 ? "Your results are behind what your rating suggests. Wins against players ranked above you move you up fastest." : "Your results match what your rating suggests.") + "</span></div>";
+      }
+      const chipB = (k, t, on) => '<button type="button" data-k="' + k + '" class="' + (on ? "on" : "") + '">' + t + "</button>";
+      meBox.innerHTML = tiles + noteHtml + '<div class="l8-chips">' + chipB("strength", "Strength", l8Rf === "all") + chipB("rating", "Rating", false) + chipB("above", "Above rating", l8Rf === "above") + chipB("below", "Below rating", l8Rf === "below") + "</div>";
+      meBox.querySelectorAll("button").forEach(b => {
+        b.onclick = () => {
+          const k = b.dataset.k;
+          if (k === "rating") { rview = "rating"; page = 0; openId = ""; remember("rview", "rating"); renderRankings(); return; }
+          l8Rf = k === "strength" ? "all" : k; renderRankings();
+        };
+      });
+    }
+    const shown = ranked.filter(r => l8Rf === "all" || (l8Rf === "above" && kindOf(r) === "ab") || (l8Rf === "below" && kindOf(r) === "be"));
+    const rowHtml = r => '<div class="l8-rw"><div class="l8-r' + (r.user_id === myLichess ? " mine" : "") + '" data-row="' + safe(r.user_id) + '"><div class="l8-rk">' + r.rank + '</div><div class="l8-rm"><div class="l8-rn">' + safe(r.name) + "</div>" + tagOf(r) + "</div>" + l8a(moveOf(r)) +
+      '<button type="button" class="wk-go" data-w="' + safe(r.user_id) + '">Why</button></div>' + why(r) + "</div>";
     const restHtml = r => '<div class="wk-rest" data-row="' + safe(r.user_id) + '"><b>' + safe(r.name) + "</b><small>" + safe((r.reasons || [""])[0]) + "</small></div>";
-    const top = ranked.slice(0, 3);
-    const topHtml = top.length ? '<div class="wk-top"><h4>TOP ' + top.length + "</h4>" + top.map(r => {
-      const mv = moveOf(r);
-      const pill = mv > 0 ? '<em class="wk-up">▲ ' + mv + "</em>" : mv < 0 ? '<em class="wk-dn">▼ ' + (-mv) + "</em>" : '<em class="wk-eq">Held</em>';
-      const rs = r.reasons || [], reason = (rs.find(x => / group members in /.test(x)) || rs[0] || "").replace(/^[A-Za-z]+: /, "");
-      return '<div class="wk-t' + r.rank + (r.user_id === myLichess ? " mine" : "") + '" data-row="' + safe(r.user_id) + '"><i>' + r.rank + "</i><div><b>" +
-        safe(r.name) + "</b><small>" + safe(reason || (r.tours ? r.tours + " tournaments" : r.wins + "W " + r.draws + "D " + r.losses + "L")) + "</small></div>" + pill + "</div>";
-    }).join("") + "</div>" : "";
     listEl.setAttribute("data-wk", "1");
-    listEl.innerHTML = topHtml + (ranked.length > 3 ? '<div class="rk-head"><span>RANK</span><span>PLAYER · RECORD VS MEMBERS</span><span>REASON</span></div>' +
-      ranked.slice(3).map(rowHtml).join("") : "") + (rest.length ? '<div class="wk-sep">Not ranked yet</div>' + rest.map(restHtml).join("") : "");
+    listEl.innerHTML = (shown.length ? shown.map(rowHtml).join("") : '<p class="hub-msg">No players in this filter yet.</p>') + (l8Rf === "all" && rest.length ? '<div class="wk-sep">Not ranked yet</div>' + rest.map(restHtml).join("") : "") +
+      '<p class="l8-fn">Tags compare your strength rank with your rating rank. Rating numbers are not shown here.</p>';
     listEl.onclick = e => {
       const b = e.target.closest(".wk-go"); if (!b) return;
       const box = listEl.querySelector('.wk-why[data-for="' + b.getAttribute("data-w") + '"]');
       if (box) { box.hidden = !box.hidden; b.textContent = box.hidden ? "Why" : "Hide"; }
     };
-    const me = rows.find(r => r.user_id === myLichess);
     if (me) {
       const above = me.ranked ? ranked[ranked.indexOf(me) - 1] : null;
       const mv = me.ranked ? moveOf(me) : 0;
       listEl.setAttribute("data-you", JSON.stringify({
         rank: me.ranked ? "#" + me.rank : "—", name: me.name,
-        msg: me.ranked ? (above ? "Next to pass: " + above.name + " (#" + above.rank + ")" : "You lead this week") + (mv ? (mv > 0 ? " · up " : " · down ") + Math.abs(mv) + " this week" : "") : (me.reasons && me.reasons[0]) || ""
+        msg: me.ranked ? (above ? "Next to pass: " + above.name + " (#" + above.rank + ")" : "You lead the ladder") + (mv ? (mv > 0 ? " · up " : " · down ") + Math.abs(mv) + (Math.abs(mv) === 1 ? " place" : " places") : "") : (me.reasons && me.reasons[0]) || ""
       }));
     } else listEl.removeAttribute("data-you");
     body.querySelector("#rk-foot").innerHTML = '<button type="button" class="off" id="hub-refresh">Refresh</button>';
@@ -7152,6 +7220,7 @@ function computeLadder(members, base, games, tours) {
       [["rapid", "Rapid"], ["blitz", "Blitz"], ["bullet", "Bullet"]], perf,
       v => { perf = v; page = 0; openId = ""; remember("perf", v); renderRankings(); });
 
+    body.dataset.l8v = rview;
     const note = body.querySelector("#hub-note");
     if (loading) { note.textContent = "Loading team..."; return; }
 
@@ -7229,12 +7298,10 @@ function computeLadder(members, base, games, tours) {
         let move = '<span class="same">—</span>', elo = '<small class="same">0</small>', story = "";
         if (change) {
           if (change.diff) {
-            move = '<span class="' + (change.diff > 0 ? "up" : "down") + '">' +
-              (change.diff > 0 ? "▲" : "▼") + Math.abs(Number(change.diff)) + "</span>";
+            move = l8a(change.diff);
           }
           if (change.elo) {
-            elo = '<small class="' + (change.elo > 0 ? "up" : "down") + '">' +
-              (change.elo > 0 ? "+" : "") + Number(change.elo) + "</small>";
+            elo = '<small>' + l8a(change.elo) + "</small>";
           }
           if (change.passed.length) story += '<span class="up">▲ Passed ' + names(change.passed) + "</span>";
           if (change.passedBy.length) story += '<span class="down">▼ Passed by ' + names(change.passedBy) + "</span>";
@@ -19652,6 +19719,80 @@ window.addEventListener("focus",function(){window.cnTheme()});
 </script>
 
 
+<style id="look8-css">
+/* ===== LOOK 8: group page B + rankings C ===== */
+.l8-up,.l8-dn,.l8-eq{display:inline-flex;align-items:center;gap:4px;font:800 12px/1 Archivo,Arial,sans-serif;white-space:nowrap}
+.l8-up{color:#3ddc84}.l8-up::before{content:"";width:9px;height:8px;background:#3ddc84;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.l8-dn{color:#ff7a87}.l8-dn::before{content:"";width:9px;height:8px;background:#ff7a87;clip-path:polygon(0 0,100% 0,50% 100%)}
+.l8-eq{color:#8f82ad}
+#zed-hub .hub-open{display:none!important}
+#zed-hub #l8-head{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+#zed-hub #l8-head .l8-z{flex:none;width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#f044ad,#8a2be2);display:grid;place-items:center;font:400 20px/1 'Archivo Black',Arial,sans-serif;color:#fff}
+#zed-hub #l8-head b{display:block;font:400 18px/1.15 'Archivo Black',Arial,sans-serif;color:#fff}
+#zed-hub #l8-head small{display:block;margin-top:3px;font:600 12px/1.3 Archivo,Arial,sans-serif;color:var(--nl-dim,#bdb0d6)}
+#chessnet-groups #zed-hub #hub-main{display:flex!important;gap:4px!important;padding:4px!important;margin:0 0 12px!important;border-radius:16px;background:var(--nl-card,#1b1232);border:1px solid var(--nl-line,#3d2a63);overflow-x:auto;scrollbar-width:none}
+#chessnet-groups #zed-hub #hub-main::-webkit-scrollbar{display:none}
+#chessnet-groups #zed-hub #hub-main button{flex:1 0 auto!important;width:auto!important;min-height:44px;padding:0 12px!important;border:0!important;border-radius:12px!important;background:transparent!important;color:var(--nl-dim,#bdb0d6)!important;font:800 13px/1 Archivo,Arial,sans-serif!important;box-shadow:none!important}
+#chessnet-groups #zed-hub #hub-main button:not(.off){background:#8a2be2!important;color:#fff!important}
+/* members tab */
+.l8-search{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border-radius:14px;background:var(--nl-card,#1b1232);border:1px solid var(--nl-line,#3d2a63);margin-bottom:10px}
+.l8-search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:600 14px Archivo,Arial,sans-serif;padding:0;margin:0;height:46px}
+.l8-chips{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px;scrollbar-width:none}
+.l8-chips::-webkit-scrollbar{display:none}
+.l8-chips button{flex:none;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--nl-line,#3d2a63);background:var(--nl-card,#1b1232);color:#d8cdee;font:700 13px/1 Archivo,Arial,sans-serif}
+.l8-chips button.on{background:#fff;color:#1b1232;border-color:#fff}
+.l8-card{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--nl-card,#1b1232);border:1px solid var(--nl-line,#3d2a63);margin-bottom:8px}
+.l8-card.mine{border-color:#f044ad}
+.l8-av{position:relative;flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:800 16px/1 Archivo,Arial,sans-serif;color:#fff}
+.l8-dot{position:absolute;right:-3px;bottom:-3px;width:13px;height:13px;border-radius:50%;border:2px solid var(--nl-card,#1b1232);background:#6a6488}
+.l8-dot.on{background:#3ddc84}.l8-dot.pl{background:#ffc83d}
+.l8-mid{flex:1;min-width:0}
+.l8-nm{font:700 15px/1.2 Archivo,Arial,sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.l8-tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;font:800 10px/1.2 Archivo,Arial,sans-serif;letter-spacing:.05em;background:#3a2a66;color:#e2d6ff;vertical-align:1px}
+.l8-tag.you{background:#f044ad;color:#fff}
+.l8-sq{display:flex;gap:10px;margin-top:7px;font:700 12px/1 Archivo,Arial,sans-serif;color:#e8defa}
+.l8-sq span{display:inline-flex;align-items:center;gap:4px}
+.l8-sq i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.l8-rt{text-align:right;flex:none}
+.l8-st{font:600 12px/1.3 Archivo,Arial,sans-serif;color:var(--nl-dim,#bdb0d6)}
+.l8-st.pl{color:#ffd96b}
+.l8-legend{margin:6px 0 0;font:600 11px/1.4 Archivo,Arial,sans-serif;color:var(--nl-dim,#8f82ad);text-align:center}
+/* strength ladder C */
+#hub-body[data-l8v="strength"] #hub-view,#hub-body[data-l8v="strength"] .rk-title{display:none!important}
+.l8-tiles{display:block}
+.l8-tl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.l8-big{padding:14px;border-radius:16px;background:var(--nl-card,#1b1232);border:1px solid var(--nl-line,#3d2a63)}
+.l8-big.me{border-color:#8a2be2}
+.l8-big small{display:block;font:800 10px/1 Archivo,Arial,sans-serif;letter-spacing:.12em;color:var(--nl-dim,#bdb0d6)}
+.l8-big b{display:block;margin:8px 0 6px;font:400 32px/1 'Archivo Black',Arial,sans-serif;color:#fff}
+.l8-note{padding:12px 14px;border-radius:14px;background:#2a1a4a;border:1px solid #5a3a99;margin:0 0 12px}
+.l8-note b{display:block;font:800 13px/1.3 Archivo,Arial,sans-serif;color:#fff}
+.l8-note span{display:block;margin-top:4px;font:600 12px/1.4 Archivo,Arial,sans-serif;color:#d8cdee}
+.l8-rw{border-top:1px solid rgba(255,255,255,.08)}
+.l8-rw:first-child{border-top:0}
+.l8-r{display:flex;align-items:center;gap:10px;padding:11px 0}
+.l8-r.mine .l8-rn{color:#ff9ad6}
+.l8-rk{flex:none;width:30px;text-align:center;font:400 17px/1 'Archivo Black',Arial,sans-serif;color:#fff}
+.l8-rm{flex:1;min-width:0}
+.l8-rn{font:700 15px/1.2 Archivo,Arial,sans-serif;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.l8-lbl{display:inline-block;margin-top:5px;padding:3px 8px;border-radius:999px;font:800 10px/1.2 Archivo,Arial,sans-serif;letter-spacing:.03em}
+.l8-lbl.ab{background:#143a28;color:#8ee7ae}.l8-lbl.be{background:#4a1d28;color:#ffa0ab}.l8-lbl.ok{background:#2a2145;color:#cbbfe0}.l8-lbl.na{background:#2a2145;color:#cbbfe0}
+.l8-r .wk-go{flex:none;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--nl-line,#3d2a63);background:transparent;color:#fff;font:800 12px/1 Archivo,Arial,sans-serif}
+.l8-rw .wk-why{padding:0 0 10px 40px}
+.l8-rw .wk-why p{margin:2px 0;font:600 12px/1.4 Archivo,Arial,sans-serif;color:var(--nl-dim,#d8cdee)}
+.l8-fn{margin:10px 0 0;font:600 11px/1.4 Archivo,Arial,sans-serif;color:var(--nl-dim,#8f82ad)}
+#hub-body[data-l8v] #rk-me.l8-tiles{display:block!important;background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+#hub-list[data-wk] .l8-r .wk-go{flex:none;min-height:36px;padding:0 12px!important;border-radius:10px!important;border:1px solid var(--nl-line,#3d2a63)!important;background:transparent!important;color:#fff!important;font:800 12px/1 Archivo,Arial,sans-serif!important;box-shadow:none!important}
+#chessnet-groups #zed-hub #hub-main{flex-wrap:nowrap!important}
+#hub-list[data-wk] .l8-rw .wk-why{margin:0!important;padding:0 0 10px 40px!important;background:none!important}
+#zed-hub .l8-chips button{flex:none!important;width:auto!important;min-height:36px!important;padding:0 14px!important;border-radius:999px!important;border:1px solid var(--nl-line,#3d2a63)!important;background:var(--nl-card,#1b1232)!important;color:#d8cdee!important;font:700 13px/1 Archivo,Arial,sans-serif!important;box-shadow:none!important}
+#zed-hub .l8-chips button.on{background:#fff!important;color:#1b1232!important;border-color:#fff!important}
+#chessnet-groups #zed-hub #hub-main button{padding:0 8px!important;font-size:12px!important}
+.l8-search input{border:0!important;background:transparent!important;box-shadow:none!important;outline:0!important;height:46px!important;padding:0!important;border-radius:0!important}
+/* rating view arrows */
+.rk-pos .l8-up,.rk-pos .l8-dn,.rk-rating .l8-up,.rk-rating .l8-dn{font-size:11px}
+</style>
+
 <style id="look7b-css">
 /* ===== LOOK 7B: prizes, full results, live ===== */
 #l7-awards2{margin:12px 0}
@@ -19953,7 +20094,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r3-20261221-0630", busy = false;
+  var BUILD = "r4-20261221-2330", busy = false;
   function offer() { try { window.dispatchEvent(new Event("cn-need-update")); } catch (e) {} }
   function showBar() {
     if (document.getElementById("cn-upd2") || document.getElementById("cn-upd")) return;
