@@ -2,7 +2,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r5-20261223-0030">
+<meta name="chessnet-build" content="r6-20261223-0200">
+<script id="l10-early">
+(function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
+var has=window.cnHasSavedLogin(),bk=localStorage.getItem("cn_login_backup");
+if(!has&&bk){var o=JSON.parse(bk);if(o&&o.k&&o.v){localStorage.setItem(o.k,o.v)}}}catch(e){}})();
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#a51c91">
@@ -6696,8 +6702,8 @@ main .home-shortcuts small{display:block}
   function render() {
     showAccess();
     if (!isMember) { body.innerHTML = ""; return; }
-    const list = [["rankings", "Rankings"], ["tournaments", "Tournaments"], ["chat", "Chat"], ["members", "Members"]];
-    list.push(["admins", "Admins"]);
+    const list = [["rankings", "Rankings"], ["tournaments", "Tournaments"], ["chat", "Chat"]];
+    if (role) list.push(["admins", "Admins"]);
     l8Head();
     // Wait for the role before rejecting a remembered Admins tab
     if (!list.some(i => i[0] === tab) || tab === "chat") tab = "rankings";
@@ -6716,6 +6722,10 @@ main .home-shortcuts small{display:block}
     else renderAdmins();
   }
 
+  window.chessnetHubRefresh = function () {
+    if (!isMember || loading) return;
+    Promise.resolve().then(loadStatuses).then(function () { if (tab === "rankings" && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) renderRankings(); }).catch(function () {});
+  };
   // ---------- LOOK 8: group header and Members tab ----------
   const l8On = m => { const s = statuses[m.id] || {}; return !!(s.online || s.playing); };
   function l8Head() {
@@ -6771,7 +6781,7 @@ main .home-shortcuts small{display:block}
       if (result.error) loadError = "Admin check failed: " + result.error.message;
       found = result.data ? result.data.role : null;
     }
-    role = found;
+    role = found; window.chessnetHubRole = found;
   }
 
   // ---------- LOAD TEAM ----------
@@ -6854,18 +6864,20 @@ main .home-shortcuts small{display:block}
       if (!session) throw new Error("Log in to Chessnet to see your team.");
       if (!token()) throw new Error("Go to Chess Accounts and tap Reconnect Lichess to see your team.");
 
-      const me = await fetch(API + "/api/account", { headers: headers() });
+      if (!members.length) { try { const cc = JSON.parse(localStorage.getItem("cn_team_cache") || "null"); if (cc && cc.list && cc.list.length && cc.session === session.user.id) { members = cc.list; myLichess = cc.id; isMember = true; render(); } } catch (e) {} }
+      const fT = (u, o, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 15000); return fetch(u, Object.assign({}, o, { signal: c.signal })).then(async r => { const text = r.ok ? await r.text() : ""; clearTimeout(t); return { ok: r.ok, status: r.status, text: () => text, json: () => JSON.parse(text) }; }, e => { clearTimeout(t); throw new Error(e && e.name === "AbortError" ? "Lichess is slow right now. Try again in a moment." : (navigator.onLine === false ? "You are offline." : "Could not reach Lichess.")); }); };
+      const me = await fT(API + "/api/account", { headers: headers() });
       if (me.status === 401) throw new Error("Go to Chess Accounts and tap Reconnect Lichess.");
       if (!me.ok) throw new Error("Lichess returned error " + me.status);
       const myId = (await me.json()).id;
 
-      const res = await fetch(API + "/api/team/" + TEAM + "/users?full=true",
-        { headers: headers({ Accept: "application/x-ndjson" }) });
+      const res = await fT(API + "/api/team/" + TEAM + "/users?full=true",
+        { headers: headers({ Accept: "application/x-ndjson" }) }, 25000);
       if (res.status === 401 || res.status === 403) {
         throw new Error("This team is visible to its members only. Reconnect Lichess with a member account.");
       }
       if (!res.ok) throw new Error("Lichess returned error " + res.status);
-      const list = ndjson(await res.text());
+      const list = ndjson(res.text());
       if (myRun !== run) throw new Error("stale");
       if (!list.some(m => m.id === myId)) {
         isMember = false;
@@ -6876,12 +6888,13 @@ main .home-shortcuts small{display:block}
       myLichess = myId;
       isMember = true;
       loadedAt = Date.now();
+      try { localStorage.setItem("cn_team_cache", JSON.stringify({ session: session.user.id, id: myId, list: list })); } catch (e) {}
 
       try { await loadStatuses(); } catch (e) { statuses = {}; loadError = e.message; }
       await loadRole();
       await syncHistory();
     } catch (e) {
-      if (e.message !== "stale") loadError = e.message;
+      if (e.message !== "stale" && !(members.length && isMember)) loadError = e.message;
     }
     loading = false;
     if (myRun !== run) { load(); return; }
@@ -8611,8 +8624,15 @@ function computeLadder(members, base, games, tours) {
   // ---------- DECIDE WHAT TO SHOW ----------
   async function check() {
     try {
-      const result = await db.auth.getSession();
+      let result = await db.auth.getSession();
       session = result.data ? result.data.session : null;
+      if (!session && window.cnHasSavedLogin && window.cnHasSavedLogin()) {
+        for (let i = 0; i < 3 && !session; i++) {
+          await new Promise(r => setTimeout(r, 1500 * (i + 1)));
+          try { result = await db.auth.getSession(); session = result.data ? result.data.session : null; } catch (e) {}
+        }
+        if (!session && navigator.onLine === false) return;
+      }
 
       if (!session) {
         if (!flag("gate_skip")) {
@@ -13758,7 +13778,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
     let c = clockFor(n);
     if (S.base) c = { w: S.base.w != null ? S.base.w : c.w, b: S.base.b != null ? S.base.b : c.b };
     const running = !S.over && n >= 2 && S.view == null && S.base && S.base.t;
-    if (running) { const el = (performance.now() - S.base.t) / 1000, side = n % 2 === 0 ? "w" : "b"; if (c[side] != null) c[side] = c[side] - el; }
+    if (running) { const el = (performance.now() - S.base.t) / 1000, side = n % 2 === 0 ? "w" : "b"; if (c[side] != null) c[side] = Math.max(0, c[side] - el); }
     return { c: c, side: n % 2 === 0 ? "w" : "b", running: !!running };
   }
   function tickClocks() {
@@ -13946,6 +13966,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
       const first = !S.sans.length && !S.loaded; S.loaded = true;
       msg("", "load");
       setMoves(String(g.moves || "").split(" ").filter(Boolean), (g.clocks || []).map(c => c / 100), null, { sound: false });
+      if (g.lastMoveAt && (!g.status || g.status === "started" || g.status === "created")) { const ck = clockFor(S.sans.length), gone = Math.max(0, Math.min(3600000, (window.cnNow ? cnNow() : Date.now()) - g.lastMoveAt)); S.base = { w: ck.w, b: ck.b, t: performance.now() - gone }; }
       if (g.status && g.status !== "started" && g.status !== "created") { finish(statusText(g.status, g.winner), id); return true; }
       paintPlayers(); return false;
     };
@@ -14634,7 +14655,7 @@ body{-webkit-tap-highlight-color:transparent}
 .cn-team .rl{margin-left:auto;font-size:10.5px;font-weight:900;letter-spacing:.6px;padding:4px 9px;border-radius:99px;border:1px solid #4a3470;color:#cbb5ff;flex:none}
 .cn-team .rl.ad{border-color:#e8c35a;color:#ffd34d}
 #chessnet-groups:not(.cn-zed-on) #zed-hub{display:none!important}
-#chessnet-groups.cn-zed-on #cn-teams{display:none}
+#chessnet-groups.cn-zed-on #cn-teams{display:block}
 .cn-over{position:fixed;inset:0;z-index:2700;background:var(--c-0f0a1d,#0f0a1d);display:none;overflow-y:auto;color:#f4f0fb}
 .cn-over.open{display:block}
 .cn-in{max-width:620px;margin:0 auto;padding:0 var(--nl-pad,16px) 90px}
@@ -15069,7 +15090,7 @@ body{-webkit-tap-highlight-color:transparent}
   back.onclick = () => { gp.classList.remove("cn-zed-on"); back.style.display = "none"; };
   const hub = $("#zed-hub", gp); if (hub) hub.insertAdjacentElement("beforebegin", back);
   function openZed() {
-    gp.classList.add("cn-zed-on"); back.style.display = "block";
+    gp.classList.add("cn-zed-on"); back.style.display = "none";
     const o = $("#zed-hub .hub-open"), bx = $("#zed-hub .hub-box");
     if (o && bx && bx.style.display === "none") o.click();
     window.scrollTo({ top: 0 });
@@ -19067,7 +19088,13 @@ window.addEventListener("focus",function(){window.cnTheme()});
   }
 
   /* ---------------- GROUPS ---------------- */
+  var l6Word = null;
+  function l6Mark() { $$("#cn-teams .l5-acts button").forEach(function (x) { x.classList.toggle("on", !!l6Word && x.textContent.trim().toLowerCase() === l6Word.toLowerCase()); }); }
   function openTab(card, word) {
+    var gp = document.getElementById("chessnet-groups");
+    if (/^chat$/i.test(word) && window.chessnetChat && window.chessnetChat.open) { window.chessnetChat.open("team", "ZED team chat"); return; }
+    if (gp && gp.classList.contains("cn-zed-on") && l6Word === word) { gp.classList.remove("cn-zed-on"); l6Word = null; l6Mark(); return; }
+    l6Word = word; l6Mark();
     card.click();
     var tries = 0;
     var t = setInterval(function () {
@@ -19084,13 +19111,23 @@ window.addEventListener("focus",function(){window.cnTheme()});
       card.classList.add("l5-hero");
       var acts = document.createElement("div");
       acts.className = "l5-acts";
-      [["Rankings", "p"], ["Tournaments", ""], ["Chat", ""]].forEach(function (a) {
+      [["Rankings", "p"], ["Tournaments", ""], ["Chat", ""]].concat(window.chessnetHubRole ? [["Admins", ""]] : []).forEach(function (a) {
         var b = document.createElement("button");
         b.type = "button"; b.textContent = a[0]; if (a[1]) b.className = a[1];
         b.onclick = function (e) { e.stopPropagation(); e.preventDefault(); openTab(card, a[0]); };
         acts.appendChild(b);
       });
       card.appendChild(acts);
+    });
+    // the Admins button belongs to admins only
+    $$("#cn-teams .cn-team.l5-hero").forEach(function (card) {
+      var acts = $(".l5-acts", card); if (!acts) return;
+      var has = $$("button", acts).filter(function (x) { return /^admins$/i.test(x.textContent.trim()); })[0];
+      if (window.chessnetHubRole && !has) {
+        var b = document.createElement("button"); b.type = "button"; b.textContent = "Admins";
+        b.onclick = function (e) { e.stopPropagation(); e.preventDefault(); openTab(card, "Admins"); };
+        acts.appendChild(b);
+      } else if (!window.chessnetHubRole && has) has.remove();
     });
   }
 
@@ -20160,8 +20197,13 @@ window.addEventListener("focus",function(){window.cnTheme()});
   function jget(path){return fetch(API+path,{headers:{Accept:"application/json"}}).then(function(r){if(!r.ok)throw new Error(r.status===429?"Lichess is busy. Try again in a minute.":"Lichess error "+r.status);return r.json()})}
   var chCache={at:0,v:null},gCache={};
   function channels(){if(chCache.v&&Date.now()-chCache.at<12000)return Promise.resolve(chCache.v);return jget("/api/tv/channels").then(function(v){chCache={at:Date.now(),v:v};return v})}
-  function game(id){var c=gCache[id];if(c&&Date.now()-c.at<20000)return Promise.resolve(c.v);
-    return jget("/game/export/"+encodeURIComponent(id)+"?lastFen=true&moves=false&clocks=false&tags=false").then(function(v){gCache[id]={at:Date.now(),v:v};return v})}
+  var inflight={},gq=Promise.resolve();
+  function fetchGame(id,tries){return fetch(API+"/game/export/"+encodeURIComponent(id)+"?lastFen=true&moves=false&clocks=false&tags=false",{headers:{Accept:"application/json"}}).then(function(r){
+    if(r.status===429&&tries<2)return new Promise(function(ok){setTimeout(ok,2000)}).then(function(){return fetchGame(id,tries+1)});
+    if(!r.ok)throw new Error(r.status===429?"Lichess is busy. Try again in a minute.":"Lichess error "+r.status);return r.json()})}
+  function game(id){var c=gCache[id];if(c&&Date.now()-c.at<20000)return Promise.resolve(c.v);if(inflight[id])return inflight[id];
+    var p=gq.then(function(){return fetchGame(id,0)}).then(function(v){gCache[id]={at:Date.now(),v:v};delete inflight[id];return v},function(e){delete inflight[id];throw e});
+    inflight[id]=p;gq=p.catch(function(){});return p}
   function pname(p){return p&&p.user?p.user.name:(p&&p.aiLevel?"Stockfish":"Anonymous")}
   function ptitle(p){return p&&p.user&&p.user.title?'<em>'+esc(p.user.title)+'</em>':""}
   function tag(g){var sp=g.speed||"",cl=g.clock?Math.round((g.clock.initial||0)/60*10)/10+"+"+(g.clock.increment||0):"";
@@ -20172,13 +20214,15 @@ window.addEventListener("focus",function(){window.cnTheme()});
   function live(g){return g.status==="started"||g.status==="created"}
   var liveSeq=0;
   function loadLive(){var seq=++liveSeq,box=wrap.querySelector("#l9-live");
-    channels().then(function(ch){var key=CH.filter(function(c){return c[0]===chan})[0][1],e=ch[key]||ch[chan];if(!e||!e.gameId)throw new Error("No game on this channel right now.");
-      return game(e.gameId).then(function(g){return{id:e.gameId,g:g}})}).then(function(r){if(seq!==liveSeq)return;var g=r.g,W=g.players&&g.players.white||{},B=g.players&&g.players.black||{};
-      box.innerHTML='<button type="button" class="l9-card l9-big" data-id="'+esc(r.id)+'">'+
+    channels().then(function(ch){var key=CH.filter(function(c){return c[0]===chan})[0][1],e=ch[key]||ch[chan],note="";
+      if(!e||!e.gameId){e=ch["Top Rated"];note='<div class="l9-msg" style="margin-bottom:8px">No '+esc(chan)+' game right now. Showing the top game instead.</div>'}
+      if(!e||!e.gameId)throw new Error("No live games right now.");
+      return game(e.gameId).then(function(g){return{id:e.gameId,g:g,note:note}})}).then(function(r){if(seq!==liveSeq)return;var g=r.g,W=g.players&&g.players.white||{},B=g.players&&g.players.black||{};
+      box.innerHTML=r.note+'<button type="button" class="l9-card l9-big" data-id="'+esc(r.id)+'">'+
         '<div class="l9-pl"><div>'+ptitle(B)+esc(pname(B))+'</div><span>'+esc(B.rating||"")+'</span></div>'+board(g.lastFen)+
         '<div class="l9-pl"><div>'+ptitle(W)+esc(pname(W))+'</div><span>'+esc(W.rating||"")+'</span></div>'+
         '<div class="l9-foot">'+tag(g)+(live(g)?'<span class="l9-live"><i></i>LIVE</span>':'<span class="l9-live" style="color:#bdb0d6">ENDED</span>')+'</div></button>';
-      box.firstChild.onclick=function(){watch(r.id)}}).catch(function(e){if(seq!==liveSeq)return;
+      box.querySelector(".l9-card").onclick=function(){watch(r.id)}}).catch(function(e){if(seq!==liveSeq)return;
       box.innerHTML='<div class="l9-msg">'+(navigator.onLine===false?"You are offline.":esc(e.message||"Could not load the live game."))+' <a href="#" id="l9-retry">Try again</a></div>';
       var a=box.querySelector("#l9-retry");if(a)a.onclick=function(ev){ev.preventDefault();loadLive()}})}
   function safeUrl(u){u=String(u||"");return/^https:\/\//i.test(u)?u:""}
@@ -20194,8 +20238,9 @@ window.addEventListener("focus",function(){window.cnTheme()});
   var tgSeq=0;
   function loadTop(){var seq=++tgSeq,box=wrap.querySelector("#l9-tg");
     channels().then(function(ch){var keys=CH.map(function(c){return c[1]}).filter(function(k){return ch[k]&&ch[k].gameId}).slice(0,5);
-      return Promise.all(keys.map(function(k){return game(ch[k].gameId).then(function(g){return{k:k,id:ch[k].gameId,g:g}}).catch(function(){return null})}))}).then(function(rows){if(seq!==tgSeq)return;rows=rows.filter(Boolean);
-      if(!rows.length){box.innerHTML='<div class="l9-msg">No top games to show right now.</div>';return}
+      var lastErr=null,seen={};keys=keys.filter(function(k){var i=ch[k].gameId;if(seen[i])return false;seen[i]=1;return true});
+      return Promise.all(keys.map(function(k){return game(ch[k].gameId).then(function(g){return{k:k,id:ch[k].gameId,g:g}}).catch(function(e){lastErr=e;return null})})).then(function(rows){rows.err=lastErr;return rows})}).then(function(rows){if(seq!==tgSeq)return;var err=rows.err;rows=rows.filter(Boolean);
+      if(!rows.length){box.innerHTML='<div class="l9-msg">'+esc(err&&err.message?err.message:"No top games to show right now.")+' <a href="#" id="l9-tr">Try again</a></div>';var a=box.querySelector("#l9-tr");if(a)a.onclick=function(ev){ev.preventDefault();loadTop()};return}
       box.innerHTML=rows.map(function(r){var W=r.g.players&&r.g.players.white||{},B=r.g.players&&r.g.players.black||{};
         return'<button type="button" class="l9-row" data-id="'+esc(r.id)+'">'+board(r.g.lastFen)+'<div><b>'+esc(pname(W))+' <span style="color:#bdb0d6;font-weight:600">'+esc(W.rating||"")+'</span></b><b>'+esc(pname(B))+' <span style="color:#bdb0d6;font-weight:600">'+esc(B.rating||"")+'</span></b><span style="display:inline-block;margin-top:5px">'+tag(r.g)+'</span></div></button>'}).join("");
       box.querySelectorAll(".l9-row").forEach(function(b){b.onclick=function(){watch(b.dataset.id)}})}).catch(function(){if(seq===tgSeq)box.innerHTML='<div class="l9-msg">Top games could not load.</div>'})}
@@ -20218,14 +20263,58 @@ window.addEventListener("focus",function(){window.cnTheme()});
   function onPage(){return sec.classList.contains("page-active")}
   setTab(tab);
   new MutationObserver(function(){if(onPage()&&tab==="watch"&&Date.now()-watchAt>8000)loadWatch()}).observe(sec,{attributes:true,attributeFilter:["class"]});
-  var stAt=Date.now();setInterval(function(){if(onPage()&&!document.hidden&&tab==="watch"&&!window.chessnetBoardBusy){loadLive();loadTop();if(Date.now()-stAt>110000){stAt=Date.now();loadStreamers()}}},20000);
+  var stAt=Date.now();setInterval(function(){if(onPage()&&!document.hidden&&tab==="watch"&&!(window.chessnetBoardBusy&&window.chessnetBoardBusy())){loadLive();loadTop();if(Date.now()-stAt>110000){stAt=Date.now();loadStreamers()}}},20000);
+})();
+</script>
+
+<style id="l10-css">
+#chessnet-groups.cn-zed-on #zed-hub #hub-main,#chessnet-groups.cn-zed-on #zed-hub #l8-head,#chessnet-groups.cn-zed-on #zed-hub .hub-open{display:none!important}
+#chessnet-groups.cn-zed-on #cn-teams .cn-team{margin-bottom:12px}
+#cn-teams .l5-acts button.on{background:#fff!important;color:#3b1d8f!important}
+#chessnet-groups .l10-gone{display:none!important}
+</style>
+<script id="l10-auto">
+(function(){
+  // hide the old Group Members and Group Administration boxes until they have something to show
+  function sweepPanels(){
+    [["group-members-list","Select a group to view its members."],["group-admin-panel","Administration options will appear here."]].forEach(function(x){
+      var el=document.getElementById(x[0]);if(!el)return;var p=el.closest(".panel");if(!p)return;
+      p.classList.toggle("l10-gone",el.textContent.trim()===x[1]||!el.textContent.trim());
+    });
+  }
+  var gp=document.getElementById("chessnet-groups");
+  if(gp){new MutationObserver(sweepPanels).observe(gp,{childList:true,subtree:true,characterData:true});sweepPanels()}
+
+  // keep a backup copy of the saved login so an update can never sign someone out
+  function backup(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.+-auth-token$/.test(k)){var v=localStorage.getItem(k);if(v)localStorage.setItem("cn_login_backup",JSON.stringify({k:k,v:v}));return}}}catch(e){}}
+  setTimeout(backup,4000);setInterval(backup,60000);
+  document.addEventListener("visibilitychange",function(){if(document.hidden)backup()});
+  try{var c=window.chessnetSupabase;if(c&&c.auth)c.auth.onAuthStateChange(function(ev){if(ev==="SIGNED_OUT"){try{localStorage.removeItem("cn_login_backup")}catch(e){}}else setTimeout(backup,500)})}catch(e){}
+
+  // refresh whatever page is open by itself: on return to the app, when the phone comes back online, and every minute
+  var lastRun=0;
+  function active(){var s=document.querySelector("main > section.page-active");return s?s.id:""}
+  function run(){
+    if(document.hidden)return;if(window.chessnetBoardBusy&&window.chessnetBoardBusy())return;
+    var now=Date.now();if(now-lastRun<8000)return;lastRun=now;
+    var id=active();
+    try{
+      if(id==="home"||id==="player-profile"){if(window.cnRefreshGames)window.cnRefreshGames()}
+      else if(id==="chess-events"){if(window.chessnetEventsRefresh)window.chessnetEventsRefresh()}
+      else if(id==="chessnet-groups"){if(window.chessnetHubRefresh)window.chessnetHubRefresh()}
+    }catch(e){}
+  }
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(run,600)});
+  window.addEventListener("online",function(){setTimeout(run,600)});
+  window.addEventListener("focus",function(){setTimeout(run,600)});
+  setInterval(run,60000);
 })();
 </script>
 
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r5-20261223-0030", busy = false;
+  var BUILD = "r6-20261223-0200", busy = false;
   function offer() { try { window.dispatchEvent(new Event("cn-need-update")); } catch (e) {} }
   function showBar() {
     if (document.getElementById("cn-upd2") || document.getElementById("cn-upd")) return;
