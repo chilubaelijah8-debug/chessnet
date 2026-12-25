@@ -2,9 +2,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r6-20261223-0200">
+<meta name="chessnet-build" content="r7-20261225-1000">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
+try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
 var has=window.cnHasSavedLogin(),bk=localStorage.getItem("cn_login_backup");
 if(!has&&bk){var o=JSON.parse(bk);if(o&&o.k&&o.v){localStorage.setItem(o.k,o.v)}}}catch(e){}})();
 </script>
@@ -4280,8 +4281,8 @@ loadChessnetSettings();
 
   if (resetButton) {
     resetButton.addEventListener("click", () => {
-      board = "space";
-      pieces = "space";
+      board = "blue";
+      pieces = "cburnett";
       save("chessnet_board_theme", board);
       save("chessnet_piece_set", pieces);
       apply();
@@ -8017,7 +8018,7 @@ function computeLadder(members, base, games, tours) {
   // PIECE ARTWORK (loaded from Lichess)
   // id, name, author, licence
   const sets = [
-    ["cburnett", "Colin Burnett", "Colin M.L. Burnett", "GPLv2+"],
+    ["cburnett", "Lichess Classic", "Colin M.L. Burnett", "GPLv2+"],
     ["merida", "Merida", "Armando Hernandez Marroquin", "GPLv2+"],
     ["pirouetti", "Pirouetti", "pirouetti", "AGPLv3+"],
     ["chessnut", "Chessnut", "Alexis Luengas", "Apache 2.0"]
@@ -20311,10 +20312,91 @@ window.addEventListener("focus",function(){window.cnTheme()});
 })();
 </script>
 
+<style id="l11-css">
+/* ---------- Lichess-style square colours ---------- */
+[data-board="blue"] #chess-board,[data-board="wood"] #chess-board,[data-board="green"] #chess-board,[data-board="soft"] #chess-board{--sq-last:rgba(155,199,0,.41);--sq-selected:rgba(20,85,30,.5);--sq-dot:rgba(20,85,30,.5)}
+/* ---------- full-screen game: board edge to edge, names and clocks flush above and below ---------- */
+.online-overlay{padding:0!important;background:#0b0818!important;overflow-y:auto}
+.online-overlay .online-inner{max-width:none;width:100%;min-height:100dvh;display:flex;flex-direction:column}
+.online-overlay .online-top{margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px}
+.online-overlay .online-bar{margin:0;border:0;border-radius:0;background:#141026;padding:7px 14px;min-height:58px;box-shadow:none;gap:12px}
+.online-overlay .online-bar.active{box-shadow:inset 4px 0 0 #6ee7a0;background:#1a1533}
+.online-overlay .online-bar>div:first-of-type{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
+.online-overlay .online-bar .nm{font-size:15px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.online-overlay .online-bar .rt{margin:0;font-size:12px}
+.online-overlay .online-bar .ck{font-size:23px;min-width:84px;text-align:center;background:#241c40;border-radius:8px}
+.online-overlay .online-bar.active .ck{background:#fff;color:#14102a}
+.online-overlay .online-bar.active .ck.low{background:#ff4d5e;color:#fff}
+.online-overlay .online-inner #chess-board{width:min(100vw,calc(100dvh - 300px));max-width:none;margin:0 auto;border:0;border-radius:0;box-shadow:none}
+.online-overlay #on-board-holder{display:flex;justify-content:center;background:#0b0818}
+.online-overlay .online-status{margin:8px 12px 2px;font-size:13px;color:#cbb5ff}
+.online-overlay .online-count{margin:0 12px}
+.online-overlay .online-actions{margin-top:auto;padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.l11-av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#f044ad,#8a2be2);color:#fff;font-weight:800;font-size:15px}
+.l11-cap{flex-basis:100%;display:flex;align-items:center;gap:4px;min-height:16px;font-size:14px;line-height:1;color:#cbb5ff;letter-spacing:-1px}
+.l11-cap b{font-size:11px;letter-spacing:0;color:#9be7b5;margin-left:4px}
+/* ---------- Play page: a full-width board at the top ---------- */
+.l11-pv{margin:0 -20px 12px;--l:#dee3e6;--d:#8ca2ad}
+.l11-pv[data-board="green"]{--l:#eeeed2;--d:#769656}.l11-pv[data-board="wood"]{--l:#f0d9b5;--d:#b58863}.l11-pv[data-board="soft"]{--l:#e4e7ec;--d:#9aa5b1}.l11-pv[data-board="contrast"]{--l:#fff;--d:#3a3a3a}
+.l11-pv[data-board="space"]{--l:rgba(160,130,255,.30);--d:rgba(25,8,60,.60)}
+.l11-pvb{display:flex;align-items:center;gap:10px;padding:6px 20px;background:#141026;color:#fff;font-weight:700;font-size:14px}
+.l11-pvb span{color:#bdb0d6;font-weight:600;font-size:12px}
+.l11-pvb .l11-av{width:28px;height:28px;font-size:13px}
+.l11-bd{display:grid;grid-template-columns:repeat(8,1fr);width:min(100vw,520px);aspect-ratio:1;margin:0 auto}
+.l11-bd i{display:flex;align-items:center;justify-content:center;background:var(--l);font-style:normal;overflow:hidden}
+.l11-bd i.d{background:var(--d)}
+.l11-bd .piece{font-size:min(9.4vw,48px);line-height:1;pointer-events:none}
+#l7-play [data-start]{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+</style>
+<script id="l11-play">
+(function(){
+  var LS=function(k){try{return localStorage.getItem(k)}catch(e){return null}};
+  // ---------- 1. the game screen: avatar, captured pieces and material next to each name ----------
+  var VAL={p:1,n:3,b:3,r:5,q:9},START={p:8,n:2,b:2,r:2,q:1};
+  var GL={w:{p:"♙",n:"♘",b:"♗",r:"♖",q:"♕"},b:{p:"♟",n:"♞",b:"♝",r:"♜",q:"♛"}};
+  function decorate(){
+    var ov=document.querySelector(".online-overlay.open");if(!ov)return;
+    var top=ov.querySelector("#on-top"),bot=ov.querySelector("#on-bottom"),bd=ov.querySelector("#chess-board");if(!top||!bot||!bd)return;
+    [top,bot].forEach(function(bar){var nm=bar.querySelector(".nm");if(!nm)return;
+      var av=bar.querySelector(".l11-av");if(!av){av=document.createElement("span");av.className="l11-av";bar.insertBefore(av,bar.firstChild)}
+      var t=(nm.textContent||"?").trim(),ch=/stockfish|computer/i.test(t)?"SF":t.charAt(0).toUpperCase();if(av.textContent!==ch)av.textContent=ch;
+      var box=bar.querySelector("div"),cap=bar.querySelector(".l11-cap");if(!cap&&box){cap=document.createElement("div");cap.className="l11-cap";box.appendChild(cap)}});
+    var first=bd.querySelector(".chess-square"),whiteBottom=first&&first.dataset.square==="a8";
+    var cnt={w:{p:0,n:0,b:0,r:0,q:0},b:{p:0,n:0,b:0,r:0,q:0}};
+    bd.querySelectorAll(".piece[data-t]").forEach(function(p){var c=p.classList.contains("w")?"w":"b",t=p.dataset.t;if(cnt[c][t]!=null)cnt[c][t]++});
+    var mat={w:0,b:0};["w","b"].forEach(function(c){Object.keys(VAL).forEach(function(t){mat[c]+=cnt[c][t]*VAL[t]})});
+    function line(taker){ // pieces of the other colour that this colour has taken
+      var other=taker==="w"?"b":"w",s="";["q","r","b","n","p"].forEach(function(t){var n=Math.max(0,START[t]-cnt[other][t]);for(var i=0;i<n;i++)s+=GL[other][t]+"\uFE0E"});
+      var lead=mat[taker]-mat[other];return s+(lead>0?"<b>+"+lead+"</b>":"")}
+    var meC=whiteBottom?"w":"b",opC=whiteBottom?"b":"w";
+    var cb=bot.querySelector(".l11-cap"),ct=top.querySelector(".l11-cap");
+    if(cb){var h=line(meC);if(cb.innerHTML!==h)cb.innerHTML=h}if(ct){var h2=line(opC);if(ct.innerHTML!==h2)ct.innerHTML=h2}
+  }
+  var pend=0;function soon(){if(pend)return;pend=setTimeout(function(){pend=0;try{decorate()}catch(e){}},120)}
+  new MutationObserver(soon).observe(document.body,{childList:true,subtree:true,characterData:true});
+  // ---------- 2. the Play page: board preview on top ----------
+  var START_FEN="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
+  var TYPE={r:"♜",n:"♞",b:"♝",q:"♛",k:"♚",p:"♟"};
+  function previewHTML(){
+    var b=LS("chessnet_board_theme")||"blue",p=LS("chessnet_piece_set")||"cburnett",h="",rows=START_FEN.split("/");
+    rows.forEach(function(row,r){var c=0;row.split("").forEach(function(ch){if(/\d/.test(ch)){for(var k=0;k<+ch;k++){h+='<i class="'+((r+c)%2?"d":"")+'"></i>';c++}return}var low=ch.toLowerCase(),w=ch!==low;var cell='<i class="'+((r+c)%2?"d":"")+'">'+(TYPE[low]?'<span class="piece '+(w?"w":"b")+'" data-t="'+low+'">'+TYPE[low]+"\uFE0E</span>":"")+"</i>";h+=cell;c++})});
+    var name=(LS("chessnet_lichess_name")||"You");
+    return '<div class="l11-pv" data-board="'+b+'" data-pieces="'+p+'"><div class="l11-pvb"><span class="l11-av">?</span>Opponent<span>Finding a player on Lichess</span></div><div class="l11-bd">'+h+'</div><div class="l11-pvb"><span class="l11-av">'+name.charAt(0).toUpperCase()+'</span>'+name.replace(/[<>&"]/g,"")+'</div></div>';
+  }
+  function injectPreview(){
+    var host=document.getElementById("l7-play");if(!host||host.querySelector(".l11-pv"))return;
+    var h=host.querySelector(".l7-h");if(!h)return;h.insertAdjacentHTML("afterend",previewHTML());
+  }
+  var pp=document.getElementById("l7-play")||document.getElementById("quick-match");
+  if(pp){new MutationObserver(function(){injectPreview()}).observe(pp,{childList:true,subtree:true});injectPreview()}
+  // ---------- 3. new look for everyone, once: Lichess blue board and classic Lichess pieces ----------
+})();
+</script>
+
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r6-20261223-0200", busy = false;
+  var BUILD = "r7-20261225-1000", busy = false;
   function offer() { try { window.dispatchEvent(new Event("cn-need-update")); } catch (e) {} }
   function showBar() {
     if (document.getElementById("cn-upd2") || document.getElementById("cn-upd")) return;
