@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r7-20261225-1000">
+<meta name="chessnet-build" content="r8-20261225-1600">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
 try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
@@ -16042,6 +16042,13 @@ function reviewScreen(o, gm, an, color) {
   const countK = (list, k) => list.filter(m => m.k === k).length;
   const myAcc = avgAcc(mine);
   const opAcc = avgAcc(theirs);
+  const estR = c => {
+    const p = gm.players && gm.players[c], r = p && p.rating;
+    const acc = avgAcc(an.moves.filter(m => m.white === (c === "white")));
+    if (!r || acc == null) return "\u2014";
+    const exp = 58 + r * 0.014, d = Math.max(-300, Math.min(300, (acc - exp) * 35));
+    return Math.max(400, Math.round((r + d) / 10) * 10);
+  };
   const keys = ["masterpiece", "brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"];
   const row = k => {
     if (k === "masterpiece" && !countK(mine, k) && !countK(theirs, k)) return "";
@@ -16068,9 +16075,10 @@ function reviewScreen(o, gm, an, color) {
         '<div class="rv-acc-bar" aria-hidden="true"><i style="width:' + (myAcc != null ? Math.min(100, myAcc) : 50) + '%"></i></div>' +
         '<div class="rv-sum-list">' + keys.map(row).join("") + "</div>" +
         '<div class="rv-rating">' +
-          '<div><span>Game rating</span><b class="you">' + safe(rt(me ? "white" : "black")) + "</b></div>" +
-          '<div><span>Game rating</span><b class="opp">' + safe(rt(me ? "black" : "white")) + "</b></div>" +
+          '<div><span>Est. game rating</span><b class="you">' + safe(estR(me ? "white" : "black")) + "</b></div>" +
+          '<div><span>Est. game rating</span><b class="opp">' + safe(estR(me ? "black" : "white")) + "</b></div>" +
         "</div>" +
+        '<p class="rv-estnote">Estimated from accuracy and current rating. It is not an official rating.</p>' +
         (gm.opening && gm.opening.name ? '<p class="rv-open">' + safe(gm.opening.name) + "</p>" : "") +
         '<button type="button" class="rv-start" data-start>Start Review</button>' +
         '<button type="button" class="rv-share" data-share>Share result card</button>' +
@@ -16093,7 +16101,7 @@ function reviewScreen(o, gm, an, color) {
   function paintBoard(startAt) {
     const flip = !me;
     let i = Math.max(0, Math.min(an.moves.length, startAt || 0));
-    let hint = false;
+    let hint = false, retry = null;
     const strip = an.moves.map(m =>
       '<button type="button" class="rv-m" data-i="' + m.i + '"><i style="background:' + (KIND[m.k] || KIND.good)[1] + '"></i>' +
       (m.white ? Math.ceil(m.i / 2) + "." : "") + safe(m.san) + "</button>"
@@ -16114,6 +16122,7 @@ function reviewScreen(o, gm, an, color) {
           '<button type="button" data-n="n">'+ico("next")+'</button>' +
           '<button type="button" data-n="e">'+ico("last")+'</button>' +
         "</div>" +
+        '<div class="rv-act"><button type="button" data-n="x">Explain</button><button type="button" data-n="r" class="rt">Retry</button><button type="button" data-n="k">Next mistake</button></div>' +
         '<div class="rv-mv" data-mv>' + strip + "</div>" +
       "</div>";
 
@@ -16121,7 +16130,7 @@ function reviewScreen(o, gm, an, color) {
 
     const draw = () => {
       const m = i ? an.moves[i - 1] : null;
-      const fen = i ? m.fen : (an.moves[0] ? an.moves[0].before : null);
+      let fen = i ? m.fen : (an.moves[0] ? an.moves[0].before : null);
       const hl = {};
       if (m) {
         const sq = moveSquares(m.before, m.san);
@@ -16131,6 +16140,7 @@ function reviewScreen(o, gm, an, color) {
         const bs = moveSquares(m.before, m.best);
         if (bs) { hl[bs[0]] = "bfrom"; hl[bs[1]] = "bto"; }
       }
+      if (m && retry) { fen = m.before; Object.keys(hl).forEach(k => delete hl[k]); if (retry.from != null) hl[retry.from] = "from"; if (retry.done) { const b2 = moveSquares(m.before, m.best); if (b2) { hl[b2[0]] = "bfrom"; hl[b2[1]] = "bto"; } } }
       const KK = m ? (KIND[m.k] || KIND.good) : null;
       const dsp = ix => (flip ? 63 - ix : ix);
       const ctr = ix => { const d = dsp(ix); return [(d % 8) + 0.5, Math.floor(d / 8) + 0.5]; };
@@ -16153,7 +16163,7 @@ function reviewScreen(o, gm, an, color) {
         return path;
       };
       let svg = "";
-      if (m) {
+      if (m && !retry) {
         const pl = moveSquares(m.before, m.san);
         const showBest = m.best && (hint || badKinds(m.k));
         const bs = showBest ? moveSquares(m.before, m.best) : null;
@@ -16188,10 +16198,16 @@ function reviewScreen(o, gm, an, color) {
         const bad = ["inaccuracy", "mistake", "miss", "blunder"].includes(m.k);
         const evs = (m.cpAfter / 100 >= 0 ? "+" : "-") + (Math.abs(m.cpAfter) >= 9000 ? "M" : Math.abs(m.cpAfter / 100).toFixed(2));
         const nameOf = { masterpiece: "a masterpiece", brilliant: "brilliant", great: "a great move", best: "the best move", excellent: "excellent", good: "good", book: "a book move", inaccuracy: "an inaccuracy", mistake: "a mistake", miss: "a miss", blunder: "a blunder" }[m.k] || m.k;
-        l.innerHTML = '<div class="rv-k rv-coach' + (m.k === "masterpiece" ? " rv-kb" : "") + '"><div class="rv-ch"><span class="rv-ic' + (m.k === "masterpiece" ? " mast" : "") + '" style="background:' + K[1] + '">' + K[0] + "</span><b>" +
+        l.innerHTML = '<div class="rv-k rv-coach' + (m.k === "masterpiece" ? " rv-kb" : "") + '"><div class="rv-ch"><span class="rv-cav" title="Chessnet Coach">&#9822;</span><span class="rv-ic' + (m.k === "masterpiece" ? " mast" : "") + '" style="background:' + K[1] + '">' + K[0] + "</span><b>" +
           safe(m.san) + " is " + nameOf + '</b><em class="rv-ev">' + evs + "</em></div><p>" + safe(coachText(m, who, gm)) + "</p></div>";
         try { window.chessnetDeep && window.chessnetDeep.mount(l, m, me); } catch (e) {}
       }
+      if (m && retry) {
+        const msg = retry.done ? "Yes, " + safe(m.best) + " is the best move here." : retry.msg ? retry.msg : "Find a better move. Tap a piece, then tap where it should go.";
+        l.innerHTML = '<div class="rv-k rv-coach' + (retry.done ? " rv-ok" : "") + '"><div class="rv-ch"><span class="rv-cav">&#9822;</span><b>' + (retry.done ? "Correct!" : "Your turn to try") + '</b></div><p>' + msg + "</p></div>";
+      }
+      const rtb = $('[data-n="r"]', o.body), ok = !!(m && m.best && badKinds(m.k));
+      if (rtb) { rtb.style.display = ok ? "" : "none"; rtb.classList.toggle("on", !!retry); rtb.textContent = retry ? "Stop" : "Retry"; }
       $$(".rv-m", o.body).forEach(b => b.classList.toggle("on", Number(b.dataset.i) === i));
       const on = $(".rv-m.on", o.body);
       if (on && on.parentNode) on.parentNode.scrollLeft = on.offsetLeft - 80;
@@ -16212,12 +16228,24 @@ function reviewScreen(o, gm, an, color) {
           try { if (navigator.vibrate) navigator.vibrate([18, 40, 28]); } catch (e) {}
         }
       }
-      hint = false;
+      hint = false; retry = null;
       draw();
     };
     o.body.onclick = e => {
       const n = e.target.closest("[data-n]");
       const b = e.target.closest(".rv-m");
+      const sqe = retry && !retry.done && e.target.closest("[data-bd] .cn-mb i");
+      if (sqe) {
+        const m = an.moves[i - 1]; if (!m) return;
+        const d = Array.prototype.indexOf.call(sqe.parentNode.children, sqe), ix = flip ? 63 - d : d;
+        if (retry.from == null) { if (sqe.querySelector(".piece")) { retry.from = ix; retry.msg = ""; draw(); } return; }
+        if (ix === retry.from) { retry.from = null; draw(); return; }
+        const bs = m.best ? moveSquares(m.before, m.best) : null, ps = moveSquares(m.before, m.san);
+        if (bs && retry.from === bs[0] && ix === bs[1]) { retry.done = true; try { window.chessnetSound && window.chessnetSound.play("move"); } catch (x) {} }
+        else if (ps && retry.from === ps[0] && ix === ps[1]) { retry.msg = "That is the move you played. Try another one."; retry.from = null; }
+        else { retry.msg = "Not the best move. Try another one, or tap Best move to see it."; retry.from = null; try { if (navigator.vibrate) navigator.vibrate(30); } catch (x) {} }
+        draw(); return;
+      }
       if (b) { go(Number(b.dataset.i)); return; }
       if (!n) return;
       const a = n.dataset.n;
@@ -16226,6 +16254,12 @@ function reviewScreen(o, gm, an, color) {
       else if (a === "n") go(i + 1);
       else if (a === "e") go(an.moves.length);
       else if (a === "h") { hint = !hint; draw(); }
+      else if (a === "x") { const pn = $(".dp", o.body); if (pn) { const bt = $(".dp-btn", pn); if (bt && !$(".dp-ln", pn)) bt.click(); pn.scrollIntoView({ behavior: "smooth", block: "center" }); } }
+      else if (a === "r") { retry = retry ? null : { from: null, msg: "" }; draw(); }
+      else if (a === "k") {
+        const bad = mine.filter(x => badKinds(x.k)), nx = bad.find(x => x.i > i) || bad[0];
+        if (nx) go(nx.i); else { const l2 = $("[data-l]", o.body); if (l2) l2.innerHTML = '<div class="rv-k rv-coach"><div class="rv-ch"><span class="rv-cav">&#9822;</span><b>No mistakes to review</b></div><p>You made no inaccuracies, mistakes or blunders in this game.</p></div>'; }
+      }
     };
     const worst = mine.slice().sort((a, b) => b.loss - a.loss)[0];
     go(worst && worst.loss >= 12 ? worst.i : (startAt || 0));
@@ -20393,10 +20427,21 @@ window.addEventListener("focus",function(){window.cnTheme()});
 })();
 </script>
 
+<style id="l12-css">
+.rv1 .rv-bw{margin:0 calc(var(--nl-pad,16px) * -1);grid-template-columns:14px 1fr;gap:0}
+.rv1 .rv-eb{border-radius:0}
+.rv1 .rv-pl{padding:8px 4px;font-size:14px}
+.rv-cav{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:20px;color:#fff;flex:none;background:linear-gradient(135deg,#f044ad,#922de2);box-shadow:0 3px 10px rgba(146,45,226,.45)}
+.rv-coach.rv-ok{background:#e9fbef}.rv-coach.rv-ok b{color:#14753a}
+.rv-act{display:flex;gap:8px;margin:10px 0 4px}.rv-act button{flex:1;padding:12px 4px;border-radius:12px;border:1px solid #6a4aa8;background:transparent;color:#fff;font-weight:800;font-size:13.5px}
+.rv-act .rt{background:var(--nl-grad,linear-gradient(135deg,#f044ad,#922de2));border-color:transparent}.rv-act .rt.on{background:#fff;color:#120b24}
+.rv-estnote{margin:-4px 0 12px;text-align:center;font-size:11.5px;opacity:.65}
+.rv1 .cn-mb i{cursor:pointer}
+</style>
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r7-20261225-1000", busy = false;
+  var BUILD = "r8-20261225-1600", busy = false;
   function offer() { try { window.dispatchEvent(new Event("cn-need-update")); } catch (e) {} }
   function showBar() {
     if (document.getElementById("cn-upd2") || document.getElementById("cn-upd")) return;
