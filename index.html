@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r8-20261225-1600">
+<meta name="chessnet-build" content="r9-20261225-2100">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
 try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
@@ -1298,18 +1298,6 @@ return '<img class="cn-flag" loading="lazy" alt="" src="https://flagcdn.com/w20/
 @media (prefers-reduced-motion:reduce){.mast,.mast:after{animation:none}}
 </style>
 </head>
-
-
-<script id="cn-theme-boot">
-(function(){try{
-  var b=localStorage.getItem("chessnet_board_theme")||"blue";
-  var p=localStorage.getItem("chessnet_piece_set")||"cburnett";
-  document.documentElement.setAttribute("data-board",b);
-  document.documentElement.setAttribute("data-pieces",p);
-  function onBody(){if(!document.body)return;document.body.setAttribute("data-board",b);document.body.setAttribute("data-pieces",p);}
-  if(document.body)onBody();else document.addEventListener("DOMContentLoaded",onBody);
-}catch(e){}})();
-</script>
 
 <body>
 <div id="cn-splash" aria-label="Chessnet is opening"><img src="/icon-192.png" alt=""><b><span>CHESS</span>NET</b><i></i></div>
@@ -4240,12 +4228,6 @@ loadChessnetSettings();
   function apply() {
     panel.dataset.board = board;
     panel.dataset.pieces = pieces;
-    try {
-      document.documentElement.setAttribute("data-board", board);
-      document.documentElement.setAttribute("data-pieces", pieces);
-      document.body.setAttribute("data-board", board);
-      document.body.setAttribute("data-pieces", pieces);
-    } catch (e) {}
 
     boardBox.querySelectorAll(".theme-option").forEach(button => {
       button.classList.toggle("active", button.dataset.id === board);
@@ -7026,7 +7008,7 @@ function ldNames(a) { return a.slice(0, 2).join(" and ") + (a.length > 2 ? " and
 function computeLadder(members, base, games, tours) {
   const ids = Object.keys(members);
   const st = {};
-  ids.forEach(id => { st[id] = { id: id, name: members[id], obs: [], w: 0, d: 0, l: 0, g: 0, t: 0, beat: [], lost: [], tl: [] }; });
+  ids.forEach(id => { st[id] = { id: id, name: members[id], obs: [], w: 0, d: 0, l: 0, g: 0, t: 0, beat: [], lost: [], tl: [], pfo: [] }; });
   games.forEach(x => {
     if (!st[x.white] || !st[x.black] || base[x.white] == null || base[x.black] == null) return;
     const aw = x.result === "w" ? 1 : x.result === "d" ? 0.5 : 0;
@@ -7040,16 +7022,22 @@ function computeLadder(members, base, games, tours) {
   (tours || []).forEach(t => {
     const o = (t.order_ids || []).filter(id => st[id] && base[id] != null);
     if (o.length < 2) return;
-    const w = Math.min(1, 3 / (o.length - 1));
+    const rec = Math.max(0.35, Math.pow(0.5, Math.max(0, (Date.now() - (t.at || Date.now())) / 86400000) / 45));
+    const w = Math.min(1, 3 / (o.length - 1)) * rec;
     o.forEach((a, i) => {
-      st[a].t++; st[a].tl.push({ name: t.name, pos: i + 1, of: o.length });
+      const pf = t.pf && t.pf[a];
+      const hi = o.slice(i + 1).filter(b => base[b] > base[a]).length, lo = o.slice(0, i).filter(b => base[b] < base[a]).length;
+      st[a].t++; st[a].tl.push({ name: t.name, pos: i + 1, of: o.length, at: t.at || 0, pf: pf || 0, hi: hi, lo: lo });
+      if (pf) st[a].pfo.push({ d: Math.max(-300, Math.min(300, pf - base[a])), w: rec });
       o.forEach((b, j) => { if (i !== j) st[a].obs.push({ opp: base[b], a: i < j ? 1 : 0, w: w }); });
     });
   });
   const rows = ids.map(id => {
     const s = st[id], pts = s.g + 2 * s.t;
     const ranked = base[id] != null && pts >= LD_NEEDED;
-    s.strength = base[id] != null ? base[id] + ldEstimate(base[id], s.obs) : null;
+    let dPair = base[id] != null ? ldEstimate(base[id], s.obs) : 0, dPerf = 0;
+    if (s.pfo.length) { const sw = s.pfo.reduce((t, x) => t + x.w, 0); dPerf = s.pfo.reduce((t, x) => t + x.w * x.d, 0) / (sw + 3); }
+    s.strength = base[id] != null ? base[id] + Math.max(-250, Math.min(250, s.pfo.length ? (dPair + dPerf) / 2 : dPair)) : null;
     s.ranked = ranked; s.pts = pts;
     return s;
   });
@@ -7061,17 +7049,16 @@ function computeLadder(members, base, games, tours) {
   startOrder.forEach((r, i) => { start[r.id] = i + 1; });
   const nm = id => (st[id] ? st[id].name : id);
   const out = rk.map(r => {
-    const reasons = [], move = start[r.id] - pos[r.id];
-    const up = [...new Set(r.beat)].filter(o => pos[o] && pos[o] < pos[r.id]).map(nm);
-    const down = [...new Set(r.lost)].filter(o => pos[o] && pos[o] > pos[r.id]).map(nm);
-    if (move > 0) reasons.push("Up " + move + " place" + (move > 1 ? "s" : "") + " since the start. " + r.w + " win" + (r.w === 1 ? "" : "s") + (r.d ? ", " + r.d + " draw" + (r.d > 1 ? "s" : "") : "") + " and " + r.l + " loss" + (r.l === 1 ? "" : "es") + " in rated games against group members.");
-    else if (move < 0) reasons.push("Down " + (-move) + " place" + (move < -1 ? "s" : "") + " since the start. " + r.w + " win" + (r.w === 1 ? "" : "s") + (r.d ? ", " + r.d + " draw" + (r.d > 1 ? "s" : "") : "") + " and " + r.l + " loss" + (r.l === 1 ? "" : "es") + " against group members.");
-    else reasons.push("Holding the same place as at the start. " + r.w + " win" + (r.w === 1 ? "" : "s") + ", " + r.d + " draw" + (r.d === 1 ? "" : "s") + ", " + r.l + " loss" + (r.l === 1 ? "" : "es") + " against group members.");
-    if (up.length) reasons.push("Beat " + ldNames(up) + ", who " + (up.length > 1 ? "are" : "is") + " ranked above.");
-    if (down.length) reasons.push("Lost to " + ldNames(down) + ", who " + (down.length > 1 ? "are" : "is") + " ranked below.");
-    r.tl.forEach(t => reasons.push(ldOrd(t.pos) + " of " + t.of + " group members in " + t.name + "."));
-    if (r.g < 6) reasons.push((r.g ? "Only " + r.g + " game" + (r.g === 1 ? "" : "s") + " counted so far" : "Based on tournament results so far") + ", so the position moves slowly until more are played.");
-    else reasons.push("A single result rarely changes this order. It follows all the results so far.");
+    const reasons = [], tl = r.tl.slice().sort((x, y) => y.at - x.at);
+    if (tl.length) {
+      const best = tl.slice().sort((x, y) => x.pos / x.of - y.pos / y.of || y.of - x.of)[0];
+      reasons.push("Best result: " + ldOrd(best.pos) + " of " + best.of + " in " + best.name + (best.pf ? ", playing around " + Math.round(best.pf) : "") + ".");
+      const hi = tl.reduce((t, x) => t + x.hi, 0), lo = tl.reduce((t, x) => t + x.lo, 0);
+      if (hi || lo) reasons.push((hi ? "Finished above " + hi + " higher-rated player" + (hi === 1 ? "" : "s") : "Finished") + (hi && lo ? " and " : "") + (lo ? (hi ? "" : " ") + "behind " + lo + " lower-rated player" + (lo === 1 ? "" : "s") : "") + ".");
+      if (tl.length > 1) reasons.push("Latest: " + tl.slice(0, 2).map(x => ldOrd(x.pos) + " of " + x.of).join(", then ") + ".");
+    }
+    if (r.g) reasons.push(r.w + " win" + (r.w === 1 ? "" : "s") + ", " + r.d + " draw" + (r.d === 1 ? "" : "s") + " and " + r.l + " loss" + (r.l === 1 ? "" : "es") + " against group members.");
+    if (r.pts < 6) reasons.push("Based on " + (r.t ? r.t + " tournament" + (r.t === 1 ? "" : "s") : "a few games") + " so far, so this spot can still move.");
     return { user_id: r.id, name: r.name, rank: pos[r.id], start_rank: start[r.id], ranked: true, games: r.g, wins: r.w, draws: r.d, losses: r.l, reasons: reasons, need: 0, tours: r.t };
   });
   const rest = rows.filter(r => !r.ranked).sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name)).map(r => ({
@@ -7081,7 +7068,7 @@ function computeLadder(members, base, games, tours) {
   }));
   return out.concat(rest);
 }
-  const LD_KEY = "chessnet_ladder_tours_v1";
+  const LD_KEY = "chessnet_ladder_tours_v2";
   let localTours = {}, localRows = {}, localBusy = false, localMsg = "", localAt = 0, localTried = false, localErr = "", localPause = 0;
   try { localTours = JSON.parse(localStorage.getItem(LD_KEY) || "{}") || {}; } catch (e) { localTours = {}; }
   const swissSpeed = c => { if (!c) return null; const t = c.limit + 40 * (c.increment || 0); return t < 30 ? null : t < 180 ? "bullet" : t < 480 ? "blitz" : t < 1500 ? "rapid" : null; };
@@ -7096,15 +7083,15 @@ function computeLadder(members, base, games, tours) {
     ["rapid", "blitz", "bullet"].forEach(p => {
       const base = {};
       members.forEach(m => { const x = m.perfs && m.perfs[p]; if (x && x.games > 0 && Number.isFinite(x.rating)) base[m.id] = x.rating; });
-      const tours = Object.keys(localTours).map(k => localTours[k]).filter(t => t.perf === p).map(t => ({ name: t.name, order_ids: t.order }));
+      const tours = Object.keys(localTours).map(k => localTours[k]).filter(t => t.perf === p).map(t => ({ name: t.name, order_ids: t.order, at: t.at, pf: t.pf }));
       localRows[p] = computeLadder(names, base, [], tours).map(r => Object.assign(r, {
         week_start: LD_START,
-        reasons: (r.reasons || []).map(x => x.replace(/\. \d+ wins?.*$/, ".").replace("since the start", "compared with where their rating would put them").replace("the same place as at the start", "the same place as their rating order"))
+        reasons: r.reasons || []
       }));
     });
     try {
       const lr = combineWeekly(localRows), mine = lr.find(r => r.user_id === myLichess), tot = lr.filter(r => r.rank).length;
-      if (mine) localStorage.setItem("chessnet_ladder_me_v1", JSON.stringify(mine.rank ? { rank: mine.rank, total: tot, start: mine.start_rank, why: ((mine.reasons || [])[0] || "").replace(/^(Rapid|Blitz|Bullet): /, ""), at: Date.now() } : { rank: 0, total: tot, hint: mine.hint || "", at: Date.now() }));
+      if (mine) localStorage.setItem("chessnet_ladder_me_v1", JSON.stringify(mine.rank ? { rank: mine.rank, total: tot, start: mine.start_rank, why: ((mine.reasons || [])[0] || "").replace(/^(Rapid|Blitz|Bullet)?\|/, ""), at: Date.now() } : { rank: 0, total: tot, hint: mine.hint || "", at: Date.now() }));
       window.__cnLadder = lr; window.dispatchEvent(new Event("cn-ladder"));
     } catch (e) {}
     if (tab === "rankings" && rview === "strength") renderRankings();
@@ -7132,7 +7119,7 @@ function computeLadder(members, base, games, tours) {
         if (res.status === 429) { localPause = Date.now() + 65000; setTimeout(loadLocal, 66000); break; }
         if (!res.ok) continue;
         const list = ndjson(await res.text());
-        localTours[t.id] = { perf: t.perf, name: t.name, at: t.at, order: list.sort((a, b) => a.rank - b.rank).map(x => String(x.username || "").toLowerCase()) };
+        localTours[t.id] = { perf: t.perf, name: t.name, at: t.at, order: list.sort((a, b) => a.rank - b.rank).map(x => String(x.username || "").toLowerCase()), pf: Object.fromEntries(list.filter(x => x.performance > 0).map(x => [String(x.username || "").toLowerCase(), x.performance])) };
         try { localStorage.setItem(LD_KEY, JSON.stringify(localTours)); } catch (e) {}
         if (n % 4 === 0) applyLocal();
       }
@@ -7157,7 +7144,9 @@ function computeLadder(members, base, games, tours) {
         u.wins += r.wins || 0; u.draws += r.draws || 0; u.losses += r.losses || 0; u.tours += r.tours || 0;
         if (r.ranked) {
           u.pos.push(r.rank / n); u.start.push((r.start_rank || r.rank) / n);
-          (r.reasons || []).slice(0, 2).forEach(x => u.reasons.push(perfNames[p] + ": " + x));
+          const rs = (r.reasons || []).filter(x => !/can still move/.test(x));
+          if ((r.reasons || []).length > rs.length) u.few = true;
+          if (rs.length) u.reasons.push(perfNames[p] + "|" + rs.slice(0, 2).join(" "));
         } else if (!u.hint) u.hint = (r.reasons || [])[0] || "";
       });
     });
@@ -7165,6 +7154,7 @@ function computeLadder(members, base, games, tours) {
     const all = Object.keys(by).map(k => {
       const u = by[k];
       u.ranked = u.pos.length > 0;
+      if (u.few) u.reasons.push("|Some of this comes from only a few tournaments, so the spot can still move.");
       u.score = u.ranked ? avg(u.pos) : 9;
       u.sscore = u.start.length ? avg(u.start) : 9;
       u.games = u.wins + u.draws + u.losses + u.tours;
@@ -7186,7 +7176,7 @@ function computeLadder(members, base, games, tours) {
     note.style.display = "block";
     const tt = body.querySelector(".rk-title"); if (tt) tt.textContent = "Strength Ladder";
     const ranked = rows.filter(r => r.ranked), rest = rows.filter(r => !r.ranked);
-    const why = r => '<div class="wk-why" hidden data-for="' + safe(r.user_id) + '">' + (r.reasons || []).map(x => "<p>" + safe(x) + "</p>").join("") + "</div>";
+    const why = r => '<div class="wk-why" hidden data-for="' + safe(r.user_id) + '">' + (r.reasons || []).map(x => { const k = x.indexOf("|"); return k >= 0 && k < 8 ? "<p>" + (k ? '<span class="wk-pf">' + safe(x.slice(0, k)) + "</span> " : "") + safe(x.slice(k + 1)) + "</p>" : "<p>" + safe(x) + "</p>"; }).join("") + "</div>";
     const moveOf = r => (r.start_rank || r.rank) - r.rank;
     // rating rank: members ordered by the average of their Rapid, Blitz and Bullet ratings (only used to compare positions)
     const rrank = {};
@@ -7984,12 +7974,6 @@ function computeLadder(members, base, games, tours) {
   function apply() {
     panel.dataset.board = chosen.board;
     panel.dataset.pieces = chosen.pieces;
-    try {
-      document.documentElement.setAttribute("data-board", chosen.board);
-      document.documentElement.setAttribute("data-pieces", chosen.pieces);
-      document.body.setAttribute("data-board", chosen.board);
-      document.body.setAttribute("data-pieces", chosen.pieces);
-    } catch (e) {}
     [[boardBox, chosen.board], [pieceBox, chosen.pieces]].forEach(pair => {
       pair[0].querySelectorAll(".theme-option").forEach(b =>
         b.classList.toggle("active", b.dataset.id === pair[1]));
@@ -13326,6 +13310,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   try { db.auth.onAuthStateChange(() => setTimeout(() => { first = true; tick(); }, 0)); } catch (e) {}
 })();
 </script>
+</script>
 <script>
 // CHESSNET NEW LOOK: builds the new Home, clock squares, podium, tickets and Settings list
 (function () {
@@ -13995,7 +13980,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
       paintPlayers(); return false;
     };
     let failN = 0, last = Date.now(), resyncing = false;
-    const resync = async () => { if (resyncing || seq !== wSeq) return; resyncing = true; try { const g = await exp(); failN = 0; if (ingest(g)) return true; } catch (e) { failN++; if (!S.loaded && failN >= 10) { msg('Could not load this game. It may have just ended. <button type="button" class="nl-go" id="nlw-retry">Try again</button>', "load"); const bt = $("#nlw-retry", W); if (bt) bt.onclick = () => watchGame(id, tv); } } finally { resyncing = false; } return false; };
+    const resync = async () => { if (resyncing || seq !== wSeq) return; resyncing = true; try { const g = await exp(); failN = 0; if (ingest(g)) return true; } catch (e) { failN++; if (!S.loaded && failN >= 4) { msg('Could not load this game. It may have just ended. <button type="button" class="nl-go" id="nlw-retry">Try again</button>', "load"); const bt = $("#nlw-retry", W); if (bt) bt.onclick = () => watchGame(id, tv); } } finally { resyncing = false; } return false; };
     if (await resync()) { if (tv) setTimeout(() => { if (seq === wSeq) watchTV(); }, 9000); return; }
     // the live feed brings each move the moment it is played
     (async () => {
@@ -15269,33 +15254,11 @@ function coachText(m, who, gm) {
 function advText(cp) { return Math.abs(cp) < 30 ? "Equal" : (cp > 0 ? "White" : "Black") + " +" + (Math.abs(cp) >= 9000 ? "M" : (Math.abs(cp) / 100).toFixed(1)); }
 function miniBoard(fen, flip, hl) {
   const rows = (fen || "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR").split(" ")[0].split("/");
-  const grid = [];
-  for (let r = 0; r < 8; r++) {
-    const row = [];
-    let c = 0;
-    for (const ch of (rows[r] || "")) {
-      if (/\d/.test(ch)) { for (let i = 0; i < +ch; i++) row[c++] = ""; }
-      else row[c++] = ch;
-    }
-    while (row.length < 8) row.push("");
-    grid.push(row);
-  }
-  const ranks = flip ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
-  const files = flip ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
+  let sq = [];
+  rows.forEach((row, r) => { let c = 0; for (const ch of row) { if (/\d/.test(ch)) { for (let i = 0; i < +ch; i++) { sq.push([r, c++, ""]); } } else sq.push([r, c++, ch]); } });
+  if (flip) sq = sq.reverse().map(x => x);
   let ps = "space"; try { ps = localStorage.getItem("chessnet_piece_set") || "space"; } catch (e) {}
-  let html = '<div class="cn-mb" data-pieces="' + ps + '">';
-  ranks.forEach(function (r) {
-    files.forEach(function (f) {
-      const ch = grid[r][f] || "";
-      const dark = (r + f) % 2 === 1;
-      const idx = r * 8 + f;
-      const extra = (hl && hl[idx]) ? (" " + hl[idx]) : "";
-      html += '<i class="' + (dark ? "d" : "l") + extra + '">' +
-        (ch ? '<b class="piece ' + (ch === ch.toLowerCase() ? "b" : "w") + '" data-t="' + ch.toLowerCase() + '">' + (GLY[ch.toLowerCase()] || "") + "</b>" : "") +
-        "</i>";
-    });
-  });
-  return html + "</div>";
+  return '<div class="cn-mb" data-pieces="' + ps + '">' + sq.map(x => '<i class="' + ((x[0] + x[1]) % 2 ? "d" : "l") + ((hl && hl[x[0] * 8 + x[1]]) ? " " + hl[x[0] * 8 + x[1]] : "") + '">' + (x[2] ? '<b class="piece ' + (x[2] === x[2].toLowerCase() ? "b" : "w") + '" data-t="' + x[2].toLowerCase() + '">' + GLY[x[2].toLowerCase()] + "</b>" : "") + "</i>").join("") + "</div>";
 }
 window.cnMiniBoard = miniBoard;
 function evalBar(cp, src) {
@@ -16223,7 +16186,10 @@ function reviewScreen(o, gm, an, color) {
         }
         svg = '<svg class="rv-ar" viewBox="0 0 8 8">' + g + "</svg>";
       }
-      $("[data-bd]", o.body).innerHTML = '<div class="rv-board-wrap" style="position:relative;width:100%">' + miniBoard(fen, flip, hl) + svg + "</div>";
+      $("[data-bd]", o.body).innerHTML = miniBoard(
+        fen, flip,
+        flip ? Object.fromEntries(Object.entries(hl).map(([k, v]) => [63 - Number(k), v])) : hl
+      ) + svg;
       const cp = i ? m.cpAfter : (an.cps && an.cps[0]) || 0;
       const w = winPct(cp);
       const eb = $("[data-eb]", o.body);
@@ -18706,12 +18672,12 @@ window.addEventListener("focus",function(){window.cnTheme()});
 <style>
 .cn-mb{background:var(--cnt-bg,transparent)}
 .cn-mb .l{background:var(--cnt-l,#b9a6dd)}.cn-mb .d{background:var(--cnt-d,#6b4ba3)}
-.cn-mb .wh,.cn-mb .piece.w{color:var(--cnt-wc,#fff);-webkit-text-stroke:var(--cnt-wsw,0) var(--cnt-wsc,transparent);text-shadow:var(--cnt-wsh,0 0 1px #000)}
-.cn-mb .bk,.cn-mb .piece.b{color:var(--cnt-bc,#17102a);-webkit-text-stroke:var(--cnt-bsw,0) var(--cnt-bsc,transparent);text-shadow:var(--cnt-bsh,none)}
+.cn-mb .wh{color:var(--cnt-wc,#fff);-webkit-text-stroke:var(--cnt-wsw,0) var(--cnt-wsc,transparent);text-shadow:var(--cnt-wsh,0 0 1px #000)}
+.cn-mb .bk{color:var(--cnt-bc,#17102a);-webkit-text-stroke:var(--cnt-bsw,0) var(--cnt-bsc,transparent);text-shadow:var(--cnt-bsh,none)}
 .nlw-b{background:var(--cnt-bg,transparent)}
 .nlw-b i.l{background:var(--cnt-l,#e8dcff)}.nlw-b i.d{background:var(--cnt-d,#7a5cc0)}
-.nlw-b i.w,.nlw-b .piece.w{color:var(--cnt-wc,#fff);-webkit-text-stroke:var(--cnt-wsw,0) var(--cnt-wsc,transparent);text-shadow:var(--cnt-wsh,0 1px 2px #000)}
-.nlw-b i.k,.nlw-b .piece.b{color:var(--cnt-bc,#150d28);-webkit-text-stroke:var(--cnt-bsw,0) var(--cnt-bsc,transparent);text-shadow:var(--cnt-bsh,none)}
+.nlw-b i.w{color:var(--cnt-wc,#fff);-webkit-text-stroke:var(--cnt-wsw,0) var(--cnt-wsc,transparent);text-shadow:var(--cnt-wsh,0 1px 2px #000)}
+.nlw-b i.k{color:var(--cnt-bc,#150d28);-webkit-text-stroke:var(--cnt-bsw,0) var(--cnt-bsc,transparent);text-shadow:var(--cnt-bsh,none)}
 </style>
 <style>
 /* one clean board: equal squares, sized by the board width, your chosen pieces */
@@ -20480,10 +20446,14 @@ window.addEventListener("focus",function(){window.cnTheme()});
 .rv-estnote{margin:-4px 0 12px;text-align:center;font-size:11.5px;opacity:.65}
 .rv1 .cn-mb i{cursor:pointer}
 </style>
+<style id="l13-css">
+#hub-list[data-wk] .l8-rw .wk-why p{font-weight:400;font-size:12.5px;line-height:1.55;color:#cbbfe3;margin:3px 0}
+#hub-list[data-wk] .wk-pf{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#a58bd6;margin-right:4px}
+</style>
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r8-20261225-1600", busy = false;
+  var BUILD = "r9-20261225-2100", busy = false;
   function offer() { try { window.dispatchEvent(new Event("cn-need-update")); } catch (e) {} }
   function showBar() {
     if (document.getElementById("cn-upd2") || document.getElementById("cn-upd")) return;
@@ -20521,21 +20491,5 @@ window.addEventListener("focus",function(){window.cnTheme()});
   setInterval(check, 120000);
 })();
 </script>
-
-<style id="cn-fix-board-ar">
-.rv-board-wrap{position:relative;width:100%}
-.rv-board-wrap .cn-mb{max-width:100%!important;width:100%}
-.rv-board-wrap .rv-ar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
-/* Theme inheritance for watch + mini boards */
-html[data-pieces] .cn-mb .piece.w, body[data-pieces] .cn-mb .piece.w,
-html[data-pieces] .nlw-b .piece.w, body[data-pieces] .nlw-b .piece.w{color:var(--cnt-wc, #fff)}
-html[data-pieces] .cn-mb .piece.b, body[data-pieces] .cn-mb .piece.b,
-html[data-pieces] .nlw-b .piece.b, body[data-pieces] .nlw-b .piece.b{color:var(--cnt-bc, #150d28)}
-html[data-board] .cn-mb .l, body[data-board] .cn-mb .l,
-html[data-board] .nlw-b i.l, body[data-board] .nlw-b i.l{background:var(--cnt-l, #dee3e6)}
-html[data-board] .cn-mb .d, body[data-board] .cn-mb .d,
-html[data-board] .nlw-b i.d, body[data-board] .nlw-b i.d{background:var(--cnt-d, #8ca2ad)}
-</style>
-
 </body>
 </html>
