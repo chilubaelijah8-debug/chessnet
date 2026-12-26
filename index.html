@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r10-20261226-1300">
+<meta name="chessnet-build" content="r11-20261227-0100">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
 try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
@@ -7108,17 +7108,129 @@ function computeLadder(members, base, games, tours) {
     if (!res.ok) throw new Error("Lichess " + res.status);
     return ndjson(await res.text());
   }
-  function applyLocal() {
-    const names = {}; members.forEach(m => { names[m.id] = m.username; });
-    ["rapid", "blitz", "bullet"].forEach(p => {
-      const base = {};
-      members.forEach(m => { const x = m.perfs && m.perfs[p]; if (x && x.games > 0 && Number.isFinite(x.rating)) base[m.id] = x.rating; });
-      const tours = Object.keys(localTours).map(k => localTours[k]).filter(t => t.perf === p).map(t => ({ name: t.name, order_ids: t.order, at: t.at, pf: t.pf }));
-      localRows[p] = computeLadder(names, base, [], tours).map(r => Object.assign(r, {
-        week_start: LD_START,
-        reasons: r.reasons || []
-      }));
+  // ---------- Strength index: what happened in real games between members ----------
+  // Every member starts from their own Lichess ratings. Each game between two members then moves them up or down
+  // only as far as the result was a surprise (expected-score model). Newer games count more, speeds are weighed by
+  // how reliable they are, repeat pairings count less, and few games means the position stays close to the rating.
+  const LD_GKEY = "chessnet_ladder_games_v1", LD_MINPTS = 5;
+  let localGames = {}, localIds = [], localFound = 0;
+  try { const o = JSON.parse(localStorage.getItem(LD_GKEY) || "{}"); localGames = o.t || {}; localIds = o.ids || []; } catch (e) { localGames = {}; localIds = []; }
+  const gSave = () => { try { localStorage.setItem(LD_GKEY, JSON.stringify({ ids: localIds, t: localGames })); } catch (e) {} };
+  const gIdx = u => { u = String(u || "").toLowerCase(); let i = localIds.indexOf(u); if (i < 0) { localIds.push(u); i = localIds.length - 1; } return i; };
+  function ldFit(asOf) {
+    const FW = { rapid: 1, blitz: 0.85, bullet: 0.65 }, K = Math.log(10) / 400, SIG = 125, DAY = 86400000;
+    const P = {};
+    members.forEach(m => {
+      const R = {}; let n = 0, sum = 0;
+      ["rapid", "blitz", "bullet"].forEach(f => { const x = m.perfs && m.perfs[f]; if (x && x.games > 0 && Number.isFinite(x.rating)) { R[f] = x.rating; sum += x.rating; n++; } });
+      if (!n) return;
+      const rb = sum / n, o = {}; Object.keys(R).forEach(f => { o[f] = R[f] - rb; });
+      P[m.id] = { id: m.id, name: m.username, rb: rb, o: o, d: 0, h: 0, nG: 0, nTp: 0, gm: [], tours: {} };
     });
+    const G = [], PS = [], hasGames = {};
+    Object.keys(localGames).forEach(tid => {
+      const T = localGames[tid]; if (!T || !T.g || !T.g.length || T.a > asOf) return;
+      hasGames[tid] = 1;
+      const rec = Math.max(0.15, Math.pow(0.5, (asOf - T.a) / DAY / 40)), pc = {};
+      const key = (a, b) => (a < b ? a + "~" + b : b + "~" + a);
+      T.g.forEach(x => { const a = localIds[x[0]], b = localIds[x[1]]; if (P[a] && P[b]) pc[key(a, b)] = (pc[key(a, b)] || 0) + 1; });
+      T.g.forEach(x => {
+        const a = localIds[x[0]], b = localIds[x[1]]; if (!P[a] || !P[b]) return;
+        let s = x[2]; if (x[3] != null && x[4] != null) s = 0.7 * s + 0.3 * Math.max(0, Math.min(1, 0.5 + (x[3] - x[4]) / 50));
+        G.push({ a: a, b: b, s: s, r: x[2], f: T.p, w: (FW[T.p] || 0.8) * rec / Math.sqrt(pc[key(a, b)]), t: T.a, tid: tid, real: 1 });
+      });
+    });
+    Object.keys(localTours).forEach(tid => {
+      const T = localTours[tid]; if (hasGames[tid] || !T || T.at > asOf) return;
+      const o = (T.order || []).filter(id => P[id]); if (o.length < 2) return;
+      const rec = Math.max(0.15, Math.pow(0.5, (asOf - T.at) / DAY / 40)), w0 = 0.45 * Math.min(1, 3 / (o.length - 1)) * rec * (FW[T.perf] || 0.8);
+      o.forEach((a, i) => {
+        P[a].nTp++; P[a].tours[tid] = { name: T.name, pos: i + 1, of: o.length, at: T.at };
+        const pf = T.pf && T.pf[a]; if (pf) PS.push({ p: a, d: Math.max(-300, Math.min(300, pf - (P[a].rb + (P[a].o[T.perf] || 0)))), w: rec * 0.5 });
+        for (let j = i + 1; j < o.length; j++) G.push({ a: a, b: o[j], s: 1, r: 1, f: T.perf, w: w0, t: T.at, tid: tid, real: 0 });
+      });
+    });
+    const ids = Object.keys(P), sg2 = SIG * SIG;
+    for (let it = 0; it < 40; it++) {
+      const g = {}, h = {}; ids.forEach(id => { g[id] = -P[id].d / sg2; h[id] = 1 / sg2; });
+      G.forEach(x => {
+        const A = P[x.a], B = P[x.b];
+        const E = 1 / (1 + Math.pow(10, ((B.rb + (B.o[x.f] || 0) + B.d) - (A.rb + (A.o[x.f] || 0) + A.d)) / 400));
+        const r = x.w * K * (x.s - E), q = x.w * K * K * E * (1 - E);
+        g[x.a] += r; g[x.b] -= r; h[x.a] += q; h[x.b] += q;
+      });
+      PS.forEach(x => { g[x.p] += x.w * (x.d - P[x.p].d) / 22500; h[x.p] += x.w / 22500; });
+      let mv = 0;
+      ids.forEach(id => { const st = 0.6 * g[id] / h[id]; P[id].d = Math.max(-300, Math.min(300, P[id].d + st)); P[id].h = h[id]; mv = Math.max(mv, Math.abs(st)); });
+      if (mv < 0.05) break;
+    }
+    G.forEach(x => { if (!x.real) return; P[x.a].nG++; P[x.b].nG++; P[x.a].gm.push({ o: x.b, s: x.r, t: x.t, tid: x.tid }); P[x.b].gm.push({ o: x.a, s: 1 - x.r, t: x.t, tid: x.tid }); });
+    ids.forEach(id => { const p = P[id]; p.pts = p.nG + 2 * p.nTp; p.ranked = p.pts >= LD_MINPTS; p.se = 1 / Math.sqrt(p.h); p.score = p.rb + p.d - 0.35 * p.se; });
+    return { P: P, G: G, ids: ids, hasGames: hasGames };
+  }
+  window.__cnLd = { fit: ldFit, games: localGames, ids: localIds, build: () => ldBuild() };
+  function ldBuild() {
+    const now = Date.now(), cur = ldFit(now), old = ldFit(now - 7 * 86400000), P = cur.P;
+    const order = F => F.ids.filter(id => F.P[id].ranked).sort((a, b) => F.P[b].score - F.P[a].score || F.P[b].pts - F.P[a].pts || F.P[a].name.localeCompare(F.P[b].name));
+    const rk = {}, rk0 = {}; order(cur).forEach((id, i) => { rk[id] = i + 1; }); order(old).forEach((id, i) => { rk0[id] = i + 1; });
+    const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+    const rows = [];
+    order(cur).forEach(id => {
+      const p = P[id], gm = p.gm, reasons = [];
+      let W = 0, D = 0, L = 0; gm.forEach(x => { if (x.s === 1) W++; else if (x.s === 0) L++; else D++; });
+      if (gm.length) reasons.push("Won " + W + ", drew " + D + " and lost " + L + " against group members.");
+      const wins = gm.filter(x => x.s === 1 && rk[x.o]), up = wins.filter(x => rk[x.o] < rk[id]);
+      if (up.length) { const best = up.slice().sort((x, y) => rk[x.o] - rk[y.o])[0], n = new Set(up.map(x => x.o)).size; reasons.push("Beat " + plural(n, "player") + " ranked above them. Best win: " + P[best.o].name + " (#" + rk[best.o] + ").");
+      } else if (wins.length && rk[id] > 1) reasons.push("Wins so far came against players ranked below them."); else if (rk[id] === 1) reasons.push("Leads the ladder.");
+      const bad = gm.filter(x => x.s === 0 && rk[x.o] && rk[x.o] >= rk[id] + 6).sort((x, y) => rk[y.o] - rk[x.o])[0];
+      if (bad) reasons.push("Lost to " + P[bad.o].name + " (#" + rk[bad.o] + "), who is ranked well below.");
+      if (gm.length) {
+        const last = gm.reduce((m, x) => (x.t > m ? x.t : m), 0), lt = gm.filter(x => x.t === last), tn = (localGames[lt[0].tid] && localTours[lt[0].tid] && localTours[lt[0].tid].name) || "";
+        let w = 0, d = 0, l = 0; lt.forEach(x => { if (x.s === 1) w++; else if (x.s === 0) l++; else d++; });
+        if (tn && gm.some(x => x.t !== last)) reasons.push("Latest tournament, " + tn + ": won " + w + ", drew " + d + ", lost " + l + ".");
+      } else { const tl = Object.keys(p.tours).map(k => p.tours[k]).sort((x, y) => x.pos / x.of - y.pos / y.of)[0]; if (tl) reasons.push("Best finish: " + ldOrd(tl.pos) + " of " + tl.of + " in " + tl.name + "."); }
+      if (p.d > 45) reasons.push("Results are better than their rating suggests."); else if (p.d < -45) reasons.push("Results are weaker than their rating suggests.");
+      const mv = (rk0[id] || rk[id]) - rk[id];
+      if (mv) reasons.push((mv > 0 ? "Up " : "Down ") + plural(Math.abs(mv), "place") + " in the last 7 days.");
+      if (p.nG < 12) reasons.push("Only " + plural(p.nG || p.nTp, p.nG ? "game" : "tournament") + " so far, so this spot can still move.");
+      rows.push({ user_id: id, name: p.name, rank: rk[id], start_rank: rk0[id] || rk[id], ranked: true, games: p.nG, wins: W, draws: D, losses: L, tours: p.nTp, reasons: reasons.slice(0, 5), need: 0, week_start: LD_START });
+    });
+    members.forEach(m => {
+      if (rk[m.id]) return; const p = P[m.id];
+      rows.push({ user_id: m.id, name: m.username, rank: null, start_rank: null, ranked: false, games: p ? p.nG : 0, wins: 0, draws: 0, losses: 0, tours: p ? p.nTp : 0, week_start: LD_START,
+        reasons: [!p ? "No rated games on Lichess yet." : "Play " + plural(Math.max(1, LD_MINPTS - p.pts), "more game") + " against group members to be ranked (" + (p.nG || 0) + " so far)."], need: p ? Math.max(1, LD_MINPTS - p.pts) : LD_MINPTS });
+    });
+    const nTours = Object.keys(cur.hasGames).length;
+    const doneG = Object.keys(localGames).filter(k => localGames[k] && ((localGames[k].g && localGames[k].g.length) || localGames[k].none)).length;
+    rows.v2 = true; rows.meta = { games: cur.G.filter(x => x.real).length, tours: nTours, pending: Math.max(0, localFound - doneG), found: localFound };
+    return rows;
+  }
+  async function ldGames(found) {
+    const pend = found.filter(t => { const g = localGames[t.id]; return !g || (g.none && Date.now() - (g.c || 0) > 86400000); }).sort((a, b) => b.at - a.at);
+    const t0 = Date.now(); let n = 0;
+    for (const t of pend) {
+      if (Date.now() < localPause) break;
+      if (Date.now() - t0 > 170000) { setTimeout(() => { if (tab === "rankings") loadLocal(); }, 30000); break; }
+      n++; localMsg = "Reading games from " + t.name + " (" + n + " of " + pend.length + ")...";
+      if (tab === "rankings" && rview === "strength") { const nt = body.querySelector("#hub-note"); if (nt && !body.querySelector("#hub-list [data-row]")) nt.textContent = localMsg; }
+      let res; try { res = await fetch(API + "/api/" + t.kind + "/" + t.id + "/games?moves=false&tags=false&clocks=false&evals=false&opening=false&accuracy=true", { headers: headers({ Accept: "application/x-ndjson" }) }); } catch (e) { continue; }
+      if (res.status === 429) { localPause = Date.now() + 65000; setTimeout(loadLocal, 66000); break; }
+      if (!res.ok) { localGames[t.id] = { a: t.at, p: t.perf, g: [], none: 1, c: Date.now() }; continue; }
+      const out = [];
+      ndjson(await res.text()).forEach(x => {
+        if (!x || !x.players || (x.variant && x.variant !== "standard")) return;
+        const st = String(x.status || ""); if (/aborted|noStart|unknownFinish|cheat/.test(st)) return;
+        const W = x.players.white, B = x.players.black, wu = W && W.user && (W.user.id || W.user.name), bu = B && B.user && (B.user.id || B.user.name); if (!wu || !bu) return;
+        const s = x.winner === "white" ? 1 : x.winner === "black" ? 0 : /draw|stalemate/.test(st) ? 0.5 : null; if (s == null) return;
+        const ac = p => { const a = p.analysis && p.analysis.accuracy != null ? p.analysis.accuracy : p.accuracy; return Number.isFinite(a) ? Math.round(a) : null; };
+        out.push([gIdx(wu), gIdx(bu), s, ac(W), ac(B)]);
+      });
+      localGames[t.id] = out.length ? { a: t.at, p: t.perf, g: out } : { a: t.at, p: t.perf, g: [], none: 1, c: Date.now() };
+      gSave(); applyLocal();
+    }
+  }
+  function applyLocal() {
+    localRows = { __v2: ldBuild() };
     try {
       const lr = combineWeekly(localRows), mine = lr.find(r => r.user_id === myLichess), tot = lr.filter(r => r.rank).length;
       if (mine) localStorage.setItem("chessnet_ladder_me_v1", JSON.stringify(mine.rank ? { rank: mine.rank, total: tot, start: mine.start_rank, why: ((mine.reasons || [])[0] || "").replace(/^(Rapid|Blitz|Bullet)?\|/, ""), at: Date.now() } : { rank: 0, total: tot, hint: mine.hint || "", at: Date.now() }));
@@ -7141,6 +7253,7 @@ function computeLadder(members, base, games, tours) {
         const p = swissSpeed(t.clock);
         if (t.status === "finished" && Date.parse(t.startsAt) >= LD_START_MS && p) found.push({ kind: "swiss", id: t.id, perf: p, name: t.name || t.id, at: Date.parse(t.startsAt) });
       });
+      localFound = found.length;
       const todo = found.filter(t => !localTours[t.id]);
       let n = 0;
       for (const t of todo) {
@@ -7153,6 +7266,7 @@ function computeLadder(members, base, games, tours) {
         try { localStorage.setItem(LD_KEY, JSON.stringify(localTours)); } catch (e) {}
         if (n % 4 === 0) applyLocal();
       }
+      if (Date.now() >= localPause) await ldGames(found);
     } catch (e) {
       if (/429/.test(e.message)) { localPause = Date.now() + 65000; setTimeout(loadLocal, 66000); } else localErr = e.message;
     }
@@ -7164,6 +7278,7 @@ function computeLadder(members, base, games, tours) {
   const perfNames = { rapid: "Rapid", blitz: "Blitz", bullet: "Bullet" };
   // One strength ladder from the three weekly lists: average position across the formats a player is ranked in
   function combineWeekly(src) {
+    if (src && src.__v2) return src.__v2;
     src = src || weekly;
     const by = {}; let week = null;
     ["rapid", "blitz", "bullet"].forEach(p => {
@@ -7201,6 +7316,11 @@ function computeLadder(members, base, games, tours) {
   function paintWeekly(rows) {
     const note = body.querySelector("#hub-note"), listEl = body.querySelector("#hub-list");
     const ws = rows[0] && rows[0].week_start ? new Date(rows[0].week_start + "T12:00:00") : null;
+    if (rows.v2) {
+      const mt = rows.meta || {};
+      note.textContent = mt.games ? "Strength ladder from " + mt.games + " games between group members in " + mt.tours + " tournament" + (mt.tours === 1 ? "" : "s") + " since " + new Date(LD_START + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }) + ". Newer games count more, and each result is judged against who you played. Ratings are not shown." + (mt.pending ? " Reading " + mt.pending + " more tournament" + (mt.pending === 1 ? "" : "s") + "..." : "")
+        : "Strength ladder from your group's tournament standings. Reading the games themselves for a more accurate order..." ;
+    } else
     note.textContent = "Strength ladder since " + (ws ? ws.toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "the start") +
       ". It combines Rapid, Blitz and Bullet from your group's tournaments" + (rows.some(r => r.week_start && !weeklyHas()) ? " (read from Lichess on this phone)" : " and rated games between members") + ". Ratings are not shown.";
     note.style.display = "block";
@@ -20504,7 +20624,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r10-20261226-1300", busy = false;
+  var BUILD = "r11-20261227-0100", busy = false;
   function offer() { try { window.dispatchEvent(new Event("cn-need-update")); } catch (e) {} }
   function showBar() {
     if (document.getElementById("cn-upd2") || document.getElementById("cn-upd")) return;
