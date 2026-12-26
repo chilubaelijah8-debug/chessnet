@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r9-20261225-2100">
+<meta name="chessnet-build" content="r10-20261226-1300">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
 try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
@@ -899,12 +899,34 @@ body.on-home #daily-puzzle{display:block}
 #player-profile > .panel{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;margin:0!important}
 #quick-match > h2.section-title{display:none!important}
 #quick-match:not(.ply-practice) .chess-game-panel:not(.game-mode){display:none!important}
-#cn-splash{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--c-0c081b,#0c081b);color:#fff;font-family:Arial,sans-serif;transition:opacity .25s;animation:cnSplashGiveUp 0s linear 12s forwards}
-#cn-splash img{width:112px;height:112px;border-radius:26px}
-#cn-splash b{font-size:30px;letter-spacing:1px}
-#cn-splash b span{color:var(--c-f044ad,#f044ad)}
-#cn-splash i{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:var(--c-f044ad,#f044ad);animation:cnSpin .8s linear infinite}
-#cn-splash.done{opacity:0;pointer-events:none}
+#cn-splash{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:#0c081b;color:#fff;font-family:Archivo,Arial,sans-serif;overflow:hidden;transition:opacity .45s ease,transform .45s ease;animation:cnSplashGiveUp 0s linear 12s forwards}
+#cn-splash .sp-bd{position:absolute;inset:-10%;background:conic-gradient(#171031 25%,#0c081b 0 50%,#171031 0 75%,#0c081b 0) 0 0/64px 64px;opacity:.55;-webkit-mask-image:radial-gradient(circle at 50% 46%,#000 0,transparent 68%);mask-image:radial-gradient(circle at 50% 46%,#000 0,transparent 68%);animation:spDrift 14s linear infinite}
+#cn-splash .sp-c{position:relative;display:flex;flex-direction:column;align-items:center;gap:20px;padding:0 24px;text-align:center}
+#cn-splash .sp-ic{position:relative;width:112px;height:112px;animation:spPop .7s cubic-bezier(.2,1.5,.4,1) both}
+#cn-splash .sp-ic::before,#cn-splash .sp-ic::after{content:"";position:absolute;inset:-6px;border-radius:34px;border:2px solid #f044ad;opacity:0;animation:spRing 1.8s ease-out .5s infinite}
+#cn-splash .sp-ic::after{animation-delay:1.1s;border-color:#922de2}
+#cn-splash .sp-ic img{position:relative;width:112px;height:112px;border-radius:26px;display:block;box-shadow:0 10px 40px rgba(146,45,226,.5)}
+#cn-splash .sp-w{display:flex;font-size:30px;font-weight:800;letter-spacing:.14em;margin-right:-.14em}
+#cn-splash .sp-w span{display:inline-block;opacity:0;transform:translateY(14px);animation:spUp .5s ease-out forwards}
+#cn-splash .sp-w span:nth-child(-n+5){color:#f044ad}
+#cn-splash .sp-pc{display:flex;gap:18px;height:44px;align-items:flex-end}
+#cn-splash .sp-pc svg{width:40px;height:46px;fill:#fff;opacity:0;transform:translateY(16px) scale(.6);animation:spPiece .5s cubic-bezier(.2,1.4,.4,1) forwards,spGlow 1.8s ease-in-out infinite}
+#cn-splash .sp-pc svg:nth-child(1){animation-delay:.55s,1.1s}
+#cn-splash .sp-pc svg:nth-child(2){animation-delay:.75s,1.5s}
+#cn-splash .sp-pc svg:nth-child(3){animation-delay:.95s,1.9s}
+#cn-splash .sp-tip{margin:0;min-height:40px;max-width:280px;font-size:14px;line-height:1.45;font-weight:600;color:#cbb5ff;opacity:0;animation:spFade .6s ease 1.1s forwards}
+#cn-splash .sp-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.08);overflow:hidden}
+#cn-splash .sp-bar i{display:block;width:40%;height:100%;border-radius:4px;background:linear-gradient(90deg,#f044ad,#922de2);animation:spBar 1.3s ease-in-out infinite}
+@keyframes spPop{0%{opacity:0;transform:scale(.4) rotate(-8deg)}100%{opacity:1;transform:none}}
+@keyframes spRing{0%{opacity:.7;transform:scale(.92)}100%{opacity:0;transform:scale(1.55)}}
+@keyframes spUp{to{opacity:1;transform:none}}
+@keyframes spPiece{to{opacity:.7;transform:none}}
+@keyframes spGlow{0%,100%{fill:#fff;opacity:.45}50%{fill:#f044ad;opacity:1}}
+@keyframes spFade{to{opacity:1}}
+@keyframes spBar{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+@keyframes spDrift{to{background-position:64px 64px}}
+@media (prefers-reduced-motion:reduce){#cn-splash *,#cn-splash *::before,#cn-splash *::after{animation-duration:.01s!important;animation-iteration-count:1!important}}
+#cn-splash.done{opacity:0;transform:scale(1.04);pointer-events:none}
 @keyframes cnSpin{to{transform:rotate(360deg)}}
 @keyframes cnSplashGiveUp{to{visibility:hidden;pointer-events:none}}
 </style>
@@ -1300,7 +1322,15 @@ return '<img class="cn-flag" loading="lazy" alt="" src="https://flagcdn.com/w20/
 </head>
 
 <body>
-<div id="cn-splash" aria-label="Chessnet is opening"><img src="/icon-192.png" alt=""><b><span>CHESS</span>NET</b><i></i></div>
+<div id="cn-splash" aria-label="Chessnet is opening"><div class="sp-bd"></div><div class="sp-c"><div class="sp-ic"><img src="/icon-192.png" alt=""></div>
+<b class="sp-w" aria-hidden="true"><span style="animation-delay:.25s">C</span><span style="animation-delay:.30s">H</span><span style="animation-delay:.35s">E</span><span style="animation-delay:.40s">S</span><span style="animation-delay:.45s">S</span><span style="animation-delay:.50s">N</span><span style="animation-delay:.55s">E</span><span style="animation-delay:.60s">T</span></b>
+<div class="sp-pc" aria-hidden="true">
+<svg viewBox="0 0 45 50"><circle cx="22.5" cy="12" r="6.5"/><path d="M16 36c0-8 4-11 5.5-15h3C26 25 29 28 29 36z"/><rect x="11" y="36" width="23" height="5" rx="2.5"/></svg>
+<svg viewBox="0 0 45 50"><path d="M13 41c0-10 3-17 10-21l-6-4 3-8 5 3 4-6 3 8c5 4 6 14 5 28z"/><circle cx="23" cy="17" r="1.6" fill="#0c081b"/></svg>
+<svg viewBox="0 0 45 50"><path d="M11 9h6v5h3V9h5v5h3V9h6v12H11z"/><path d="M14 22h17l-2 14H16z"/><rect x="11" y="36" width="23" height="5" rx="2.5"/></svg>
+</div>
+<p class="sp-tip" id="sp-tip"></p></div><div class="sp-bar"><i></i></div></div>
+<script>(function(){var T=["Control the centre early. It gives your pieces room.","Develop your knights and bishops before moving the queen.","Castle early to keep your king safe.","Before every move, look for checks, captures and threats.","Trade pieces when you are ahead, not when you are behind.","A knight on the rim is dim. Keep knights near the centre.","Rooks belong on open files.","Before you move, ask: what is my opponent threatening?"],i=Math.floor(Math.random()*T.length),el=document.getElementById("sp-tip");if(!el)return;el.textContent=T[i];var t=setInterval(function(){var sp=document.getElementById("cn-splash");if(!sp){clearInterval(t);return}i=(i+1)%T.length;el.style.transition="opacity .25s";el.style.opacity=0;setTimeout(function(){el.textContent=T[i];el.style.opacity=1},250)},2600)})();</script>
 
 
 <header>
@@ -12848,11 +12878,12 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   const openSplash = () => {
     if (!splash) return;
     splash.classList.add("done");
-    setTimeout(() => splash.remove(), 300);
+    setTimeout(() => splash.remove(), 500);
   };
   // two frames: let the first screen paint before showing it
-  requestAnimationFrame(() => requestAnimationFrame(openSplash));
-  setTimeout(openSplash, 1500);
+  const wait = Math.max(0, 1500 - (window.performance ? performance.now() : 0));
+  setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(openSplash)), wait);
+  setTimeout(openSplash, wait + 2500);
   if (!main) return;
 
   // Home heading and the shortcut name
@@ -13455,6 +13486,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
 
   const paintGreet = () => { const h = new Date().getHours(); $("#nl-gr", home).textContent = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
   paintGreet(); setInterval(paintGreet, 600000);
+  window.__cnLiveStrip = (typeof liveStrip === "function") ? liveStrip : null;
   // ----- live games strip -----
   async function liveStrip() {
     const box = $("#nl-ls", home); if (!box) return;
@@ -13471,6 +13503,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
           return { id: e[1].gameId, name: e[0], fen: c.fen(), hl: hl, over: g.status && g.status !== "started", w: W_, b: B_, tc: g.clock ? Math.round(g.clock.initial / 60) + "+" + g.clock.increment : "" };
         } catch (err) { return null; }
       }))).filter(Boolean);
+      window.__cnLive = cards;
       if (!cards.length) { box.innerHTML = '<p class="nlw-note">No live games to show right now.</p>'; return; }
       const nm = p => p ? ((p.user && (p.user.title ? p.user.title + " " : "") + p.user.name) || "Player") : "Player";
       box.innerHTML = cards.map((c, i) => '<button type="button" class="nl-lc" data-g="' + safe(c.id) + '"><div class="nl-lt"><span class="nl-live">LIVE</span><small>' + safe(c.tc) + " · " + safe(c.name) + '</small></div>' + (window.cnMiniBoard ? window.cnMiniBoard(c.fen, false, c.hl) : "") + '<b>' + safe(nm(c.w)) + '</b><small>' + safe(nm(c.b)) + '</small><span class="nl-ad" data-i="' + i + '">...</span></button>').join("");
@@ -20239,7 +20272,13 @@ window.addEventListener("focus",function(){window.cnTheme()});
   drawChips();
   function jget(path){return fetch(API+path,{headers:{Accept:"application/json"}}).then(function(r){if(!r.ok)throw new Error(r.status===429?"Lichess is busy. Try again in a minute.":"Lichess error "+r.status);return r.json()})}
   var chCache={at:0,v:null},gCache={};
-  function channels(){if(chCache.v&&Date.now()-chCache.at<12000)return Promise.resolve(chCache.v);return jget("/api/tv/channels").then(function(v){chCache={at:Date.now(),v:v};return v})}
+  function channels(){if(chCache.v&&Date.now()-chCache.at<12000)return Promise.resolve(chCache.v);return jget("/api/tv/channels").then(function(v){chCache={at:Date.now(),v:v};try{window.__l9dbg=Object.keys(v||{}).slice(0,6).join(", ")+(v&&Object.keys(v).length>6?"...":"")}catch(x){}return v})}
+  function chFind(ch,name){if(!ch||typeof ch!=="object")return null;var n=String(name).toLowerCase().replace(/[^a-z]/g,""),ks=Object.keys(ch),alias=n==="toprated"?["toprated","best","top"]:[n];
+    for(var a=0;a<alias.length;a++)for(var i=0;i<ks.length;i++){if(String(ks[i]).toLowerCase().replace(/[^a-z]/g,"")===alias[a]){var e=ch[ks[i]];if(e&&(e.gameId||e.id))return{gameId:e.gameId||e.id,user:e.user,rating:e.rating}}}return null}
+  function homeCards(){if(window.__cnLive&&window.__cnLive.length)return Promise.resolve(window.__cnLive);
+    if(window.__cnLiveStrip)return Promise.resolve().then(function(){return window.__cnLiveStrip()}).then(function(){return window.__cnLive||[]},function(){return[]});return Promise.resolve([])}
+  function cTag(c){var sp=String(c.name||"").toUpperCase(),cls=/BULLET/.test(sp)?"l9-bu":/BLITZ/.test(sp)?"l9-bl":/RAPID/.test(sp)?"l9-ra":"l9-cl";return'<span class="l9-tg '+cls+'">'+esc(sp||"GAME")+(c.tc?" "+esc(c.tc):"")+'</span>'}
+  function dbgNote(){return window.__l9dbg?'<br><small style="opacity:.6">Lichess sent: '+esc(window.__l9dbg)+'</small>':""}
   var inflight={},gq=Promise.resolve();
   function fetchGame(id,tries){return fetch(API+"/game/export/"+encodeURIComponent(id)+"?lastFen=true&moves=false&clocks=false&tags=false",{headers:{Accept:"application/json"}}).then(function(r){
     if(r.status===429&&tries<2)return new Promise(function(ok){setTimeout(ok,2000)}).then(function(){return fetchGame(id,tries+1)});
@@ -20257,8 +20296,8 @@ window.addEventListener("focus",function(){window.cnTheme()});
   function live(g){return g.status==="started"||g.status==="created"}
   var liveSeq=0;
   function loadLive(){var seq=++liveSeq,box=wrap.querySelector("#l9-live");
-    channels().then(function(ch){var key=CH.filter(function(c){return c[0]===chan})[0][1],e=ch[key]||ch[chan],note="";
-      if(!e||!e.gameId){e=ch["Top Rated"];note='<div class="l9-msg" style="margin-bottom:8px">No '+esc(chan)+' game right now. Showing the top game instead.</div>'}
+    channels().then(function(ch){var key=CH.filter(function(c){return c[0]===chan})[0][1],e=chFind(ch,key)||chFind(ch,chan),note="";
+      if(!e||!e.gameId){e=chFind(ch,"Top Rated")||chFind(ch,"Bullet")||chFind(ch,"Blitz")||chFind(ch,"Rapid");note='<div class="l9-msg" style="margin-bottom:8px">No '+esc(chan)+' game right now. Showing the top game instead.</div>'}
       if(!e||!e.gameId)throw new Error("No live games right now.");
       return game(e.gameId).then(function(g){return{id:e.gameId,g:g,note:note}})}).then(function(r){if(seq!==liveSeq)return;var g=r.g,W=g.players&&g.players.white||{},B=g.players&&g.players.black||{};
       box.innerHTML=r.note+'<button type="button" class="l9-card l9-big" data-id="'+esc(r.id)+'">'+
@@ -20266,8 +20305,16 @@ window.addEventListener("focus",function(){window.cnTheme()});
         '<div class="l9-pl"><div>'+ptitle(W)+esc(pname(W))+'</div><span>'+esc(W.rating||"")+'</span></div>'+
         '<div class="l9-foot">'+tag(g)+(live(g)?'<span class="l9-live"><i></i>LIVE</span>':'<span class="l9-live" style="color:#bdb0d6">ENDED</span>')+'</div></button>';
       box.querySelector(".l9-card").onclick=function(){watch(r.id)}}).catch(function(e){if(seq!==liveSeq)return;
-      box.innerHTML='<div class="l9-msg">'+(navigator.onLine===false?"You are offline.":esc(e.message||"Could not load the live game."))+' <a href="#" id="l9-retry">Try again</a></div>';
-      var a=box.querySelector("#l9-retry");if(a)a.onclick=function(ev){ev.preventDefault();loadLive()}})}
+      function showErr(){box.innerHTML='<div class="l9-msg">'+(navigator.onLine===false?"You are offline.":esc(e.message||"Could not load the live game."))+dbgNote()+' <a href="#" id="l9-retry">Try again</a></div>';
+        var a=box.querySelector("#l9-retry");if(a)a.onclick=function(ev){ev.preventDefault();loadLive()}}
+      if(navigator.onLine===false)return showErr();
+      homeCards().then(function(cs){if(seq!==liveSeq)return;var k=String(chan).toLowerCase(),c=cs.filter(function(x){return String(x.name).toLowerCase().indexOf(k)>=0})[0]||cs[0];if(!c)return showErr();
+        var W=c.w||{},B=c.b||{};
+        box.innerHTML='<div class="l9-msg" style="margin-bottom:8px">Showing a live game from Home.</div><button type="button" class="l9-card l9-big" data-id="'+esc(c.id)+'">'+
+          '<div class="l9-pl"><div>'+ptitle(B)+esc(pname(B))+'</div><span>'+esc(B.rating||"")+'</span></div>'+board(c.fen)+
+          '<div class="l9-pl"><div>'+ptitle(W)+esc(pname(W))+'</div><span>'+esc(W.rating||"")+'</span></div>'+
+          '<div class="l9-foot">'+cTag(c)+(c.over?'<span class="l9-live" style="color:#bdb0d6">ENDED</span>':'<span class="l9-live"><i></i>LIVE</span>')+'</div></button>';
+        box.querySelector(".l9-card").onclick=function(){watch(c.id)}},showErr)})}
   function safeUrl(u){u=String(u||"");return/^https:\/\//i.test(u)?u:""}
   function streamLink(s){var st=s.streamer||{},svc=(s.stream&&s.stream.service)||"",v;
     if(svc==="youTube"||(!st.twitch&&st.youTube)){v=st.youTube||"";if(v&&!/^https?:/i.test(v))v="https://www.youtube.com/"+v.replace(/^\/+/,"")}
@@ -20280,10 +20327,14 @@ window.addEventListener("focus",function(){window.cnTheme()});
       box.innerHTML='<div class="l9-msg">Streamers could not load. <a href="https://lichess.org/streamer" target="_blank" rel="noopener">Open the streamer list</a></div>'})}
   var tgSeq=0;
   function loadTop(){var seq=++tgSeq,box=wrap.querySelector("#l9-tg");
-    channels().then(function(ch){var keys=CH.map(function(c){return c[1]}).filter(function(k){return ch[k]&&ch[k].gameId}).slice(0,5);
-      var lastErr=null,seen={};keys=keys.filter(function(k){var i=ch[k].gameId;if(seen[i])return false;seen[i]=1;return true});
-      return Promise.all(keys.map(function(k){return game(ch[k].gameId).then(function(g){return{k:k,id:ch[k].gameId,g:g}}).catch(function(e){lastErr=e;return null})})).then(function(rows){rows.err=lastErr;return rows})}).then(function(rows){if(seq!==tgSeq)return;var err=rows.err;rows=rows.filter(Boolean);
-      if(!rows.length){box.innerHTML='<div class="l9-msg">'+esc(err&&err.message?err.message:"No top games to show right now.")+' <a href="#" id="l9-tr">Try again</a></div>';var a=box.querySelector("#l9-tr");if(a)a.onclick=function(ev){ev.preventDefault();loadTop()};return}
+    channels().then(function(ch){var keys=CH.map(function(c){return c[1]}).filter(function(k){return chFind(ch,k)}).slice(0,5);
+      var lastErr=null,seen={};keys=keys.filter(function(k){var i=chFind(ch,k).gameId;if(seen[i])return false;seen[i]=1;return true});
+      return Promise.all(keys.map(function(k){var gid=chFind(ch,k).gameId;return game(gid).then(function(g){return{k:k,id:gid,g:g}}).catch(function(e){lastErr=e;return null})})).then(function(rows){rows.err=lastErr;return rows})}).then(function(rows){if(seq!==tgSeq)return;var err=rows.err;rows=rows.filter(Boolean);
+      if(!rows.length)return homeCards().then(function(cs){if(seq!==tgSeq)return;
+        if(cs.length){box.innerHTML=cs.map(function(c){var W=c.w||{},B=c.b||{};return'<button type="button" class="l9-row" data-id="'+esc(c.id)+'">'+board(c.fen)+'<div><b>'+esc(pname(W))+' <span style="color:#bdb0d6;font-weight:600">'+esc(W.rating||"")+'</span></b><b>'+esc(pname(B))+' <span style="color:#bdb0d6;font-weight:600">'+esc(B.rating||"")+'</span></b><span style="display:inline-block;margin-top:6px">'+cTag(c)+'</span></div></button>'}).join("");
+          box.querySelectorAll(".l9-row").forEach(function(b){b.onclick=function(){watch(b.dataset.id)}});return}
+        box.innerHTML='<div class="l9-msg">'+esc(err&&err.message?err.message:"No top games to show right now.")+dbgNote()+' <a href="#" id="l9-tr">Try again</a></div>';var a=box.querySelector("#l9-tr");if(a)a.onclick=function(ev){ev.preventDefault();loadTop()}});
+      if(false){box.innerHTML='<div class="l9-msg">'+esc(err&&err.message?err.message:"No top games to show right now.")+' <a href="#" id="l9-tr">Try again</a></div>';var a=box.querySelector("#l9-tr");if(a)a.onclick=function(ev){ev.preventDefault();loadTop()};return}
       box.innerHTML=rows.map(function(r){var W=r.g.players&&r.g.players.white||{},B=r.g.players&&r.g.players.black||{};
         return'<button type="button" class="l9-row" data-id="'+esc(r.id)+'">'+board(r.g.lastFen)+'<div><b>'+esc(pname(W))+' <span style="color:#bdb0d6;font-weight:600">'+esc(W.rating||"")+'</span></b><b>'+esc(pname(B))+' <span style="color:#bdb0d6;font-weight:600">'+esc(B.rating||"")+'</span></b><span style="display:inline-block;margin-top:5px">'+tag(r.g)+'</span></div></button>'}).join("");
       box.querySelectorAll(".l9-row").forEach(function(b){b.onclick=function(){watch(b.dataset.id)}})}).catch(function(){if(seq===tgSeq)box.innerHTML='<div class="l9-msg">Top games could not load.</div>'})}
@@ -20453,7 +20504,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r9-20261225-2100", busy = false;
+  var BUILD = "r10-20261226-1300", busy = false;
   function offer() { try { window.dispatchEvent(new Event("cn-need-update")); } catch (e) {} }
   function showBar() {
     if (document.getElementById("cn-upd2") || document.getElementById("cn-upd")) return;
