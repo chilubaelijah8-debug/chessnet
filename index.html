@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r11-20261227-0100">
+<meta name="chessnet-build" content="r12-20261228-0100">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
 try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
@@ -13984,11 +13984,20 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   function paintEval() {
     if (!S) return;
     const p = curPly(), r = S.ev[p] || (S.feedEv[p] || null);
+    const na = !r || r.src === "mat";
     const cp = r ? r.cp : (S.ev[p] ? S.ev[p].cp : 0);
-    const pct = r ? winPct(cp) : 50;
+    const pct = na ? 100 : winPct(cp);
+    const evb = $w(".nlw-evb"); if (evb) evb.classList.toggle("na", na);
     $w("#nlw-w").style.width = pct + "%";
-    $w("#nlw-num").textContent = evalNum(r); $w("#nlw-num").className = pct > 62 ? "dk" : "";
-    $w("#nlw-ev").textContent = evalWords(r); $w("#nlw-src").textContent = srcWords(r);
+    if (na) {
+      const md = matDiff(S.fens[p]) || 0, fast = S.init != null && S.init <= 180, dead = typeof eng !== "undefined" && eng.failed;
+      $w("#nlw-num").textContent = ""; $w("#nlw-num").className = "";
+      $w("#nlw-ev").textContent = !r ? "Analysing..." : dead ? "Evaluation not available" : fast ? "Evaluation paused in fast games" : "Evaluation not ready";
+      $w("#nlw-src").textContent = r ? (md === 0 ? "Material is level" : (md > 0 ? "White" : "Black") + " is up " + Math.abs(md) + " in material") + (dead ? " · Stockfish did not load" : "") : "";
+    } else {
+      $w("#nlw-num").textContent = evalNum(r); $w("#nlw-num").className = pct > 62 ? "dk" : "";
+      $w("#nlw-ev").textContent = evalWords(r); $w("#nlw-src").textContent = srcWords(r);
+    }
     // meaning of the last move
     const tg = $w("#nlw-tag"), bs = $w("#nlw-best");
     let tag = "", best = "";
@@ -14006,10 +14015,11 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
     tg.innerHTML = tag; bs.innerHTML = best;
     // chart
     const n = S.sans.length; let pts = [];
-    for (let i = 0; i <= n; i++) { const e = S.ev[i] || S.feedEv[i]; pts.push(e ? 90 - winPct(e.cp) * 0.9 : null); }
+    for (let i = 0; i <= n; i++) { const e = S.ev[i] || S.feedEv[i]; pts.push(e && e.src !== "mat" ? 90 - winPct(e.cp) * 0.9 : null); }
     const xs = i => n ? i / n * 320 : 0; let last = 45; const line = [];
     pts.forEach((y, i) => { if (y != null) last = y; line.push(xs(i).toFixed(1) + "," + (y != null ? y : last).toFixed(1)); });
-    if (n >= 1) { $w("#nlw-l").setAttribute("points", line.join(" ")); $w("#nlw-ga").setAttribute("d", "M0,90 L" + line.join(" L") + " L320,90 Z"); }
+    if (n >= 1 && pts.some(y => y != null)) { $w("#nlw-l").setAttribute("points", line.join(" ")); $w("#nlw-ga").setAttribute("d", "M0,90 L" + line.join(" L") + " L320,90 Z"); }
+    else if (n >= 1) { $w("#nlw-l").setAttribute("points", ""); $w("#nlw-ga").setAttribute("d", ""); }
     else { $w("#nlw-l").setAttribute("points", ""); $w("#nlw-ga").setAttribute("d", ""); }
     const cx = xs(p).toFixed(1); const gc = $w("#nlw-gc"); gc.setAttribute("x1", cx); gc.setAttribute("x2", cx);
   }
@@ -14116,6 +14126,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   async function watchGame(id, tv) {
     const seq = ++wSeq; newState(seq, { id: id, tv: !!tv });
     $("#nlw-title", W).textContent = tv ? "Lichess TV" : "Live game"; wView(); paint(false); msg("Loading the game...", "load");
+    { const bd = $("#nlw-body", W); if (bd) { bd.classList.add("nlw-wait"); setTimeout(() => { const b2 = $("#nlw-body", W); if (b2 && seq === wSeq) b2.classList.remove("nlw-wait"); }, 9000); } }
     const exp = async () => {
       const r = await fetch(API + "/game/export/" + encodeURIComponent(id) + "?moves=true&clocks=true&tags=false&opening=false&evals=false", { headers: { Accept: "application/json" } });
       if (!r.ok) throw new Error(r.status); return r.json();
@@ -14127,6 +14138,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
       if (g.initialFen && S.start === START) S.start = g.initialFen + (g.initialFen.split(" ").length < 2 ? " w - - 0 1" : "");
       const first = !S.sans.length && !S.loaded; S.loaded = true;
       msg("", "load");
+      { const bd = $("#nlw-body", W); if (bd) bd.classList.remove("nlw-wait"); }
       setMoves(String(g.moves || "").split(" ").filter(Boolean), (g.clocks || []).map(c => c / 100), null, { sound: false });
       if (g.lastMoveAt && (!g.status || g.status === "started" || g.status === "created")) { const ck = clockFor(S.sans.length), gone = Math.max(0, Math.min(3600000, (window.cnNow ? cnNow() : Date.now()) - g.lastMoveAt)); S.base = { w: ck.w, b: ck.b, t: performance.now() - gone }; }
       if (g.status && g.status !== "started" && g.status !== "created") { finish(statusText(g.status, g.winner), id); return true; }
@@ -14134,6 +14146,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
     };
     let failN = 0, last = Date.now(), resyncing = false;
     const resync = async () => { if (resyncing || seq !== wSeq) return; resyncing = true; try { const g = await exp(); failN = 0; if (ingest(g)) return true; } catch (e) { failN++; if (!S.loaded && failN >= 4) { msg('Could not load this game. It may have just ended. <button type="button" class="nl-go" id="nlw-retry">Try again</button>', "load"); const bt = $("#nlw-retry", W); if (bt) bt.onclick = () => watchGame(id, tv); } } finally { resyncing = false; } return false; };
+    if (window.cnSyncTime && Date.now() - (window.__cnSkewAt || 0) > 60000) { try { await Promise.race([cnSyncTime(3), new Promise(r => setTimeout(r, 1600))]); } catch (e) {} if (seq !== wSeq) return; }
     if (await resync()) { if (tv) setTimeout(() => { if (seq === wSeq) watchTV(); }, 9000); return; }
     // the live feed brings each move the moment it is played
     (async () => {
@@ -14143,7 +14156,7 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
             last = Date.now();
             if (ev.players && ev.players.white && !S.players.white) ingest({ players: ev.players, moves: S.sans.join(" "), clocks: S.ck.slice(1).map(x => x * 100) });
             const fen = ev.fen || (ev.d && ev.d.fen);
-            if (ev.wc != null && ev.bc != null) S.base = { w: ev.wc, b: ev.bc, t: performance.now() };
+            if (ev.wc != null && ev.bc != null) { S.base = { w: ev.wc, b: ev.bc, t: performance.now() }; S.fed = true; }
             if (fen && board0(fen) !== board0(S.fens[S.fens.length - 1])) {
               const lm = ev.lm || ev.lastMove;
               if (lm && lm.length >= 4) {
@@ -18871,6 +18884,14 @@ window.addEventListener("focus",function(){window.cnTheme()});
 .nlw-p{gap:8px}.nlw-p::after{display:none!important}
 .nlw-p .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nlw-p .nm small{opacity:.65;font-weight:700}.nlw-p .nm .tt{color:#ff9a3d}
 .nlw-p .mt{font-style:normal;font-size:12px;color:#8fe3b0;font-weight:800}
+/* release 12: live viewer waits for the real game, and shows an honest evaluation bar */
+#nlw-body.nlw-wait>:not(#nlw-msgs):not(#nlw-b){visibility:hidden}
+#nlw-body.nlw-wait #nlw-b>*{visibility:hidden}
+#nlw-body.nlw-wait #nlw-b{background:linear-gradient(100deg,#241545 30%,#3a2670 50%,#241545 70%);background-size:220% 100%;animation:nlwsh 1.1s linear infinite;border-radius:6px}
+@keyframes nlwsh{0%{background-position:120% 0}100%{background-position:-120% 0}}
+.nlw-evb.na .nlw-bar div{background:repeating-linear-gradient(135deg,#34245a 0 7px,#291b49 7px 14px)}
+.nlw-evb.na #nlw-num{display:none}
+@media (prefers-reduced-motion:reduce){#nlw-body.nlw-wait #nlw-b{animation:none}}
 .nlw-p .ck{font-style:normal;font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:17px;min-width:70px;text-align:center;background:#241545;border-radius:7px;padding:5px 9px;color:#b9a6dd}
 .nlw-p .ck.on{background:#fff;color:#17102a}.nlw-p .ck.low{background:#e02755;color:#fff}
 .nlw-ctl{display:flex;gap:6px;margin:6px 0}.nlw-ctl button{flex:1;height:42px;border-radius:10px;border:1px solid #3b2a63;background:#1b1232;color:#eadfff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;letter-spacing:.06em;cursor:pointer;padding:0}
@@ -19520,13 +19541,33 @@ window.addEventListener("focus",function(){window.cnTheme()});
 <script>
 // ===== CHESSNET RELEASE 1: fast opening, update notice, server clock =====
 (function () {
-  // clock: our own site answers with the true time in its Date header
+  // clock: our own site answers with the true time in its Date header.
+  // Several fresh, uncached readings; the one with the shortest round trip is the most exact.
+  window.cnSyncTime = function (n) {
+    n = n || 3;
+    return new Promise(function (done) {
+      var best = null, i = 0;
+      (function one() {
+        if (i++ >= n) { if (best) { window.__cnSkew = best.skew; window.__cnSkewAt = Date.now(); window.__cnSkewRtt = best.rtt; } return done(best); }
+        var t0 = Date.now();
+        try {
+          fetch("/manifest.json?cnt=" + t0 + "_" + Math.random().toString(36).slice(2, 7), { method: "HEAD", cache: "no-store" }).then(function (r) {
+            var t1 = Date.now(), d = Date.parse(r.headers.get("date") || ""), age = +(r.headers.get("age") || 0);
+            // the Date header only counts whole seconds, so add half a second; skip answers that came from a cache
+            if (d && !age && t1 - t0 < 4000) {
+              var sk = Math.round((d + 500) - (t0 + t1) / 2), rtt = t1 - t0;
+              if (!best || rtt < best.rtt) best = { skew: sk, rtt: rtt };
+            }
+            setTimeout(one, 250);
+          }).catch(function () { setTimeout(one, 250); });
+        } catch (e) { done(best); }
+      })();
+    });
+  };
   try {
-    const t0 = Date.now();
-    fetch("/manifest.json", { method: "HEAD", cache: "no-store" }).then(r => {
-      const d = Date.parse(r.headers.get("date") || ""), t1 = Date.now();
-      if (d) window.__cnSkew = Math.round(d - (t0 + t1) / 2);
-    }).catch(() => {});
+    window.cnSyncTime(3);
+    setInterval(function () { if (!document.hidden) window.cnSyncTime(2); }, 300000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - (window.__cnSkewAt || 0) > 120000) window.cnSyncTime(2); });
   } catch (e) {}
   // the app opens from the saved copy at once; when a newer version has arrived, offer it
   function offer() {
@@ -20624,7 +20665,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r11-20261227-0100", busy = false;
+  var BUILD = "r12-20261228-0100", busy = false;
   function offer() { try { window.dispatchEvent(new Event("cn-need-update")); } catch (e) {} }
   function showBar() {
     if (document.getElementById("cn-upd2") || document.getElementById("cn-upd")) return;
