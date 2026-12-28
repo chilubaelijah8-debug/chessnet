@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r13-20261228-1200">
+<meta name="chessnet-build" content="r14-20261228-1500">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
 try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
@@ -16211,6 +16211,23 @@ const KIND = {
   miss: [ico("x"), "#e5645a", "Miss"],
   blunder: ["??", "#d33b3b", "Blunder"]
 };
+const KGRAD = {
+  masterpiece: ["#ff8be0", "#b04dff", "#5a1fd6"],
+  brilliant: ["#8afff2", "#14b8a9", "#0a7f7c"],
+  great: ["#9cc4ff", "#4a86e8", "#2551b5"],
+  best: ["#b8f56a", "#5fc02a", "#34861a"],
+  excellent: ["#8cf0b4", "#2fbf78", "#16875a"],
+  good: ["#c9e8a0", "#86bd5b", "#55883a"],
+  book: ["#f0c08a", "#b8793a", "#7c4a1f"],
+  inaccuracy: ["#fff08a", "#f5b800", "#c98400"],
+  mistake: ["#ffc27a", "#f47a12", "#c04d00"],
+  miss: ["#ff9f9a", "#ea4a40", "#a8231c"],
+  blunder: ["#ff7e8c", "#d9213c", "#8f0f27"]
+};
+function kbg(k) { const g = KGRAD[k] || KGRAD.good; return "radial-gradient(circle at 32% 26%," + g[0] + " 0%," + g[1] + " 55%," + g[2] + " 100%)"; }
+function kdefs() {
+  return "<defs>" + Object.keys(KGRAD).map(k => { const g = KGRAD[k]; return '<radialGradient id="kg-' + k + '" cx=".32" cy=".26" r=".85"><stop offset="0" stop-color="' + g[0] + '"/><stop offset=".55" stop-color="' + g[1] + '"/><stop offset="1" stop-color="' + g[2] + '"/></radialGradient>'; }).join("") + "</defs>";
+}
 function sqIdx(s) { return (8 - Number(s[1])) * 8 + (s.charCodeAt(0) - 97); }
 function moveSquares(fen, san) { try { const t = new Chess(fen); const m = t.move(san, { sloppy: true }); return m ? [sqIdx(m.from), sqIdx(m.to)] : null; } catch (e) { return null; } }
 
@@ -16250,7 +16267,7 @@ function reviewScreen(o, gm, an, color) {
     const K = KIND[k] || ["·", "#888", k];
     return '<div class="rv-sum-row">' +
       '<span class="rv-sum-n you">' + countK(mine, k) + "</span>" +
-      '<span class="rv-sum-ic' + (k === "masterpiece" ? " mast" : "") + '" style="background:' + K[1] + '">' + K[0] + "</span>" +
+      '<span class="rv-sum-ic' + (k === "masterpiece" ? " mast" : "") + '" style="background:' + kbg(k) + '">' + K[0] + "</span>" +
       '<span class="rv-sum-lab">' + K[2] + "</span>" +
       '<span class="rv-sum-n opp">' + countK(theirs, k) + "</span></div>";
   };
@@ -16298,26 +16315,26 @@ function reviewScreen(o, gm, an, color) {
     let i = Math.max(0, Math.min(an.moves.length, startAt || 0));
     let hint = false, retry = null;
     const strip = an.moves.map(m =>
-      '<button type="button" class="rv-m" data-i="' + m.i + '"><i style="background:' + (KIND[m.k] || KIND.good)[1] + '"></i>' +
+      '<button type="button" class="rv-m" data-i="' + m.i + '"><i style="background:' + kbg(m.k) + '"></i>' +
       (m.white ? Math.ceil(m.i / 2) + "." : "") + safe(m.san) + "</button>"
     ).join("");
     o.body.innerHTML =
       '<div class="rv1">' +
         '<button type="button" class="rv-back-sum" data-sum>‹ Summary</button>' +
+        '<div class="rv-lbl" data-l></div>' +
         '<div class="rv-pl"><span><b>' + safe(nm(flip ? "white" : "black")) + "</b> " + safe(rt(flip ? "white" : "black")) +
         '</span><em>' + (flip === me ? (myAcc != null ? myAcc + "%" : "—") : (opAcc != null ? opAcc + "%" : "—")) + " accuracy</em></div>" +
         '<div class="rv-bw"><div class="rv-eb"><div data-eb></div></div><div data-bd></div></div>' +
         '<div class="rv-pl"><span><b>' + safe(nm(flip ? "black" : "white")) + "</b> " + safe(rt(flip ? "black" : "white")) +
         '</span><em>' + (flip !== me ? (myAcc != null ? myAcc + "%" : "—") : (opAcc != null ? opAcc + "%" : "—")) + " accuracy</em></div>" +
-        '<div class="rv-lbl" data-l></div>' +
-        '<div class="rv-nav">' +
+        '<div class="rv-ctl"><div class="rv-nav">' +
           '<button type="button" data-n="s">'+ico("first")+'</button>' +
           '<button type="button" data-n="p">'+ico("prev")+'</button>' +
           '<button type="button" data-n="h" class="hint">Best move</button>' +
           '<button type="button" data-n="n">'+ico("next")+'</button>' +
           '<button type="button" data-n="e">'+ico("last")+'</button>' +
         "</div>" +
-        '<div class="rv-act"><button type="button" data-n="x">Explain</button><button type="button" data-n="r" class="rt">Retry</button><button type="button" data-n="k">Next mistake</button></div>' +
+        '<div class="rv-act"><button type="button" data-n="x">Show lines</button><button type="button" data-n="r" class="rt">Retry</button><button type="button" data-n="k">Next mistake</button></div></div>' +
         '<div class="rv-mv" data-mv>' + strip + "</div>" +
       "</div>";
 
@@ -16367,11 +16384,11 @@ function reviewScreen(o, gm, an, color) {
         if (pl) {
           g += arrow(pl[0], pl[1], badKinds(m.k) ? KK[1] : "#f0b429", 0.14);
           const c = ctr(pl[1]), bx = Math.min(7.62, c[0] + 0.34), by = Math.max(0.38, c[1] - 0.34), good = KK[0].indexOf("<svg") === 0;
-          g += '<g transform="translate(' + bx + "," + by + ')"><circle r="0.3" fill="' + KK[1] + '" stroke="#fff" stroke-width="0.04"/>' +
+          g += '<g transform="translate(' + bx + "," + by + ')"><circle r="0.31" fill="url(#kg-' + m.k + ')" stroke="#fff" stroke-width="0.05"/><ellipse cx="-0.08" cy="-0.12" rx="0.14" ry="0.08" fill="#fff" opacity=".35"/>' +
             (good ? '<svg x="-0.17" y="-0.17" width="0.34" height="0.34" viewBox="0 0 24 24" style="color:#fff">' + KK[0].replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") + "</svg>"
                   : '<text y="0.11" text-anchor="middle" font-size="' + (KK[0].length > 2 ? 0.27 : 0.34) + '" font-weight="900" fill="#fff" font-family="Arial,sans-serif">' + KK[0] + "</text>") + "</g>";
         }
-        svg = '<svg class="rv-ar" viewBox="0 0 8 8">' + g + "</svg>";
+        svg = '<svg class="rv-ar" viewBox="0 0 8 8">' + kdefs() + g + "</svg>";
       }
       $("[data-bd]", o.body).innerHTML = miniBoard(
         fen, flip,
@@ -16393,8 +16410,10 @@ function reviewScreen(o, gm, an, color) {
         const bad = ["inaccuracy", "mistake", "miss", "blunder"].includes(m.k);
         const evs = (m.cpAfter / 100 >= 0 ? "+" : "-") + (Math.abs(m.cpAfter) >= 9000 ? "M" : Math.abs(m.cpAfter / 100).toFixed(2));
         const nameOf = { masterpiece: "a masterpiece", brilliant: "brilliant", great: "a great move", best: "the best move", excellent: "excellent", good: "good", book: "a book move", inaccuracy: "an inaccuracy", mistake: "a mistake", miss: "a miss", blunder: "a blunder" }[m.k] || m.k;
-        l.innerHTML = '<div class="rv-k rv-coach' + (m.k === "masterpiece" ? " rv-kb" : "") + '"><div class="rv-ch"><span class="rv-cav" title="Chessnet Coach">&#9822;</span><span class="rv-ic' + (m.k === "masterpiece" ? " mast" : "") + '" style="background:' + K[1] + '">' + K[0] + "</span><b>" +
-          safe(m.san) + " is " + nameOf + '</b><em class="rv-ev">' + evs + "</em></div><p>" + safe(coachText(m, who, gm)) + "</p></div>";
+        l.innerHTML = '<div class="rv-k rv-coach' + (m.k === "masterpiece" ? " rv-kb" : "") + '"><div class="rv-ch"><span class="rv-cav" title="Chessnet Coach">&#9822;</span><span class="rv-ic' + (m.k === "masterpiece" ? " mast" : "") + '" style="background:' + kbg(m.k) + '">' + K[0] + "</span><b>" +
+          safe(m.san) + " is " + nameOf + '</b><em class="rv-ev">' + evs + "</em></div>" +
+          (bad && m.best && m.best !== m.san ? '<span class="rv-pill">Best: ' + safe(m.best) + "</span>" : "") +
+          "<p>" + safe(coachText(m, who, gm)) + "</p></div>";
         try { window.chessnetDeep && window.chessnetDeep.mount(l, m, me); } catch (e) {}
       }
       if (m && retry) {
@@ -16413,6 +16432,28 @@ function reviewScreen(o, gm, an, color) {
       }
     };
     const badKinds = k => ["inaccuracy", "mistake", "miss", "blunder"].includes(k);
+    // 9-colour ripple: rings of colour spread across the board from the square the piece landed on
+    const RIP = {
+      masterpiece: ["#fff0fb", "#ffd0f3", "#ffa8ea", "#ff7fe0", "#e65cf0", "#c447ff", "#a233f5", "#7d24e6", "#5a1fd6"],
+      brilliant: ["#eafffb", "#bff9f1", "#8ff0e4", "#5fe3d4", "#2fd0c1", "#14b8a9", "#0f9b95", "#0a7f7c", "#086a6a"]
+    };
+    const ripple = mv => {
+      const host = $("[data-bd]", o.body), sq = moveSquares(mv.before, mv.san);
+      if (!host || !sq) return;
+      const old0 = $(".rv-rip", host); if (old0) old0.remove();
+      const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const d0 = flip ? 63 - sq[1] : sq[1], cx = d0 % 8, cy = Math.floor(d0 / 8), pal = RIP[mv.k] || RIP.brilliant;
+      let h = "";
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const ring = Math.min(8, Math.round(Math.hypot(c - cx, r - cy)));
+        h += '<i style="background:' + pal[ring] + ";animation-delay:" + (reduce ? 0 : ring * 85) + 'ms"></i>';
+      }
+      const el = document.createElement("div");
+      el.className = "rv-rip" + (reduce ? " red" : "") + (mv.k === "masterpiece" ? " ms" : "");
+      el.innerHTML = h + '<b style="left:' + ((cx + 0.5) * 12.5) + "%;top:" + ((cy + 0.5) * 12.5) + "%;border-color:" + pal[5] + '"></b>';
+      host.appendChild(el);
+      setTimeout(() => { try { el.remove(); } catch (e) {} }, reduce ? 700 : 1900);
+    };
     const go = n => {
       const old = i;
       i = Math.max(0, Math.min(an.moves.length, n));
@@ -16424,7 +16465,9 @@ function reviewScreen(o, gm, an, color) {
         }
       }
       hint = false; retry = null;
+      try { const lb0 = $("[data-l]", o.body), xb = $('[data-n="x"]', o.body); if (lb0) lb0.classList.remove("rv-more"); if (xb) xb.textContent = "Show lines"; } catch (e) {}
       draw();
+      if (i !== old && i) { const mv2 = an.moves[i - 1]; if (mv2 && (mv2.k === "masterpiece" || mv2.k === "brilliant")) { try { ripple(mv2); } catch (e) {} } }
     };
     o.body.onclick = e => {
       const n = e.target.closest("[data-n]");
@@ -16449,7 +16492,7 @@ function reviewScreen(o, gm, an, color) {
       else if (a === "n") go(i + 1);
       else if (a === "e") go(an.moves.length);
       else if (a === "h") { hint = !hint; draw(); }
-      else if (a === "x") { const pn = $(".dp", o.body); if (pn) { const bt = $(".dp-btn", pn); if (bt && !$(".dp-ln", pn)) bt.click(); pn.scrollIntoView({ behavior: "smooth", block: "center" }); } }
+      else if (a === "x") { const lb = $("[data-l]", o.body), pn = $(".dp", o.body); if (!lb) return; const on = lb.classList.toggle("rv-more"); n.textContent = on ? "Hide lines" : "Show lines"; if (on && pn) { const bt = $(".dp-btn", pn); if (bt && !$(".dp-ln", pn)) bt.click(); } }
       else if (a === "r") { retry = retry ? null : { from: null, msg: "" }; draw(); }
       else if (a === "k") {
         const bad = mine.filter(x => badKinds(x.k)), nx = bad.find(x => x.i > i) || bad[0];
@@ -20784,6 +20827,52 @@ window.addEventListener("focus",function(){window.cnTheme()});
 .rv-estnote{margin:-4px 0 12px;text-align:center;font-size:11.5px;opacity:.65}
 .rv1 .cn-mb i{cursor:pointer}
 </style>
+<style id="l14-css">
+.rv1{display:flex;flex-direction:column}
+.rv1 .rv-lbl{order:0;height:160px;overflow:auto;margin:0 0 6px;padding:11px 13px;border-radius:16px;background:#fff;color:#1d1d24;box-shadow:0 6px 18px rgba(0,0,0,.28);scrollbar-width:thin;overscroll-behavior:contain;transition:height .22s ease,background .2s}
+.rv1 .rv-lbl.rv-more{height:min(40vh,330px)}
+.rv1 .rv-lbl .rv-coach{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:0}
+.rv1 .rv-lbl .rv-k:not(.rv-coach){background:none;border:0;padding:0;margin:0;min-height:0;color:#1d1d24}
+.rv1 .rv-lbl .rv-k:not(.rv-coach) p{color:#4a4a5a;font-size:13.6px}
+.rv1 .rv-lbl .rv-coach .rv-ch b{font-size:16.5px;line-height:1.2;color:#1d1d24}
+.rv1 .rv-lbl .rv-coach p{font-size:13.6px;line-height:1.42;margin:6px 0 0;color:#2c2c36}
+.rv1 .rv-lbl:has(.rv-ok){background:#e9fbef}
+.rv1 .rv-lbl:has(.rv-kb){background:linear-gradient(120deg,#2a0f45,#3a1458)}
+.rv1 .rv-lbl:has(.rv-kb) .rv-ch b,.rv1 .rv-lbl:has(.rv-kb) p,.rv1 .rv-lbl:has(.rv-kb) .dp-why,.rv1 .rv-lbl:has(.rv-kb) .dp-ln,.rv1 .rv-lbl:has(.rv-kb) .dp-mv{color:#fff}
+.rv1 .rv-lbl:has(.rv-kb) .dp-ev{background:#4a2470;color:#ffd5f6}
+.rv1 .rv-lbl:has(.rv-kb) .dp{border-color:#5a2f85}
+.rv-pill{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:#e8f7da;color:#2a6a12;font-size:12px;font-weight:800;border:1px solid #bfe59b}
+.rv1 .rv-lbl:has(.rv-kb) .rv-pill{background:#4a2470;color:#ffd5f6;border-color:#7b3fb8}
+.rv1 .rv-lbl .dp{margin-top:6px;padding-top:6px;border-top:1px solid #e6e6ef;text-align:left}
+.rv1 .rv-lbl .dp-btn{display:none}
+.rv1 .rv-lbl .dp-why{background:none;border:0;padding:0;margin:0 0 4px;font-size:13.6px;line-height:1.42;color:#2c2c36}
+.rv1 .rv-lbl .dp-why p{margin:0 0 4px}
+.rv1 .rv-lbl .dp-ln,.rv1 .rv-lbl .dp-prev,.rv1 .rv-lbl .dp-note,.rv1 .rv-lbl .dp-t{display:none}
+.rv1 .rv-lbl.rv-more .dp-ln,.rv1 .rv-lbl.rv-more .dp-prev,.rv1 .rv-lbl.rv-more .dp-note{display:block}
+.rv1 .rv-lbl.rv-more .dp-t{display:flex}
+.rv1 .rv-lbl .dp-ln{color:#2c2c36}.rv1 .rv-lbl .dp-ln.pl{background:rgba(214,33,60,.1)}.rv1 .rv-lbl .dp-ev{background:#eceef2;color:#333}.rv1 .rv-lbl .dp-mv{color:#1d1d24}.rv1 .rv-lbl .dp-mv.on{color:#fff}
+.rv1 .rv-lbl .dp-t button{color:#2c2c36;border-color:#cfd2dc}
+.rv1 .rv-lbl .dp-note{color:#5a5a6a}
+.rv1 .rv-back-sum{padding:2px 0 6px}
+.rv1 .rv-ic{width:42px;height:42px;font-size:18px;border:2.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 0 rgba(0,0,0,.22)!important;animation:rvpop .42s cubic-bezier(.2,1.7,.4,1)}
+.rv1 .rv-ic.mast{font-size:15px;animation:rvpop .42s cubic-bezier(.2,1.7,.4,1),cnms 2.2s ease-in-out .5s infinite}
+@keyframes rvpop{0%{transform:scale(.3) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}
+.rv-sum-ic{width:30px;height:30px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,0,0,.2)!important}
+.rv-sum-ic.mast{font-size:11px}
+.rv-m i{width:11px;height:11px;border:1.5px solid #fff;box-sizing:border-box}
+.rv1 .rv-ctl{position:sticky;bottom:0;z-index:5;margin:0 -2px;padding:6px 2px 4px;background:linear-gradient(180deg,rgba(15,8,32,0),#0f0820 22%)}
+.rv1 .rv-ctl .rv-act{margin:8px 0 2px}
+.rv1 .rv-mv{order:5}
+.rv-rip{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);pointer-events:none;z-index:4;overflow:hidden}
+.rv-rip i{opacity:0;animation:rvrip .95s ease-out both}
+.rv-rip.ms i{animation-duration:1.15s}
+.rv-rip.red i{animation:rvflash .6s ease-out both}
+.rv-rip b{position:absolute;width:12.5%;height:12.5%;margin:-6.25% 0 0 -6.25%;border:3px solid;border-radius:50%;animation:rvring 1.1s ease-out both}
+@keyframes rvrip{0%{opacity:0}28%{opacity:.74}100%{opacity:0}}
+@keyframes rvflash{0%{opacity:.7}100%{opacity:0}}
+@keyframes rvring{0%{transform:scale(.4);opacity:1}100%{transform:scale(7);opacity:0}}
+@media (prefers-reduced-motion:reduce){.rv1 .rv-ic,.rv1 .rv-ic.mast{animation:none}.rv-rip b{display:none}}
+</style>
 <style id="l13-css">
 #hub-list[data-wk] .l8-rw .wk-why p{font-weight:400;font-size:12.5px;line-height:1.55;color:#cbbfe3;margin:3px 0}
 #hub-list[data-wk] .wk-pf{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#a58bd6;margin-right:4px}
@@ -20856,7 +20945,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r13-20261228-1200", busy = false;
+  var BUILD = "r14-20261228-1500", busy = false;
   function offer() { try { window.dispatchEvent(new Event("cn-need-update")); } catch (e) {} }
   function showBar() {
     if (document.getElementById("cn-upd2") || document.getElementById("cn-upd")) return;
