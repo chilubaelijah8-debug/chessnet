@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r12-20261228-0100">
+<meta name="chessnet-build" content="r13-20261228-1200">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
 try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
@@ -833,6 +833,18 @@ footer {
   window.chessnetTheme = { apply: apply, read: read, BG: BG, ACC: ACC, DEFAULT: DEFAULT,
     save: function (t) { try { localStorage.setItem("chessnet_theme", JSON.stringify(t)); } catch (e) {} } };
   apply(read());
+})();
+</script>
+<style id="cn-photo-css">
+html.cn-photo::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(12,8,27,var(--cn-dim,.72)),rgba(12,8,27,var(--cn-dim,.72))),var(--cn-photo) center/cover no-repeat}
+html.cn-photo .l6-banner{background:linear-gradient(rgba(12,8,27,.18),rgba(12,8,27,.5)),var(--cn-photo) center/cover no-repeat!important}
+</style>
+<script id="cn-photo-head">
+(function () {
+  try {
+    var v = JSON.parse(localStorage.getItem("chessnet_bgphoto_v1") || "null");
+    if (v && v.d) { var r = document.documentElement; r.classList.add("cn-photo"); r.style.setProperty("--cn-photo", 'url("' + v.d + '")'); r.style.setProperty("--cn-dim", String(v.dim == null ? 0.72 : v.dim)); }
+  } catch (e) {}
 })();
 </script>
 <style>
@@ -4044,7 +4056,7 @@ loadChessnetSettings();
     groupsList.replaceChildren();
 
     if (!data || data.length === 0) {
-      groupsList.textContent = "You haven't joined any groups yet.";
+      groupsList.textContent = "No Chessnet-made groups yet. Your Lichess team is the card shown above.";
       return;
     }
 
@@ -13001,9 +13013,18 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
     setTimeout(() => splash.remove(), 500);
   };
   // two frames: let the first screen paint before showing it
-  const wait = Math.max(0, 1500 - (window.performance ? performance.now() : 0));
-  setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(openSplash)), wait);
-  setTimeout(openSplash, wait + 2500);
+  window.__cnUpd = window.__cnUpd || { done: false, reloading: false };
+  const quickOpen = (() => { try { const v = sessionStorage.getItem("cn_reload_quick") === "1"; sessionStorage.removeItem("cn_reload_quick"); return v; } catch (e) { return false; } })();
+  const wait = Math.max(0, (quickOpen ? 350 : 1500) - (window.performance ? performance.now() : 0));
+  const gate0 = Date.now();
+  const gate = () => {
+    const u = window.__cnUpd || { done: false, reloading: false };
+    const cap = u.reloading ? 9000 : 3800;
+    if ((u.done && !u.reloading) || Date.now() - gate0 > cap) requestAnimationFrame(() => requestAnimationFrame(openSplash));
+    else setTimeout(gate, 80);
+  };
+  setTimeout(gate, wait);
+  setTimeout(openSplash, wait + 9500);
   if (!main) return;
 
   // Home heading and the shortcut name
@@ -20202,6 +20223,106 @@ window.addEventListener("focus",function(){window.cnTheme()});
   }
   const awHTML = a => a.map(x => '<div class="l7-aw"><span class="t" style="background:' + x.c + ";color:" + x.f + '">' + esc(x.k) + '</span><span class="l7-who"><b>' + esc(x.n) + "</b><small>" + esc(x.s) + "</small></span></div>").join("");
 
+  /* ---------- a picture of the results, to share ---------- */
+  function say(m) {
+    let e = document.getElementById("l9-toast");
+    if (!e) { e = document.createElement("div"); e.id = "l9-toast"; e.style.cssText = "position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:9800;background:#2a1177;color:#fff;padding:11px 16px;border-radius:12px;font:700 14px Arial,sans-serif;max-width:86vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none"; document.body.appendChild(e); }
+    e.textContent = m; e.style.display = "block"; clearTimeout(e._t); e._t = setTimeout(() => { e.style.display = "none"; }, 3400);
+  }
+  const rrect = (x, a, b, w, h, r) => { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); };
+  function fitText(x, txt, max, start, min, weight) { let sz = start; x.font = weight + " " + sz + "px Arial, sans-serif"; while (sz > min && x.measureText(txt).width > max) { sz -= 2; x.font = weight + " " + sz + "px Arial, sans-serif"; } return sz; }
+  function wrapLines(x, txt, max, n) {
+    const w = String(txt).split(/\s+/), out = []; let l = "";
+    w.forEach(t => { const u = l ? l + " " + t : t; if (x.measureText(u).width > max && l) { out.push(l); l = t; } else l = u; });
+    if (l) out.push(l);
+    if (out.length > n) { out.length = n; let last = out[n - 1]; while (x.measureText(last + "...").width > max && last.length > 1) last = last.slice(0, -1); out[n - 1] = last + "..."; }
+    return out;
+  }
+  function drawResultCard(d) {
+    const rows = d.rows.slice().sort((a, b) => (a.rank || 999) - (b.rank || 999));
+    const t = d.t, sw = d.kind === "swiss", ck = t.clock || {}, spk = spdOfClock(ck), sp = SP[spk] || SP.classical;
+    const THEME = { bullet: ["#2a0c12", "#5e1522"], blitz: ["#2b2108", "#5e4510"], rapid: ["#0a2418", "#15523b"], classical: ["#150f2b", "#2e2060"] }[spk] || ["#150f2b", "#2e2060"];
+    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d"); x.textBaseline = "alphabetic";
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, THEME[0]); g.addColorStop(1, THEME[1]); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.globalAlpha = 0.05; x.fillStyle = "#fff"; for (let r = 0; r < 22; r++) for (let q = 0; q < 18; q++) if ((r + q) % 2 === 0) x.fillRect(q * 64, r * 64, 64, 64); x.globalAlpha = 1;
+    x.fillStyle = "#f044ad"; x.font = "800 40px Arial, sans-serif"; x.textAlign = "left"; x.fillText("CHESSNET", 64, 96);
+    x.textAlign = "right"; x.fillStyle = "rgba(255,255,255,.72)"; x.font = "700 28px Arial, sans-serif"; x.fillText("TOURNAMENT RESULTS", W - 64, 94); x.textAlign = "left";
+    x.fillStyle = "#fff"; x.font = "800 62px Arial, sans-serif";
+    const tl = wrapLines(x, t.fullName || t.name || "Tournament", W - 128, 2); tl.forEach((ln, i) => x.fillText(ln, 64, 190 + i * 72));
+    let y = 190 + (tl.length - 1) * 72 + 36;
+    const st = typeof t.startsAt === "number" ? t.startsAt : Date.parse(t.startsAt);
+    let dt = ""; try { if (st) dt = new Date(st).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }).toUpperCase(); } catch (e) {}
+    const chips = [[sp[0].toUpperCase(), sp[1], "#0d0820"], [sw ? "SWISS" : "ARENA", "rgba(255,255,255,.14)", "#fff"], [(t.nbPlayers != null ? t.nbPlayers : rows.length) + " PLAYERS", "rgba(255,255,255,.14)", "#fff"]];
+    if (dt) chips.push([dt, "rgba(255,255,255,.14)", "#fff"]);
+    let cx = 64; x.font = "800 26px Arial, sans-serif";
+    chips.forEach(ch => { const w = x.measureText(ch[0]).width + 36; x.fillStyle = ch[1]; rrect(x, cx, y, w, 46, 23); x.fill(); x.fillStyle = ch[2]; x.fillText(ch[0], cx + 18, y + 32); cx += w + 12; });
+    // podium: 2nd, 1st, 3rd
+    const base = 930, cols = [[1, 70, 410, "#d7dcea"], [0, 390, 470, "#ffd96b"], [2, 710, 360, "#e6a371"]];
+    cols.forEach(cl => {
+      const r = rows[cl[0]]; if (!r) return;
+      const px = cl[1], pw = 300, ph = cl[2], top = base - ph, col = cl[3], pr = d.pz && d.pz.p && d.pz.p[cl[0]];
+      x.fillStyle = "rgba(255,255,255,.09)"; rrect(x, px, top, pw, ph, 26); x.fill();
+      x.lineWidth = 3; x.strokeStyle = col; rrect(x, px, top, pw, ph, 26); x.stroke();
+      x.fillStyle = col; x.beginPath(); x.arc(px + pw / 2, top + 52, 34, 0, 7); x.fill();
+      x.fillStyle = "#0d0820"; x.font = "800 40px Arial, sans-serif"; x.textAlign = "center"; x.fillText(String(cl[0] + 1), px + pw / 2, top + 66);
+      x.fillStyle = "#fff"; fitText(x, nmOf(r), pw - 36, 38, 22, "800"); x.fillText(nmOf(r), px + pw / 2, top + 134);
+      x.fillStyle = col; x.font = "800 34px Arial, sans-serif"; x.fillText(ptsOf(r) + " pts", px + pw / 2, top + 182);
+      if (Number.isFinite(r.performance)) { x.fillStyle = "rgba(255,255,255,.72)"; x.font = "600 26px Arial, sans-serif"; x.fillText("Performance " + r.performance, px + pw / 2, top + 220); }
+      if (pr) {
+        x.fillStyle = "rgba(255,255,255,.6)"; x.font = "800 20px Arial, sans-serif"; x.fillText("PRIZE", px + pw / 2, top + ph - 70);
+        x.fillStyle = "#ffe08a"; fitText(x, pr, pw - 30, 32, 18, "800"); x.fillText(pr, px + pw / 2, top + ph - 28);
+      }
+      x.textAlign = "left";
+    });
+    // entry
+    if (d.pz && d.pz.entry) {
+      const lab = d.pz.free ? "FREE ENTRY" : "ENTRY FEE: " + d.pz.entry.toUpperCase();
+      x.font = "800 26px Arial, sans-serif"; const w = Math.min(W - 128, x.measureText(lab).width + 40);
+      x.fillStyle = d.pz.free ? "rgba(142,231,174,.2)" : "rgba(255,217,107,.2)"; rrect(x, (W - w) / 2, 958, w, 46, 23); x.fill();
+      x.fillStyle = d.pz.free ? "#8ee7ae" : "#ffd96b"; x.textAlign = "center"; x.fillText(lab, W / 2, 990); x.textAlign = "left";
+    }
+    // awards
+    const me = myName(), mine = me ? rows.find(r => nmOf(r).toLowerCase() === me) : null;
+    const aw = awards(rows).filter(a => a.k !== "Winner").slice(0, mine ? 3 : 4);
+    if (aw.length) {
+      x.fillStyle = "rgba(255,255,255,.6)"; x.font = "800 22px Arial, sans-serif"; x.fillText("AWARDS", 64, 1046);
+      aw.forEach((a, i) => {
+        const ry = 1062 + i * 54;
+        x.fillStyle = a.c; rrect(x, 64, ry, 300, 42, 21); x.fill();
+        x.fillStyle = a.f; x.font = "800 22px Arial, sans-serif"; x.textAlign = "center"; x.fillText(a.k.toUpperCase(), 214, ry + 29);
+        x.textAlign = "left"; x.fillStyle = "#fff"; x.font = "800 30px Arial, sans-serif"; fitText(x, a.n, 330, 30, 20, "800"); x.fillText(a.n, 384, ry + 31);
+        x.textAlign = "right"; x.fillStyle = "rgba(255,255,255,.72)"; x.font = "600 24px Arial, sans-serif"; x.fillText(a.s, W - 64, ry + 30); x.textAlign = "left";
+      });
+    }
+    if (mine) {
+      const gg = x.createLinearGradient(64, 0, W - 64, 0); gg.addColorStop(0, "#f044ad"); gg.addColorStop(1, "#922de2");
+      x.fillStyle = gg; rrect(x, 64, 1226, W - 128, 58, 29); x.fill();
+      x.fillStyle = "#fff"; x.font = "800 30px Arial, sans-serif"; x.textAlign = "center";
+      x.fillText("I finished #" + mine.rank + " of " + rows.length + " with " + ptsOf(mine) + " pts", W / 2, 1265); x.textAlign = "left";
+    }
+    x.fillStyle = "rgba(255,255,255,.55)"; x.font = "600 22px Arial, sans-serif"; x.fillText("Entry and prizes are set by the organiser. Play on Chessnet.", 64, 1322);
+    return c;
+  }
+  async function shareResultCard(d, btn) {
+    if (!d || !d.rows || !d.rows.length) { say("No standings to share yet."); return; }
+    const old = btn ? btn.textContent : ""; if (btn) { btn.disabled = true; btn.textContent = "Making card..."; }
+    try {
+      const c = drawResultCard(d), blob = await new Promise(res => c.toBlob(res, "image/png"));
+      if (!blob) throw new Error("no image");
+      const name = String(d.t.fullName || d.t.name || "Tournament"), file = new File([blob], "chessnet-results.png", { type: "image/png" });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: name, text: name + " results on Chessnet" }); } catch (e) { if (e && e.name === "AbortError") { if (btn) { btn.disabled = false; btn.textContent = old; } return; } throw e; }
+      } else {
+        const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = "chessnet-results.png"; document.body.appendChild(a); a.click(); a.remove();
+        say("Picture saved. Send it on WhatsApp from your gallery."); setTimeout(() => URL.revokeObjectURL(url), 8000);
+      }
+    } catch (e) { say("Could not make the picture. Try again."); }
+    if (btn) { btn.disabled = false; btn.textContent = old; }
+  }
+  window.chessnetResultCard = shareResultCard;
+  window.chessnetResultCanvas = drawResultCard;
+
   /* ---------- the card on the Tournaments page ---------- */
   function podiumRows(d, withPrize) {
     const sorted = d.rows.slice().sort((a, b) => (a.rank || 999) - (b.rank || 999)).slice(0, 3);
@@ -20231,7 +20352,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
         const sp = SP[spdOfClock(d.t.clock || { limit: (d.t.clock && d.t.clock.limit) || 0 })] || SP.classical;
         const html = '<div class="l7-card"><p class="l7-lab">LATEST RESULTS</p><div class="l7-ttl">' + esc(d.t.fullName || d.t.name || "Tournament") + "</div>" +
           '<div>' + entryChip(d.pz) + '<span class="l7-entry na">' + esc(sp[0]) + "</span></div>" + podiumRows(d, true) +
-          '<p class="l7-fine">' + esc(FINE) + '</p><button type="button" class="l7-btn" data-res>Full results and every detail</button></div>';
+          '<p class="l7-fine">' + esc(FINE) + '</p><button type="button" class="l7-btn" data-res>Full results and every detail</button><button type="button" class="l7-btn o" data-share style="margin-top:8px">Share result card</button></div>';
         box.innerHTML = html; bindCard(box, { kind: d.kind, id: d.id, name: d.t.fullName || d.t.name });
         store.set("l7_card_v1", JSON.stringify({ html: html, kind: d.kind, id: d.id, name: d.t.fullName || d.t.name }));
       }
@@ -20239,7 +20360,11 @@ window.addEventListener("focus",function(){window.cnTheme()});
     } catch (e) {}
     cardBusy = false;
   }
-  function bindCard(box, c) { const b = $("[data-res]", box); if (b) b.onclick = () => openResults(c.kind, c.id, c.name); }
+  function bindCard(box, c) {
+    const b = $("[data-res]", box); if (b) b.onclick = () => openResults(c.kind, c.id, c.name);
+    const sb = $("[data-share]", box);
+    if (sb) sb.onclick = async () => { sb.disabled = true; const o = sb.textContent; sb.textContent = "Loading..."; try { const d = await loadFull(c.kind, c.id); sb.disabled = false; sb.textContent = o; await shareResultCard(d, sb); } catch (e) { sb.disabled = false; sb.textContent = o; say("Could not load the results. Try again."); } };
+  }
 
   /* ---------- the full results sheet ---------- */
   function sheetEl() {
@@ -20301,6 +20426,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
         (rows.length ? "" : '<p style="color:#cbbfe0">No standings yet.</p>') +
         '<a class="l7-btn o" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="' + API + "/" + (sw ? "swiss" : "tournament") + "/" + encodeURIComponent(id) + '">Open on Lichess</a>';
       $("[data-x]", el).onclick = close;
+      { const bar = $(".l7-bar", el); if (bar && rows.length) { const shb = document.createElement("button"); shb.type = "button"; shb.textContent = "Share card"; shb.style.marginLeft = "auto"; shb.style.background = "linear-gradient(120deg,#f044ad,#922de2)"; shb.onclick = () => shareResultCard(d, shb); bar.appendChild(shb); } }
       const q = $("[data-q]", el);
       if (q) q.oninput = () => { const v = q.value.trim().toLowerCase(); $$("tbody tr", el).forEach(tr => { tr.style.display = !v || tr.dataset.n.indexOf(v) >= 0 ? "" : "none"; }); };
       el.scrollTop = 0;
@@ -20662,10 +20788,75 @@ window.addEventListener("focus",function(){window.cnTheme()});
 #hub-list[data-wk] .l8-rw .wk-why p{font-weight:400;font-size:12.5px;line-height:1.55;color:#cbbfe3;margin:3px 0}
 #hub-list[data-wk] .wk-pf{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#a58bd6;margin-right:4px}
 </style>
+<script id="cn-photo-ui">
+// MY PHOTO BACKGROUND: a picture from the phone behind every screen and on the profile banner
+(function () {
+  var KEY = "chessnet_bgphoto_v1";
+  function get() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
+  function paint(o) {
+    var r = document.documentElement;
+    if (o && o.d) { r.classList.add("cn-photo"); r.style.setProperty("--cn-photo", 'url("' + o.d + '")'); r.style.setProperty("--cn-dim", String(o.dim == null ? 0.72 : o.dim)); }
+    else { r.classList.remove("cn-photo"); r.style.removeProperty("--cn-photo"); r.style.removeProperty("--cn-dim"); }
+  }
+  function shrink(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        try {
+          var make = function (max, q) {
+            var k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+            var c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(im, 0, 0, w, h); return c.toDataURL("image/jpeg", q);
+          };
+          var d = make(1280, 0.8); if (d.length > 900000) d = make(900, 0.7); if (d.length > 900000) d = make(640, 0.65);
+          URL.revokeObjectURL(url); res(d);
+        } catch (e) { URL.revokeObjectURL(url); rej(e); }
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); rej(new Error("type")); };
+      im.src = url;
+    });
+  }
+  function build() {
+    var p = document.getElementById("appearance-panel");
+    if (!p || p.querySelector("#cn-photo-box")) return;
+    var o = get(), box = document.createElement("div"); box.id = "cn-photo-box";
+    box.innerHTML = '<div class="ap-group">My photo background</div>' +
+      '<p style="color:var(--c-cbb5ff,#cbb5ff);font-size:13px;margin:6px 0 10px">Put your own picture behind every screen and on your profile banner. It stays on this phone.</p>' +
+      '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div id="cn-photo-th" style="width:64px;height:64px;border-radius:12px;border:1px solid #4a3470;background:#1b1232 center/cover no-repeat"></div>' +
+      '<button type="button" class="btn" id="cn-photo-pick">Choose photo</button><button type="button" class="btn btn-outline" id="cn-photo-rm">Remove</button></div>' +
+      '<input type="file" accept="image/*" id="cn-photo-file" hidden>' +
+      '<label id="cn-photo-dimrow" style="display:block;margin-top:12px;font-size:13px">Darkness over the photo<input type="range" id="cn-photo-dim" min="25" max="90" step="1" style="width:100%"></label>' +
+      '<p id="cn-photo-msg" class="muted" style="font-size:13px;min-height:18px;margin:8px 0 0"></p>';
+    var reset = p.querySelector("#ap-reset"); if (reset) reset.insertAdjacentElement("beforebegin", box); else p.appendChild(box);
+    var th = box.querySelector("#cn-photo-th"), rm = box.querySelector("#cn-photo-rm"), dr = box.querySelector("#cn-photo-dimrow"), dim = box.querySelector("#cn-photo-dim"), msg = box.querySelector("#cn-photo-msg"), file = box.querySelector("#cn-photo-file");
+    function show() {
+      var c = get(); th.style.backgroundImage = c && c.d ? 'url("' + c.d + '")' : "none";
+      rm.style.display = c && c.d ? "" : "none"; dr.style.display = c && c.d ? "block" : "none";
+      dim.value = String(Math.round((c && c.dim != null ? c.dim : 0.72) * 100));
+      box.querySelector("#cn-photo-pick").textContent = c && c.d ? "Change photo" : "Choose photo";
+    }
+    box.querySelector("#cn-photo-pick").onclick = function () { file.click(); };
+    file.onchange = function () {
+      var f = file.files && file.files[0]; file.value = ""; if (!f) return;
+      msg.textContent = "Getting your photo ready...";
+      shrink(f).then(function (d) {
+        var cur = get(), o2 = { d: d, dim: cur && cur.dim != null ? cur.dim : 0.72 };
+        try { localStorage.setItem(KEY, JSON.stringify(o2)); } catch (e) { msg.textContent = "This phone has no room to save the photo. Try a smaller picture."; return; }
+        paint(o2); show(); msg.textContent = "Done. Your photo is now the background.";
+      }).catch(function (e) { msg.textContent = e && e.message === "type" ? "That picture type is not supported. Try a JPG or PNG photo." : "Could not use that photo. Try another one."; });
+    };
+    rm.onclick = function () { try { localStorage.removeItem(KEY); } catch (e) {} paint(null); show(); msg.textContent = "Photo removed."; };
+    dim.oninput = function () { var c = get(); if (!c) return; c.dim = +dim.value / 100; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} paint(c); };
+    show();
+  }
+  var panel = document.getElementById("appearance-panel");
+  if (panel) { new MutationObserver(build).observe(panel, { childList: true }); build(); }
+  window.chessnetPhotoBg = { get: get, paint: paint };
+})();
+</script>
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r12-20261228-0100", busy = false;
+  var BUILD = "r13-20261228-1200", busy = false;
   function offer() { try { window.dispatchEvent(new Event("cn-need-update")); } catch (e) {} }
   function showBar() {
     if (document.getElementById("cn-upd2") || document.getElementById("cn-upd")) return;
@@ -20676,14 +20867,15 @@ window.addEventListener("focus",function(){window.cnTheme()});
     document.body.appendChild(b);
   }
   function apply(to) {
-    try { if (to) sessionStorage.setItem("cn_upd_to", to); } catch (e) {}
+    try { if (to) sessionStorage.setItem("cn_upd_to", to); sessionStorage.setItem("cn_reload_quick", "1"); } catch (e) {}
     var jobs = [];
     try { if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf("chessnet-app-") === 0; }).map(function (n) { return caches.delete(n); })); })); } catch (e) {}
     try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistration().then(function (r) { return r && r.update(); })); } catch (e) {}
     Promise.all(jobs.map(function (j) { return j.catch(function () {}); })).then(function () { location.reload(); });
   }
+  function finish() { try { if (window.__cnUpd) window.__cnUpd.done = true; } catch (e) {} }
   function check() {
-    if (busy || document.hidden || navigator.onLine === false) return;
+    if (busy || document.hidden || navigator.onLine === false) { finish(); return; }
     busy = true;
     fetch("/?cb=" + Date.now(), { cache: "no-store", headers: { "Cache-Control": "no-cache" } })
       .then(function (r) { return r.ok ? r.text() : ""; })
@@ -20693,12 +20885,13 @@ window.addEventListener("focus",function(){window.cnTheme()});
         var tried = ""; try { tried = sessionStorage.getItem("cn_upd_to") || ""; } catch (e) {}
         var playing = false; try { playing = !!(window.chessnetBoardBusy && window.chessnetBoardBusy()); } catch (e) {}
         if (playing || tried === m[1]) { showBar(); return; }
+        try { if (window.__cnUpd) window.__cnUpd.reloading = true; } catch (e) {}
         apply(m[1]);
       })
       .catch(function () {})
-      .then(function () { busy = false; });
+      .then(function () { busy = false; finish(); });
   }
-  setTimeout(check, 2500);
+  check();
   document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
   setInterval(check, 120000);
 })();
