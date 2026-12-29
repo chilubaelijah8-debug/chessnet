@@ -1,88 +1,114 @@
-// Chessnet app worker.
-// The page: the newest copy first, the saved copy only on a very slow network.
-// Libraries and icons: saved copy first (so the app opens fast), refreshed quietly.
-const CACHE = "chessnet-app-v5";
-const FILES = "chessnet-files-v1";
+// Chessnet service worker — stability update v6.
+// Always prefer the current network response. Use cached files only when offline.
+const CACHE = "chessnet-app-v6";
+const FILES = "chessnet-files-v2";
 
 self.addEventListener("install", event => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(["/", "/icon-192.png", "/icon-512.png"])).catch(() => {})
+    caches.open(CACHE)
+      .then(cache => cache.addAll(["/", "/icon-192.png", "/icon-512.png"]))
+      .catch(() => {})
   );
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys
-        .filter(k => k.startsWith("chessnet-app-") && k !== CACHE)
-        .map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter(key =>
+        (key.startsWith("chessnet-app-") && key !== CACHE) ||
+        (key.startsWith("chessnet-files-") && key !== FILES)
+      )
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-// only these fixed files are saved; Supabase and Lichess always go to the internet
+// Only cache the fixed, public assets used by the app shell.
+// Supabase and Lichess requests always go directly to the network.
 function isAppFile(url) {
   if (url.origin === self.location.origin) {
-    return url.pathname === "/icon-192.png" || url.pathname === "/icon-512.png";
+    return url.pathname === "/icon-192.png" ||
+      url.pathname === "/icon-512.png";
   }
-  return (url.hostname === "cdn.jsdelivr.net" &&
-      /^\/npm\/(@supabase\/supabase-js@|@tabler\/icons-webfont@)/.test(url.pathname)) ||
-    (url.hostname === "cdnjs.cloudflare.com" && url.pathname.startsWith("/ajax/libs/chess.js/"));
+
+  return (
+    url.hostname === "cdn.jsdelivr.net" &&
+    /^\/npm\/(@supabase\/supabase-js@|@tabler\/icons-webfont@)/.test(url.pathname)
+  ) || (
+    url.hostname === "cdnjs.cloudflare.com" &&
+    url.pathname.startsWith("/ajax/libs/chess.js/")
+  );
 }
 
-// The page: the newest copy from the internet first (waits up to 4 seconds), so every upload shows up at once.
-// On a very slow network it opens the saved copy and quietly fetches the new one for next time.
-async function openPage(event) {
+async function openPage(request) {
   const cache = await caches.open(CACHE);
-  const saved = await cache.match("/");
-  const net = fetch("/", { cache: "no-store" }).then(async response => {
+
+  try {
+    // Do not deliberately show an old page while waiting for a newer one.
+    const response = await fetch(request, { cache: "no-store" });
     const type = response.headers.get("content-type") || "";
-    if (!response.ok || response.redirected || !type.includes("text/html")) throw new Error("bad");
+
+    if (!response.ok || response.redirected || !type.includes("text/html")) {
+      throw new Error("The latest Chessnet page was not available.");
+    }
+
+    // Keep one canonical offline copy, regardless of / or /index.html.
     await cache.put("/", response.clone());
     return response;
-  });
-  if (!saved) return net.catch(() => new Response("You are offline. Check your internet and try again.",
-    { headers: { "Content-Type": "text/plain" } }));
-  const slow = new Promise(resolve => setTimeout(() => resolve(null), 4000));
-  const first = await Promise.race([net.catch(() => null), slow]);
-  if (first) return first;
-  event.waitUntil(net.then(async () => {
-    const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    open.forEach(c => c.postMessage({ type: "cn-update" }));
-  }).catch(() => {}));
-  return saved;
+  } catch (error) {
+    const saved = await cache.match("/");
+    if (saved) return saved;
+
+    return new Response(
+      "Chessnet is offline and no saved app page is available. Check your internet connection and try again.",
+      { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } }
+    );
+  }
 }
 
-async function appFile(event) {
+async function appFile(request) {
   const cache = await caches.open(FILES);
-  const key = event.request.url;
-  const saved = await cache.match(key);
-  const update = fetch(key, { mode: "cors", credentials: "omit" }).then(async response => {
-    if (response.ok) await cache.put(key, response.clone());
+  const key = request.url;
+
+  try {
+    // Network-first prevents a stale library file surviving an app update.
+    const response = await fetch(request, {
+      mode: "cors",
+      credentials: "omit",
+      cache: "no-store"
+    });
+
+    if (response.ok && response.type !== "opaque") {
+      await cache.put(key, response.clone());
+    }
     return response;
-  });
-  if (saved) {
-    event.waitUntil(update.catch(() => {}));
-    return saved;
+  } catch (error) {
+    const saved = await cache.match(key);
+    if (saved) return saved;
+    return fetch(request);
   }
-  return update.catch(() => fetch(event.request));
 }
 
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET") return;
+
   const url = new URL(request.url);
 
-  if (request.mode === "navigate") {
-    if (url.origin === self.location.origin &&
-        (url.pathname === "/" || url.pathname === "/index.html")) {
-      event.respondWith(openPage(event));
-    }
+  if (
+    request.mode === "navigate" &&
+    url.origin === self.location.origin &&
+    (url.pathname === "/" || url.pathname === "/index.html")
+  ) {
+    event.respondWith(openPage(request));
     return;
   }
 
-  if (isAppFile(url)) event.respondWith(appFile(event));
+  if (isAppFile(url)) {
+    event.respondWith(appFile(request));
+  }
 });
 
 // ===== NOTIFICATIONS =====
