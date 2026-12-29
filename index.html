@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r16-20261229-0900">
+<meta name="chessnet-build" content="r17-stability-20261229">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
 try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
@@ -2924,6 +2924,10 @@ async function loadWeaknessAnalysis(username) {
   renderShell();
   }
   // Show the correct screen
+  // Avoid duplicate account/profile fetches when getSession and INITIAL_SESSION
+  // arrive together. Refresh again after 15 seconds or when the user changes.
+  let __cnAccountsUser = null;
+  let __cnAccountsAt = 0;
   function updateAuthUI(session) {
     if (session && session.user) {
       accountSection.style.display = "none";
@@ -2945,8 +2949,16 @@ async function loadWeaknessAnalysis(username) {
         profileEmail.textContent = session.user.email || "";
       }
 
-      loadConnectedAccounts(session.user.id);
+      const accountUserId = session.user.id;
+      const accountNow = Date.now();
+      if (__cnAccountsUser !== accountUserId || accountNow - __cnAccountsAt > 15000) {
+        __cnAccountsUser = accountUserId;
+        __cnAccountsAt = accountNow;
+        loadConnectedAccounts(accountUserId);
+      }
     } else {
+      __cnAccountsUser = null;
+      __cnAccountsAt = 0;
       accountSection.style.display = "block";
             try { localStorage.removeItem("chessnet_lichess_token"); } catch (e) {}
       dashboard.style.display = "none";
@@ -8370,7 +8382,7 @@ function computeLadder(members, base, games, tours) {
         );
       });
     `;
-    try { navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {}
+    try { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (registration) { return registration.update().catch(function () {}); }).catch(function () {}); } catch (e) {}
   }
 
   function showInstallBanner(deferred) {
@@ -19663,8 +19675,9 @@ window.addEventListener("focus",function(){window.cnTheme()});
   var tm = 0;
   function later() { if (tm) return; tm = requestAnimationFrame(function () { tm = 0; run(); }); }
   new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
-  setInterval(run, 900);
   window.addEventListener("resize", later);
+  window.addEventListener("focus", later);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) later(); });
   run();
 })();
 </script>
@@ -21160,7 +21173,7 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
   function apply(to) {
     try { if (to) sessionStorage.setItem("cn_upd_to", to); sessionStorage.setItem("cn_reload_quick", "1"); } catch (e) {}
     var jobs = [];
-    try { if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf("chessnet-app-") === 0; }).map(function (n) { return caches.delete(n); })); })); } catch (e) {}
+    try { if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return (n.indexOf("chessnet-app-") === 0 || n.indexOf("chessnet-shell-") === 0); }).map(function (n) { return caches.delete(n); })); })); } catch (e) {}
     try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistration().then(function (r) { return r && r.update(); })); } catch (e) {}
     Promise.all(jobs.map(function (j) { return j.catch(function () {}); })).then(function () { location.reload(); });
   }
