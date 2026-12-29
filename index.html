@@ -1334,6 +1334,11 @@ return '<img class="cn-flag" loading="lazy" alt="" src="https://flagcdn.com/w20/
 @media (prefers-reduced-motion:reduce){.mast,.mast:after{animation:none}}
 </style>
 <script>(function(){var d=document.documentElement;setTimeout(function(){if(!document.getElementById("nl-home"))d.classList.add("cn-nohome")},4500)})();</script>
+
+<style id="cn-chesscom-theme">
+.cn-chesscom-panel{background:linear-gradient(145deg,#10291f,#142f24)!important;border:1px solid #2e6849!important;color:#f2fff5!important;border-radius:16px}
+.cn-cc-brand{display:flex;align-items:center;gap:12px;margin-bottom:12px}.cn-cc-brand h3{color:#a7efbd;margin:0}.cn-cc-brand p{font-size:12px;color:#b7d8c2;margin:3px 0 0}.cn-cc-mark{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#245b3d;color:#b7f3c8;font-size:27px}.cn-cc-label{display:block;color:#b7e6c5;font-size:12px;margin:12px 0 6px}.cn-cc-input{box-sizing:border-box;width:100%;padding:12px;border-radius:10px;border:1px solid #397653;background:#0c2117;color:#fff;font-size:15px}.cn-cc-button{width:100%;padding:12px;border:0;border-radius:10px;margin-top:10px;background:#81d69d;color:#102b1b;font-weight:800;font-size:14px}.cn-cc-note{display:block;color:#a6c9b2;font-size:11px;line-height:1.5;margin-top:12px}.cn-cc-profile{margin-top:16px;padding:14px;border-radius:14px;background:linear-gradient(145deg,#10291f,#173b29);border:1px solid #397653;color:#effff3}.cn-cc-profile[hidden]{display:none}.cn-cc-ratings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}.cn-cc-rating{padding:10px 5px;text-align:center;border-radius:9px;background:#1d4931}.cn-cc-rating small{display:block;color:#b7d8c2;font-size:11px}.cn-cc-rating strong{display:block;color:#a7efbd;font-size:21px;margin-top:4px}.cn-cc-game{padding:11px 0;border-top:1px solid #315b42;display:flex;justify-content:space-between;gap:10px;align-items:center}.cn-cc-game small{display:block;color:#b7d8c2;font-size:11px;margin-top:4px}.cn-cc-game a,.cn-cc-review{color:#a7efbd;font-size:12px}.cn-cc-review{border:1px solid #4a8b60;background:#1b432d;border-radius:8px;padding:7px 9px;white-space:nowrap}
+</style>
 </head>
 
 <body>
@@ -1532,6 +1537,15 @@ return '<img class="cn-flag" loading="lazy" alt="" src="https://flagcdn.com/w20/
       <button class="btn" id="connect-lichess">Connect to Lichess</button>
       <p id="lichess-message" class="muted"></p>
     </div>
+    <div class="panel cn-chesscom-panel" id="chesscom-connect-panel">
+      <div class="cn-cc-brand"><span class="cn-cc-mark">♟</span><div><h3>Chess.com</h3><p>Independent account connection</p></div></div>
+      <p class="muted">Enter your public Chess.com username. Chessnet will load your ratings and recent games.</p>
+      <label for="chesscom-username" class="cn-cc-label">Chess.com username</label>
+      <input id="chesscom-username" type="text" autocomplete="off" maxlength="40" placeholder="e.g. your_chesscom_name" class="cn-cc-input">
+      <button class="cn-cc-button" id="connect-chesscom" type="button">Connect Chess.com</button>
+      <p id="chesscom-message" class="muted" role="status"></p>
+      <small class="cn-cc-note">Chessnet is an independent project and is not affiliated with Chess.com. Chess.com does not provide this integration with OAuth, so this links a public profile by username; it does not prove account ownership.</small>
+    </div>
   </section>
 
   <!-- PLAYER PROFILE -->
@@ -1542,6 +1556,7 @@ return '<img class="cn-flag" loading="lazy" alt="" src="https://flagcdn.com/w20/
       <p id="profile-email" class="muted">Your player account</p>
       <p style="margin-top:15px">Lichess Account:</p>
       <p id="profile-lichess" class="muted">Not connected</p>
+      <div id="chesscom-profile-card" class="cn-cc-profile" hidden></div>
     </div>
   </section>
 
@@ -2650,6 +2665,7 @@ async function loadGameHistory(username) {
             <div style="display:flex;justify-content:space-between;gap:10px">
               <div>
                 <strong>${safe(opp.user?.name || "Anonymous")}</strong>
+                <div style="display:inline-block;margin-left:6px;padding:3px 7px;border-radius:20px;background:#281641;color:#cbb5ff;font-size:9px;font-weight:800;letter-spacing:.4px">LICHESS GAME</div>
                 <div style="font-size:12px;color:var(--c-cbb5ff,#cbb5ff);margin-top:4px">
                   ${safe(game.speed || "Chess")} · ${safe(opp.rating || "?")}
                 </div>
@@ -21200,5 +21216,28 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
   setInterval(check, 120000);
 })();
 </script>
-</body>
+\n<script id="cn-chesscom-integration">
+(function(){
+  const $ = id => document.getElementById(id);
+  const input=$('chesscom-username'), button=$('connect-chesscom'), message=$('chesscom-message'), profile=$('chesscom-profile-card');
+  if(!input||!button||!message||!profile) return;
+  const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let client=null, currentUser=null, busy=false;
+  const api='https://api.chess.com/pub/player/';
+  async function json(url){const r=await fetch(url,{headers:{'Accept':'application/json'}});if(!r.ok)throw new Error(r.status===404?'Chess.com username was not found.':'Chess.com could not be reached ('+r.status+').');return r.json();}
+  async function fetchProfile(username){const player=await json(api+encodeURIComponent(username));const stats=await json(api+encodeURIComponent(username)+'/stats');return {player,stats};}
+  function rating(stats,key){const item=stats&&stats[key]&&stats[key].last;return item&&Number.isFinite(Number(item.rating))?Math.round(Number(item.rating)):'—';}
+  function renderRatings(username,stats){
+    profile.hidden=false;
+    profile.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div><strong style="color:#a7efbd">Chess.com</strong><div style="font-size:13px;margin-top:3px">'+safe(username)+'</div></div><span style="font-size:10px;color:#b7d8c2;border:1px solid #397653;padding:5px 7px;border-radius:20px">PUBLIC PROFILE</span></div>'+
+      '<div class="cn-cc-ratings">'+[['Rapid','chess_rapid'],['Blitz','chess_blitz'],['Bullet','chess_bullet']].map(x=>'<div class="cn-cc-rating"><small>'+x[0]+'</small><strong>'+rating(stats,x[1])+'</strong></div>').join('')+'</div>'+
+      '<a class="cn-cc-game" style="display:inline-block" href="https://www.chess.com/member/'+encodeURIComponent(username)+'" target="_blank" rel="noopener">View Chess.com profile ↗</a><div id="cn-cc-history" style="margin-top:14px"><strong style="color:#a7efbd">Recent Chess.com games</strong><p style="font-size:12px;color:#b7d8c2">Loading recent games…</p></div>';
+  }
+  async function loadGames(username){const box=$('cn-cc-history');if(!box)return;try{const archives=await json(api+encodeURIComponent(username)+'/games/archives');const urls=(archives.archives||[]).slice(-2).reverse();let games=[];for(const url of urls){const data=await json(url);const list=data.games||[];games=games.concat(list.slice().reverse());if(games.length>=10)break;}games=games.slice(0,10);if(!games.length){box.innerHTML='<strong style="color:#a7efbd">Recent Chess.com games</strong><p style="font-size:12px;color:#b7d8c2">No public archived games were found.</p>';return;}box.innerHTML='<strong style="color:#a7efbd">Recent Chess.com games</strong>'+games.map((g,i)=>{const result=g.white&&g.white.username&&g.white.username.toLowerCase()===username.toLowerCase()?g.white.result:g.black&&g.black.result;const opponent=g.white&&g.black?(g.white.username.toLowerCase()===username.toLowerCase()?g.black.username:g.white.username):'Opponent';const outcome=result==='win'?'Win':result==='checkmated'||result==='timeout'||result==='resigned'||result==='lose'?'Loss':result==='agreed'?'Draw':(result||'Game');const pgn=String(g.pgn||'');const label=(g.time_class||'chess').replace(/^./,c=>c.toUpperCase());return '<div class="cn-cc-game"><div style="min-width:0"><strong>'+safe(outcome)+' · '+safe(label)+'</strong><small>Chess.com game · vs '+safe(opponent)+' · '+(g.end_time?new Date(g.end_time*1000).toLocaleDateString():'Date unavailable')+'</small></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">'+(pgn?'<button type="button" class="cn-cc-review" data-cc-review="'+i+'">Review in Chessnet</button>':'')+(g.url?'<a href="'+safe(g.url)+'" target="_blank" rel="noopener">View game ↗</a>':'')+'</div></div>';}).join('');box.querySelectorAll('[data-cc-review]').forEach(btn=>btn.addEventListener('click',()=>{const g=games[Number(btn.dataset.ccReview)];if(g&&g.pgn&&window.chessnetReview&&typeof window.chessnetReview.open==='function'){window.chessnetReview.open(g.pgn,'white');}else{message.textContent='Chessnet game review is not ready yet. You can still open the original Chess.com game.';}}));}catch(e){box.innerHTML='<strong style="color:#a7efbd">Recent Chess.com games</strong><p style="font-size:12px;color:#b7d8c2">Could not load public games: '+safe(e.message)+'</p>';}}
+  async function loadSaved(){if(!client)return;const result=await client.auth.getUser();currentUser=result.data&&result.data.user;if(!currentUser)return;const rows=await client.from('connected_chess_accounts').select('username,verified').eq('user_id',currentUser.id).eq('provider','chesscom').maybeSingle();if(rows.error){console.warn('Chess.com account lookup:',rows.error.message);return;}if(!rows.data)return;input.value=rows.data.username;button.textContent='Refresh Chess.com profile';try{const data=await fetchProfile(rows.data.username);renderRatings(rows.data.username,data.stats);await loadGames(rows.data.username);}catch(e){message.textContent=e.message;}}
+  button.addEventListener('click',async()=>{if(busy)return;const username=input.value.trim().replace(/^@/,'');if(!/^[A-Za-z0-9_-]{2,40}$/.test(username)){message.textContent='Enter a valid Chess.com username.';return;}busy=true;button.disabled=true;message.textContent='Checking Chess.com profile…';try{if(!client)client=window.chessnetSupabase;if(!client)throw new Error('Chessnet account service is still loading. Refresh and try again.');const auth=await client.auth.getUser();currentUser=auth.data&&auth.data.user;if(!currentUser)throw new Error('Log in to Chessnet before connecting Chess.com.');const data=await fetchProfile(username);const {error}=await client.from('connected_chess_accounts').upsert({user_id:currentUser.id,provider:'chesscom',username:data.player.username||username,verified:false},{onConflict:'user_id,provider'});if(error)throw error;message.textContent='Chess.com public profile linked. Ownership is not verified by Chess.com OAuth.';renderRatings(data.player.username||username,data.stats);await loadGames(data.player.username||username);button.textContent='Refresh Chess.com profile';}catch(e){message.textContent=e.message||'Could not connect Chess.com.';}finally{busy=false;button.disabled=false;}});
+  function start(){client=window.chessnetSupabase||null;if(client){loadSaved();client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN')loadSaved();if(event==='SIGNED_OUT'){profile.hidden=true;input.value='';button.textContent='Connect Chess.com';}});}else setTimeout(start,500);}
+  start();
+})();
+</script>\n</body>
 </html>
