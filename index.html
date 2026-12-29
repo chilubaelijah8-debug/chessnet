@@ -16041,20 +16041,20 @@ setInterval(() => { if (!document.hidden && homeBox && homeBox.isConnected && ho
 
 // ===== GAME REVIEW (Stockfish in the browser, Lichess analysis if it exists) =====
 function sfWorker() {
-  // Stockfish 19 (lite, single thread) from your own site if the two files are uploaded, otherwise the older Stockfish 10 from the web.
-  const srcs = ["https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js", "https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js"];
-  const start = (make, name, ms) => new Promise((res, rej) => {
+  // Chessnet analysis is deliberately local-only: no silent downgrade to an old CDN engine.
+  // Upload stockfish-19-lite-single.js beside index.html (plus its matching WASM asset if required by the build).
+  return new Promise((res, rej) => {
+    let w, settled = false;
+    const finish = (err, value) => { if (settled) return; settled = true; clearTimeout(to); if (err) { try { w && w.terminate(); } catch (_) {} rej(err); } else { window.__sfName = "Stockfish 19 (local)"; res(value); } };
+    const to = setTimeout(() => finish(new Error("Local Stockfish could not start. Check that stockfish-19-lite-single.js and its matching WASM file are deployed beside index.html.")), 30000);
     try {
-      const w = make();
-      const to = setTimeout(() => { try { w.terminate(); } catch (e) {} rej(new Error("engine load")); }, ms);
-      w.onmessage = e => { const t = String(e.data); if (/uciok/.test(t)) w.postMessage("isready"); if (/readyok/.test(t)) { clearTimeout(to); w.onmessage = null; window.__sfName = name; res(w); } };
-      w.onerror = () => { clearTimeout(to); try { w.terminate(); } catch (e) {} rej(new Error("engine")); };
+      w = new Worker(new URL("stockfish-19-lite-single.js", location.href).href);
+      let uci = false;
+      w.onmessage = e => { const t = String(e.data); if (/\buciok\b/.test(t) && !uci) { uci = true; w.postMessage("isready"); } if (/\breadyok\b/.test(t)) finish(null, w); };
+      w.onerror = () => finish(new Error("Local Stockfish worker failed to load. Check the worker and WASM files."));
       w.postMessage("uci");
-    } catch (e) { rej(e); }
+    } catch (e) { finish(new Error("Could not create the local Stockfish worker: " + (e.message || e))); }
   });
-  const local = () => start(() => new Worker(new URL("stockfish-19-lite-single.js", location.href).href), "Stockfish 19", 25000);
-  const cdn = src => () => start(() => new Worker(URL.createObjectURL(new Blob(['importScripts("' + src + '");'], { type: "text/javascript" }))), "Stockfish 10", 14000);
-  return local().catch(cdn(srcs[0])).catch(cdn(srcs[1]));
 }
 function sfEval(w, fen, ms) {
   return new Promise(res => {
@@ -16075,43 +16075,52 @@ function pieceCount(fen) { return (fen.split(" ")[0].match(/[nbrqNBRQ]/g) || [])
 async function analyse(gm, onProgress) {
   const san = (gm.moves || "").split(" ").filter(Boolean);
   const ch = new Chess(), fens = [ch.fen()], sans = [];
-  for (const s of san) { const m = ch.move(s, { sloppy: true }); if (!m) break; sans.push(m.san); fens.push(ch.fen()); }
+  for (const token of san) {
+    const m = ch.move(token, { sloppy: true });
+    if (!m) throw new Error("The game record contains an invalid move near " + (sans.length + 1) + ". Analysis stopped rather than guessing.");
+    sans.push(m.san); fens.push(ch.fen());
+  }
   const n = sans.length;
-  let cps = [], bests = [], source = "", eng = "";
-  if (Array.isArray(gm.analysis) && gm.analysis.length >= n) {
-    cps = [0].concat(gm.analysis.slice(0, n).map(a => a.mate != null ? (a.mate > 0 ? 10000 : -10000) : (a.eval || 0)));
-    bests = [null].concat(gm.analysis.slice(0, n).map(a => a.best || null));
-    source = "Lichess computer analysis"; eng = "Lichess";
-  } else {
-    let w = null;
-    try { w = await sfWorker(); } catch (e) { w = null; }
-    source = w ? "Stockfish running on your device" : "Lichess cloud evaluations (engine could not load)";
-    eng = w ? (window.__sfName || "Stockfish") : "";
-    const ms = n > 100 ? 400 : n > 70 ? 550 : 750;
+  if (!n) throw new Error("This game has no moves to analyse.");
+  let w;
+  try { w = await sfWorker(); }
+  catch (e) { throw new Error(e && e.message ? e.message : "Local Stockfish is unavailable."); }
+  const cps = [], bests = [];
+  // Balanced profile: one local single-thread search per position. Longer games use a
+  // slightly shorter budget to keep mobile memory/thermal use under control.
+  const ms = n > 100 ? 500 : n > 60 ? 650 : 850;
+  try {
     const t = new Chess();
     for (let i = 0; i <= n; i++) {
       onProgress && onProgress(i, n);
       t.load(fens[i]);
-      let r;
-      if (t.in_checkmate()) r = { cp: t.turn() === "w" ? -10000 : 10000, best: null };
-      else if (t.in_draw() || t.in_stalemate()) r = { cp: 0, best: null };
-      else if (w) r = await sfEval(w, fens[i], ms);
-      else { const e = await cloudEval(fens[i]); r = { cp: e.cp, best: null }; if (e.src !== "engine") source = "Lichess cloud evaluations where known, otherwise material count"; await sleep(120); }
-      cps.push(r.cp); bests.push(r.best);
+      if (t.in_checkmate()) { cps.push(t.turn() === "w" ? -10000 : 10000); bests.push(null); }
+      else if (t.in_draw() || t.in_stalemate()) { cps.push(0); bests.push(null); }
+      else {
+        const r = await sfEval(w, fens[i], ms);
+        cps.push(r.cp); bests.push(r.best);
+      }
     }
-    if (w) w.terminate();
-  }
-  // per move
+  } finally { try { w.terminate(); } catch (e) {} }
   const moves = [];
   for (let i = 1; i <= n; i++) {
-    const white = i % 2 === 1, b = winPct(cps[i - 1]), a = winPct(cps[i]);
-    const loss = white ? b - a : a - b;
-    let best = null;
-    if (bests[i - 1] && bests[i - 1].length >= 4 && bests[i - 1] !== "(none)") { try { const t = new Chess(fens[i - 1]); const bm = t.move({ from: bests[i - 1].slice(0, 2), to: bests[i - 1].slice(2, 4), promotion: bests[i - 1][4] }); if (bm) best = bm.san; } catch (e) {} }
-    moves.push({ i: i, white: white, san: sans[i - 1], loss: loss, acc: accOf(loss), fen: fens[i], before: fens[i - 1], cpBefore: cps[i - 1], cpAfter: cps[i], best: best && best !== sans[i - 1] ? best : null,
-      cls: loss >= 30 ? "blunder" : loss >= 20 ? "mistake" : loss >= 10 ? "inaccuracy" : "good", phase: i <= 20 ? "opening" : pieceCount(fens[i]) <= 6 ? "endgame" : "middlegame" });
+    const white = i % 2 === 1;
+    const beforeForMover = white ? cps[i - 1] : -cps[i - 1];
+    const afterForMover = white ? cps[i] : -cps[i];
+    const cpLoss = Math.max(0, beforeForMover - afterForMover);
+    const b = bests[i - 1];
+    let bestSan = null;
+    if (b && b.length >= 4 && b !== "(none)") {
+      try { const t = new Chess(fens[i - 1]); const bm = t.move({ from: b.slice(0, 2), to: b.slice(2, 4), promotion: b[4] }); if (bm) bestSan = bm.san; } catch (e) {}
+    }
+    const played = new Chess(fens[i - 1]).move(sans[i - 1], { sloppy: true });
+    const uci = played ? played.from + played.to + (played.promotion || "") : null;
+    const winBefore = white ? winPct(cps[i - 1]) : 100 - winPct(cps[i - 1]);
+    const winAfter = white ? winPct(cps[i]) : 100 - winPct(cps[i]);
+    const winLoss = Math.max(0, winBefore - winAfter);
+    moves.push({ i, white, san: sans[i - 1], uci, loss: winLoss, cpLoss, acc: accOf(winLoss), fen: fens[i], before: fens[i - 1], cpBefore: cps[i - 1], cpAfter: cps[i], best: bestSan && bestSan !== sans[i - 1] ? bestSan : null, bestUci: b || null, cls: cpLoss >= 200 ? "blunder" : cpLoss >= 100 ? "mistake" : cpLoss >= 50 ? "inaccuracy" : "good", phase: i <= 20 ? "opening" : pieceCount(fens[i]) <= 6 ? "endgame" : "middlegame" });
   }
-  return { moves: moves, cps: cps, source: source, n: n, eng: eng, v: 2 };
+  return { moves, cps, source: "Local Stockfish 19 · balanced profile", n, eng: "Stockfish 19 (local)", v: 3 };
 }
 
 function reviewHtml(gm, an, color) {
@@ -16170,37 +16179,34 @@ function reviewHtml(gm, an, color) {
 const PVAL = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 function material(fen, white) { let t = 0; for (const ch of fen.split(" ")[0]) { const v = PVAL[ch.toLowerCase()]; if (v && (ch === ch.toUpperCase()) === white) t += v; } return t; }
 function classify(an) {
-  const ms = an.moves;
+  const ms = an.moves || [];
   ms.forEach((m, idx) => {
-    const wp = c => m.white ? winPct(c) : 100 - winPct(c);
-    const before = wp(m.cpBefore), after = wp(m.cpAfter), loss = Math.max(0, m.loss);
-    let k = loss >= 30 ? "blunder" : loss >= 18 ? "mistake" : loss >= 9 ? "inaccuracy" : loss >= 4 ? "good" : loss >= 1.2 ? "excellent" : "best";
-    // Brilliant: only move (or near-only) that saves/creates big advantage, often with sacrifice
-    if (loss < 2.5 && before < 85) {
+    const cpLoss = Number.isFinite(m.cpLoss) ? m.cpLoss : Math.max(0, (m.white ? m.cpBefore - m.cpAfter : m.cpAfter - m.cpBefore));
+    const loss = Math.max(0, cpLoss);
+    const exactBest = !!(m.uci && m.bestUci && m.uci === m.bestUci);
+    let k = loss >= 200 ? "blunder" : loss >= 100 ? "mistake" : loss >= 50 ? "inaccuracy" : exactBest ? "best" : loss <= 15 ? "excellent" : "good";
+
+    // Brilliant is intentionally rare. It must be a real material investment,
+    // not simply a move with a tiny win-percentage change.
+    if (!exactBest && loss <= 25 && idx < ms.length - 1) {
+      const before = new Chess(m.before), afterReply = new Chess(ms[idx + 1].fen);
+      const materialFor = (g, side) => {
+        const vals = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+        return g.board().flat().reduce((sum, p) => p && vals[p.type] ? sum + (p.color === side ? vals[p.type] : -vals[p.type]) : sum, 0);
+      };
+      const delta = materialFor(afterReply, m.white ? "w" : "b") - materialFor(before, m.white ? "w" : "b");
       const next = ms[idx + 1];
-      const nf = next ? next.fen : m.fen;
-      const mine = fen => material(fen, m.white) - material(fen, !m.white);
-      const sacrificed = mine(nf) <= mine(m.before) - 2 && mine(m.fen) <= mine(m.before) - 0;
-      const afterNext = next ? (m.white ? winPct(next.cpAfter) : 100 - winPct(next.cpAfter)) : after;
-      const given = mine(m.before) - mine(nf);
-      if (sacrificed && afterNext >= before - 3 && afterNext >= 45 && after >= 45) {
-        k = "brilliant";
-        // Masterpiece: a real piece is given up, the game was not yet won, and it turns into a clearly winning position
-        if (given >= 3 && before <= 62 && afterNext >= 80 && loss < 1.5 && m.i >= 8) k = "masterpiece";
-      }
-      else if (after >= 88 && before <= 55 && loss < 2) k = "great";
+      const nextEval = m.white ? next.cpAfter : -next.cpAfter;
+      const afterEval = m.white ? m.cpAfter : -m.cpAfter;
+      const survivesReply = nextEval >= afterEval - 35;
+      if (delta <= -2 && survivesReply && afterEval > -150) k = "brilliant";
     }
-    // Great: strong reply that punishes opponent mistake
+    // Reward a uniquely strong conversion after the opponent has blundered,
+    // but never let this override a genuine error classification.
     const prev = idx > 0 ? ms[idx - 1] : null;
-    if (k !== "brilliant" && k !== "masterpiece" && prev && (prev.k === "blunder" || prev.k === "mistake") && after >= 58 && loss < 5) k = "great";
-    // Opening book
-    if (m.i <= 12 && loss < 3 && k !== "brilliant" && k !== "masterpiece" && k !== "great") k = "book";
-    // Best move match
-    if (m.best && m.uci && m.best === m.uci && loss < 3 && (k === "good" || k === "excellent")) k = "best";
-    // Miss: failed to punish a clear opponent mistake
-    if (prev && (prev.k === "blunder" || prev.k === "mistake") && loss >= 12 && after < before - 5) k = "miss";
-    if (!an.eng && (k === "brilliant" || k === "masterpiece" || k === "great")) k = loss < 4 ? "best" : "good";
+    if (["good", "excellent", "best"].includes(k) && prev && ["mistake", "blunder"].includes(prev.k) && exactBest && loss <= 10) k = "great";
     m.k = k;
+    m.cpLoss = loss;
   });
   return an;
 }
@@ -16941,7 +16947,7 @@ window.chessnetDeep = DP;
 // ===== CHESSNET DEEP END =====
 
 window.cnAnalyse = analyse; window.cnClassify = classify;
-window.cnSaveReview = function (id, an) { try { keep("chessnet_review_" + id, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n, v: 2, eng: an.eng || "" })); } catch (e) {} };
+window.cnSaveReview = function (id, an) { try { keep("chessnet_review_" + id, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, cpLoss: m.cpLoss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, bestUci: m.bestUci, uci: m.uci, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n, v: 3, eng: an.eng || "" })); } catch (e) {} };
 const TIPS = ["Before every move, check your opponent's checks, captures and threats.", "Ask yourself: what does my opponent want to do next?", "A piece that is not protected is a piece that can be lost.", "Develop your knights and bishops before moving the queen out.", "Castle early to keep your king safe.", "Control the centre and the rest of the board gets easier.", "When you are ahead, trade pieces. When you are behind, keep them on.", "Rooks belong on open files.", "Do not move the same piece twice in the opening without a reason.", "If you find a good move, look for a better one.", "Before you capture, check what your opponent can recapture.", "In the endgame, activate your king.", "Use your clock early. Time trouble loses won games.", "Every pawn move leaves weaknesses behind. Move them with care."];
 function loadUI(o) {
   try { window.chessnetDeep.css(); } catch (e) {}
@@ -16969,12 +16975,12 @@ window.chessnetReview = {
       const gm = await jget("/game/export/" + encodeURIComponent(gameId) + "?moves=true&clocks=true&opening=true&evals=true&accuracy=true");
       if (o._closed) return;
       const ck = "chessnet_review_" + gameId;
-      let an = null; try { an = JSON.parse(read(ck) || "null"); if (an && an.v !== 2) an = null; } catch (e) {}
+      let an = null; try { an = JSON.parse(read(ck) || "null"); if (an && an.v !== 3) an = null; } catch (e) {}
       const L = loadUI(o);
       if (!an) {
         an = await analyse(gm, (i, n) => L.set(i / Math.max(1, n) * 55, "Checking move " + i + " of " + n + "..."));
         if (o._closed) return;
-        try { keep(ck, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n, v: 2, eng: an.eng || "" })); } catch (e) {}
+        try { keep(ck, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, cpLoss: m.cpLoss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, bestUci: m.bestUci, uci: m.uci, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n, v: 3, eng: an.eng || "" })); } catch (e) {}
       }
       await explainAll(o, an, color || "white", L, ck.replace(/[^a-z0-9_]/gi, "").slice(0, 60));
       L.stop();
@@ -16989,12 +16995,12 @@ window.chessnetReview = {
       const gm = gmFromPgn(pgn);
       if (o._closed) return;
       const ck = "chessnet_review_pgn_" + (gm.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 40) + "_" + (gm.moves || "").length;
-      let an = null; try { an = JSON.parse(read(ck) || "null"); if (an && an.v !== 2) an = null; } catch (e) {}
+      let an = null; try { an = JSON.parse(read(ck) || "null"); if (an && an.v !== 3) an = null; } catch (e) {}
       const L = loadUI(o);
       if (!an) {
         an = await analyse(gm, (i, n) => L.set(i / Math.max(1, n) * 55, "Checking move " + i + " of " + n + "..."));
         if (o._closed) return;
-        try { keep(ck, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n, v: 2, eng: an.eng || "" })); } catch (e) {}
+        try { keep(ck, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, cpLoss: m.cpLoss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, bestUci: m.bestUci, uci: m.uci, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n, v: 3, eng: an.eng || "" })); } catch (e) {}
       }
       await explainAll(o, an, color || "white", L, ck.replace(/[^a-z0-9_]/gi, "").slice(0, 60));
       L.stop();
