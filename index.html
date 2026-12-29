@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r15-20261228-2300">
+<meta name="chessnet-build" content="r16-20261229-0900">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
 try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
@@ -16278,6 +16278,28 @@ function reviewScreen(o, gm, an, color) {
       '<span class="rv-sum-n opp">' + countK(theirs, k) + "</span></div>";
   };
 
+  const storyText = () => {
+    const opp = nm(me ? "black" : "white"), st = gm.status || "", win = gm.winner, parts = [];
+    const mineWon = win && (win === "white") === me;
+    let res;
+    if (!win) res = st === "stalemate" ? "drew by stalemate" : "drew";
+    else if (mineWon) res = st === "mate" ? "won by checkmate" : st === "resign" ? "won when " + opp + " resigned" : (st === "outoftime" || st === "timeout") ? "won on time" : "won";
+    else res = st === "mate" ? "lost by checkmate" : st === "resign" ? "resigned" : (st === "outoftime" || st === "timeout") ? "ran out of time" : "lost";
+    parts.push("You played " + (me ? "White" : "Black") + " against " + opp + " (" + rt(me ? "black" : "white") + ") and " + res + ".");
+    if (gm.opening && gm.opening.name) parts.push("The game started as the " + gm.opening.name + ".");
+    const c = k => countK(mine, k), bits = [];
+    if (c("blunder")) bits.push(c("blunder") + (c("blunder") === 1 ? " blunder" : " blunders"));
+    if (c("mistake")) bits.push(c("mistake") + (c("mistake") === 1 ? " mistake" : " mistakes"));
+    if (c("miss")) bits.push(c("miss") + (c("miss") === 1 ? " miss" : " misses"));
+    if (c("inaccuracy")) bits.push(c("inaccuracy") + (c("inaccuracy") === 1 ? " inaccuracy" : " inaccuracies"));
+    if (myAcc != null) parts.push("Your accuracy was " + myAcc + "% against " + (opAcc != null ? opAcc + "%" : "your opponent's") + (bits.length ? ", with " + bits.join(", ") + "." : ", and you made no real mistakes."));
+    const sw = an.moves.slice().sort((a, b) => b.loss - a.loss)[0];
+    if (sw && sw.loss >= 18) parts.push("The biggest swing came on move " + Math.ceil(sw.i / 2) + ": " + sw.san + " was " + (sw.k === "blunder" ? "a blunder" : "a mistake") + " by " + (sw.white === me ? "you" : "your opponent") + ".");
+    const star = mine.find(m => m.k === "masterpiece") || mine.find(m => m.k === "brilliant") || mine.find(m => m.k === "great");
+    if (star) parts.push("Your best moment was " + star.san + " on move " + Math.ceil(star.i / 2) + ", rated " + (KIND[star.k] || [0, 0, star.k])[2].toLowerCase() + ".");
+    return parts.join(" ");
+  };
+
   function paintSummary() {
     o.body.innerHTML =
       '<div class="rv-cover">' +
@@ -16299,6 +16321,7 @@ function reviewScreen(o, gm, an, color) {
         '<p class="rv-estnote">Estimated from accuracy and current rating. It is not an official rating.</p>' +
         '<p class="rv-estnote">' + (an.eng ? "Checked by " + safe(an.eng === "Lichess" ? "Lichess computer analysis" : an.eng + " on your phone") + "." : "The chess engine could not load, so the top labels (Brilliant, Great) are switched off and results are rough.") + "</p>" +
         (gm.opening && gm.opening.name ? '<p class="rv-open">' + safe(gm.opening.name) + "</p>" : "") +
+        '<div class="rv-story"><b>Game story</b><p>' + safe(storyText()) + "</p></div>" +
         '<button type="button" class="rv-start" data-start>Start Review</button>' +
         '<button type="button" class="rv-share" data-share>Share result card</button>' +
       "</div>";
@@ -16325,16 +16348,20 @@ function reviewScreen(o, gm, an, color) {
       '<button type="button" class="rv-m" data-i="' + m.i + '"><i style="background:' + kbg(m.k) + '"></i>' +
       (m.white ? Math.ceil(m.i / 2) + "." : "") + safe(m.san) + "</button>"
     ).join("");
+    const NM = an.moves.length;
+    const tlMk = an.moves.filter(m => ["masterpiece", "brilliant", "great", "inaccuracy", "mistake", "miss", "blunder"].includes(m.k)).map(m =>
+      '<i class="' + (m.white === me ? "me" : "op") + '" style="left:' + (m.i / NM * 100) + "%;background:" + (KGRAD[m.k] || KGRAD.good)[1] + '"></i>').join("");
+    const tlHtml = '<div class="rv-tl"><div class="rv-tl-t">' + tlMk + '</div><input type="range" min="0" max="' + NM + '" value="' + i + '" step="1" data-tl aria-label="Move timeline"></div>';
     o.body.innerHTML =
       '<div class="rv1">' +
-        '<button type="button" class="rv-back-sum" data-sum>‹ Summary</button>' +
+        '<div class="rv-top"><button type="button" class="rv-back-sum" data-sum>‹ Summary</button><div class="rv-hb"><i data-hf></i><b data-hn></b></div></div>' +
         '<div class="rv-lbl" data-l></div>' +
         '<div class="rv-pl"><span><b>' + safe(nm(flip ? "white" : "black")) + "</b> " + safe(rt(flip ? "white" : "black")) +
         '</span><em>' + (flip === me ? (myAcc != null ? myAcc + "%" : "—") : (opAcc != null ? opAcc + "%" : "—")) + " accuracy</em></div>" +
         '<div class="rv-bw"><div class="rv-eb"><div data-eb></div></div><div data-bd></div></div>' +
         '<div class="rv-pl"><span><b>' + safe(nm(flip ? "black" : "white")) + "</b> " + safe(rt(flip ? "black" : "white")) +
         '</span><em>' + (flip !== me ? (myAcc != null ? myAcc + "%" : "—") : (opAcc != null ? opAcc + "%" : "—")) + " accuracy</em></div>" +
-        '<div class="rv-ctl"><div class="rv-nav">' +
+        '<div class="rv-ctl">' + tlHtml + '<div class="rv-nav">' +
           '<button type="button" data-n="s">'+ico("first")+'</button>' +
           '<button type="button" data-n="p">'+ico("prev")+'</button>' +
           '<button type="button" data-n="h" class="hint">Best move</button>' +
@@ -16391,9 +16418,9 @@ function reviewScreen(o, gm, an, color) {
         if (pl) {
           g += arrow(pl[0], pl[1], badKinds(m.k) ? KK[1] : "#f0b429", 0.14);
           const c = ctr(pl[1]), bx = Math.min(7.62, c[0] + 0.34), by = Math.max(0.38, c[1] - 0.34), good = KK[0].indexOf("<svg") === 0;
-          g += '<g transform="translate(' + bx + "," + by + ')"><circle r="0.31" fill="url(#kg-' + m.k + ')" stroke="#fff" stroke-width="0.05"/><ellipse cx="-0.08" cy="-0.12" rx="0.14" ry="0.08" fill="#fff" opacity=".35"/>' +
+          g += '<g transform="translate(' + bx + "," + by + ')"><g class="rvb rvb-' + m.k + '"><circle r="0.31" fill="url(#kg-' + m.k + ')" stroke="#fff" stroke-width="0.05"/><ellipse cx="-0.08" cy="-0.12" rx="0.14" ry="0.08" fill="#fff" opacity=".35"/>' +
             (good ? '<svg x="-0.17" y="-0.17" width="0.34" height="0.34" viewBox="0 0 24 24" style="color:#fff">' + KK[0].replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") + "</svg>"
-                  : '<text y="0.11" text-anchor="middle" font-size="' + (KK[0].length > 2 ? 0.27 : 0.34) + '" font-weight="900" fill="#fff" font-family="Arial,sans-serif">' + KK[0] + "</text>") + "</g>";
+                  : '<text y="0.11" text-anchor="middle" font-size="' + (KK[0].length > 2 ? 0.27 : 0.34) + '" font-weight="900" fill="#fff" font-family="Arial,sans-serif">' + KK[0] + "</text>") + "</g></g>";
         }
         svg = '<svg class="rv-ar" viewBox="0 0 8 8">' + kdefs() + g + "</svg>";
       }
@@ -16403,6 +16430,13 @@ function reviewScreen(o, gm, an, color) {
       ) + svg;
       const cp = i ? m.cpAfter : (an.cps && an.cps[0]) || 0;
       const w = winPct(cp);
+      const hf = $("[data-hf]", o.body), hn = $("[data-hn]", o.body), tlI = $("[data-tl]", o.body);
+      if (hf) hf.style.width = w + "%";
+      if (hn) {
+        hn.textContent = (cp >= 0 ? "+" : "-") + (Math.abs(cp) >= 9000 ? "M" : Math.abs(cp / 100).toFixed(1));
+        hn.style.left = w >= 50 ? "8px" : "auto"; hn.style.right = w >= 50 ? "auto" : "8px"; hn.style.color = w >= 50 ? "#1d1d27" : "#f2f2f7";
+      }
+      if (tlI && Number(tlI.value) !== i) tlI.value = i;
       const eb = $("[data-eb]", o.body);
       if (eb) {
         eb.style.cssText = "height:" + (flip ? 100 - w : w) + "%;" + (flip ? "top:0;background:#222" : "bottom:0;background:#f2f2f7");
@@ -16439,6 +16473,69 @@ function reviewScreen(o, gm, an, color) {
       }
     };
     const badKinds = k => ["inaccuracy", "mistake", "miss", "blunder"].includes(k);
+    // tappable squares in the coach text
+    const chipify = root => {
+      root.querySelectorAll(".rv-coach p, .dp-why").forEach(p => {
+        const nodes = [], wk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, null); let t;
+        while ((t = wk.nextNode())) nodes.push(t);
+        nodes.forEach(tn => {
+          if (!tn.parentNode || (tn.parentNode.closest && tn.parentNode.closest(".rv-sq"))) return;
+          const tx = tn.nodeValue;
+          if (!/\b[a-h][1-8]\b/.test(tx)) return;
+          const sp = document.createElement("span");
+          sp.innerHTML = safe(tx).replace(/\b([a-h][1-8])\b/g, '<button type="button" class="rv-sq" data-sq="$1">$1</button>');
+          tn.parentNode.replaceChild(sp, tn);
+        });
+      });
+    };
+    const pulseSq = name => {
+      const host = $("[data-bd]", o.body); if (!host) return;
+      const ix = sqIdx(name), d = flip ? 63 - ix : ix, cx = d % 8, cy = Math.floor(d / 8);
+      const old1 = $(".rv-pulse", host); if (old1) old1.remove();
+      const el = document.createElement("div"); el.className = "rv-pulse"; el.style.cssText = "left:" + (cx * 12.5) + "%;top:" + (cy * 12.5) + "%";
+      host.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 1500);
+    };
+    const lblEl = $("[data-l]", o.body);
+    if (lblEl && window.MutationObserver) new MutationObserver(() => chipify(lblEl)).observe(lblEl, { childList: true, subtree: true });
+    // sparks and shakes, one style for every rating
+    const burst = (mv, col, glyph, n) => {
+      const host = $("[data-bd]", o.body), sq = moveSquares(mv.before, mv.san); if (!host || !sq) return;
+      const d0 = flip ? 63 - sq[1] : sq[1], cx = d0 % 8, cy = Math.floor(d0 / 8);
+      const el = document.createElement("div"); el.className = "rv-bst"; el.style.cssText = "left:" + ((cx + 0.5) * 12.5) + "%;top:" + ((cy + 0.5) * 12.5) + "%";
+      let h = "";
+      for (let k = 0; k < n; k++) { const a = k / n * 6.2832 + 0.4, dist = 36 + (k % 3) * 16; h += '<i style="--dx:' + (Math.cos(a) * dist).toFixed(0) + "px;--dy:" + (Math.sin(a) * dist).toFixed(0) + "px;color:" + col + ";animation-delay:" + ((k % 3) * 45) + 'ms">' + glyph + "</i>"; }
+      el.innerHTML = h; host.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 1300);
+    };
+    const flash = (col, ms) => {
+      const host = $("[data-bd]", o.body); if (!host) return;
+      const el = document.createElement("div"); el.className = "rv-flash"; el.style.background = "radial-gradient(circle,transparent 35%," + col + " 120%)";
+      host.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, ms);
+    };
+    const shake = (cls) => {
+      const host = $("[data-bd]", o.body); if (!host) return;
+      host.classList.remove("rv-shake", "rv-shake-s"); void host.offsetWidth; host.classList.add(cls);
+      setTimeout(() => { try { host.classList.remove(cls); } catch (e) {} }, 520);
+    };
+    const ringFx = (mv, col) => {
+      const host = $("[data-bd]", o.body), sq = moveSquares(mv.before, mv.san); if (!host || !sq) return;
+      const old2 = $(".rv-rip", host); if (old2) old2.remove();
+      const d0 = flip ? 63 - sq[1] : sq[1], cx = d0 % 8, cy = Math.floor(d0 / 8), el = document.createElement("div");
+      el.className = "rv-rip"; el.innerHTML = '<b style="left:' + ((cx + 0.5) * 12.5) + "%;top:" + ((cy + 0.5) * 12.5) + "%;border-color:" + col + '"></b>';
+      host.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 1300);
+    };
+    const moveFx = mv => {
+      if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const k = mv.k;
+      if (k === "masterpiece") { ripple(mv); burst(mv, "#ff7fe0", "\u2726", 10); }
+      else if (k === "brilliant") { ripple(mv); burst(mv, "#2fd0c1", "\u2726", 8); }
+      else if (k === "great") { ringFx(mv, "#4a86e8"); burst(mv, "#6aa3ff", "\u2726", 7); }
+      else if (k === "best") burst(mv, "#7fd63a", "\u2605", 5);
+      else if (k === "excellent") burst(mv, "#35c28a", "\u2022", 4);
+      else if (k === "inaccuracy") flash("rgba(245,184,0,.45)", 600);
+      else if (k === "mistake") { flash("rgba(244,122,18,.5)", 650); shake("rv-shake-s"); }
+      else if (k === "miss") { flash("rgba(234,74,64,.5)", 700); shake("rv-shake-s"); }
+      else if (k === "blunder") { flash("rgba(217,33,60,.65)", 800); shake("rv-shake"); }
+    };
     // 9-colour ripple: rings of colour spread across the board from the square the piece landed on
     const RIP = {
       masterpiece: ["#fff0fb", "#ffd0f3", "#ffa8ea", "#ff7fe0", "#e65cf0", "#c447ff", "#a233f5", "#7d24e6", "#5a1fd6"],
@@ -16461,7 +16558,7 @@ function reviewScreen(o, gm, an, color) {
       host.appendChild(el);
       setTimeout(() => { try { el.remove(); } catch (e) {} }, reduce ? 700 : 1900);
     };
-    const go = n => {
+    const go = (n, quiet) => {
       const old = i;
       i = Math.max(0, Math.min(an.moves.length, n));
       if (i !== old && i) {
@@ -16474,9 +16571,12 @@ function reviewScreen(o, gm, an, color) {
       hint = false; retry = null;
       try { const lb0 = $("[data-l]", o.body), xb = $('[data-n="x"]', o.body); if (lb0) lb0.classList.remove("rv-more"); if (xb) xb.textContent = "Show lines"; } catch (e) {}
       draw();
-      if (i !== old && i) { const mv2 = an.moves[i - 1]; if (mv2 && (mv2.k === "masterpiece" || mv2.k === "brilliant")) { try { ripple(mv2); } catch (e) {} } }
+      if (i !== old && i && !quiet) { const mv2 = an.moves[i - 1]; if (mv2) { try { moveFx(mv2); } catch (e) {} } }
     };
+    o.body.addEventListener("input", e => { const t = e.target; if (t && t.matches && t.matches("[data-tl]")) go(Number(t.value), true); });
     o.body.onclick = e => {
+      const sqc = e.target.closest(".rv-sq");
+      if (sqc) { pulseSq(sqc.dataset.sq); return; }
       const n = e.target.closest("[data-n]");
       const b = e.target.closest(".rv-m");
       const sqe = retry && !retry.done && e.target.closest("[data-bd] .cn-mb i");
@@ -20834,6 +20934,56 @@ window.addEventListener("focus",function(){window.cnTheme()});
 .rv-estnote{margin:-4px 0 12px;text-align:center;font-size:11.5px;opacity:.65}
 .rv1 .cn-mb i{cursor:pointer}
 </style>
+<style id="l16-css">
+html .rv1 .rv-bw{display:block;margin:0 calc(var(--nl-pad,16px) * -1)}
+html .rv1 .rv-bw .rv-eb{display:none}
+html .rv1 .rv-bw [data-bd]{width:100%}
+.rv-hb{position:relative;height:26px;border-radius:9px;background:#1d1d27;overflow:hidden;margin:0 0 8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.rv-hb i{position:absolute;left:0;top:0;bottom:0;width:50%;background:linear-gradient(90deg,#fff,#e6e1f7);transition:width .5s cubic-bezier(.3,.9,.3,1)}
+.rv-hb b{position:absolute;top:50%;transform:translateY(-50%);font-size:12.5px;font-weight:900;letter-spacing:.2px;left:8px;transition:color .3s}
+.rv-tl{position:relative;height:34px;margin:0}
+.rv-tl-t{position:absolute;left:9px;right:9px;top:0;height:12px;pointer-events:none}
+.rv-top{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+html .rv1 .rv-top .rv-hb{flex:1;margin:0}
+html .rv1 .rv-top .rv-back-sum{flex:none;padding:6px 11px;border-radius:9px;background:#1b1232;border:1px solid #34264f;font-size:12.5px;white-space:nowrap;color:#d9c8ff}
+html .rv1 .rv-lbl{height:148px}
+html .rv1 .rv-lbl.rv-more{height:min(40vh,330px)}
+html .rv1 .rv-pl{padding-top:3px;padding-bottom:3px}
+.rv-tl-t i{position:absolute;top:0;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.55)}
+.rv-tl-t i.op{opacity:.5;transform:scale(.75)}
+.rv-tl input{position:absolute;left:0;right:0;bottom:2px;width:100%;margin:0;height:24px;background:transparent;-webkit-appearance:none;appearance:none;touch-action:pan-y}
+.rv-tl input::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#3a2a62,#6a45b8)}
+.rv-tl input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#ff4fb8;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.55)}
+.rv-tl input::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#3a2a62,#6a45b8)}
+.rv-tl input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#ff4fb8;border:3px solid #fff}
+.rv-sq{display:inline-block;padding:0 6px;margin:0 1px;border-radius:7px;border:0;background:#efe3ff;color:#5a1fd6;font:800 .94em/1.55 inherit;cursor:pointer;box-shadow:0 1px 0 rgba(90,31,214,.25)}
+.rv1 .rv-lbl:has(.rv-kb) .rv-sq{background:#5a2f85;color:#ffd5f6}
+.rv-sq:active{transform:scale(.94)}
+.rv-pulse{position:absolute;width:12.5%;height:12.5%;z-index:4;pointer-events:none;border-radius:5px;background:rgba(255,79,184,.38);box-shadow:0 0 0 3px #ff4fb8,0 0 16px #ff4fb8;animation:rvpulse 1.4s ease-out both}
+@keyframes rvpulse{0%{opacity:0;transform:scale(.5)}15%{opacity:1;transform:scale(1.2)}30%{transform:scale(1)}100%{opacity:0}}
+.rv-bst{position:absolute;width:0;height:0;pointer-events:none;z-index:5}
+.rv-bst i{position:absolute;left:0;top:0;font-style:normal;font-size:17px;line-height:1;transform:translate(-50%,-50%);text-shadow:0 0 8px currentColor;animation:rvspark .9s ease-out both}
+@keyframes rvspark{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.3) rotate(140deg)}}
+.rv-flash{position:absolute;inset:0;pointer-events:none;z-index:4;animation:rvflashv .8s ease-out both}
+@keyframes rvflashv{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+.rv-shake{animation:rvshake .45s cubic-bezier(.3,.6,.4,1)}
+.rv-shake-s{animation:rvshake2 .35s ease-out}
+@keyframes rvshake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(5px)}30%,50%,70%{transform:translateX(-8px)}40%,60%{transform:translateX(8px)}}
+@keyframes rvshake2{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
+.rv-ar .rvb{transform-box:fill-box;transform-origin:center;animation:rvbpop .5s cubic-bezier(.2,1.7,.4,1) both}
+.rv-ar .rvb-blunder,.rv-ar .rvb-miss{animation:rvbdrop .6s cubic-bezier(.3,1.4,.5,1) both}
+.rv-ar .rvb-brilliant,.rv-ar .rvb-masterpiece{animation:rvbspin .75s cubic-bezier(.2,1.5,.4,1) both,rvbglow 1.7s ease-in-out .8s infinite}
+.rv-ar .rvb-great{animation:rvbpop .5s cubic-bezier(.2,1.9,.4,1) both,rvbglow2 2s ease-in-out .8s infinite}
+@keyframes rvbpop{0%{transform:scale(0)}100%{transform:scale(1)}}
+@keyframes rvbdrop{0%{transform:translateY(-1.2px) scale(2);opacity:0}60%{transform:translateY(.08px) scale(.9);opacity:1}100%{transform:none;opacity:1}}
+@keyframes rvbspin{0%{transform:rotate(-200deg) scale(0)}100%{transform:none}}
+@keyframes rvbglow{0%,100%{filter:drop-shadow(0 0 .04px #fff)}50%{filter:drop-shadow(0 0 .14px #ff7fe0)}}
+@keyframes rvbglow2{0%,100%{filter:none}50%{filter:drop-shadow(0 0 .12px #6aa3ff)}}
+.rv-story{margin:12px 0 4px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#1c1240,#2a1650);border:1px solid #3d2a6e;text-align:left}
+.rv-story b{display:block;font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:#ffb3e6;margin-bottom:6px}
+.rv-story p{margin:0;font-size:14px;line-height:1.52;color:#efe8ff}
+@media (prefers-reduced-motion:reduce){.rv-ar .rvb{animation:none!important}.rv-hb i{transition:none}}
+</style>
 <style id="l15-css">
 #cn-splash .sp-ic{animation:none!important}
 #cn-splash .sp-ic img{transition:opacity .12s ease}
@@ -20983,7 +21133,7 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r15-20261228-2300", busy = false;
+  var BUILD = "r16-20261229-0900", busy = false;
   function offer() { try { window.dispatchEvent(new Event("cn-need-update")); } catch (e) {} }
   function showBar() {
     if (document.getElementById("cn-upd2") || document.getElementById("cn-upd")) return;
