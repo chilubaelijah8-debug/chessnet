@@ -16057,15 +16057,35 @@ function sfWorker() {
   });
 }
 function sfEval(w, fen, ms) {
-  return new Promise(res => {
-    const white = fen.split(" ")[1] === "w"; let cp = 0;
-    const guard = setTimeout(() => { w.onmessage = null; res({ cp: cp, best: null }); }, ms + 4000);
+  return new Promise((res, rej) => {
+    const white = fen.split(" ")[1] === "w";
+    let cp = null;
+    const guard = setTimeout(() => {
+      w.onmessage = null;
+      rej(new Error("Stockfish did not return a valid evaluation in time. No move labels were generated from a missing score."));
+    }, ms + 5000);
     w.onmessage = e => {
       const l = String(e.data), m = l.match(/score (cp|mate) (-?\d+)/);
-      if (m && / pv /.test(l)) { let v = +m[2]; v = m[1] === "mate" ? (v > 0 ? 10000 - v : -10000 - v) : v; cp = white ? v : -v; }
-      if (l.startsWith("bestmove")) { clearTimeout(guard); w.onmessage = null; res({ cp: cp, best: l.split(" ")[1] }); }
+      if (m && / pv /.test(l)) {
+        let v = +m[2];
+        v = m[1] === "mate" ? (v > 0 ? 10000 - v : -10000 - v) : v;
+        cp = white ? v : -v;
+      }
+      if (l.startsWith("bestmove")) {
+        clearTimeout(guard);
+        w.onmessage = null;
+        if (cp === null) rej(new Error("Stockfish returned a best move without an evaluation score. Analysis stopped instead of guessing."));
+        else res({ cp: cp, best: l.split(" ")[1] });
+      }
     };
-    w.postMessage("position fen " + fen); w.postMessage("go movetime " + ms);
+    try {
+      w.postMessage("position fen " + fen);
+      w.postMessage("go movetime " + ms);
+    } catch (e) {
+      clearTimeout(guard);
+      w.onmessage = null;
+      rej(new Error("Could not send the position to Stockfish: " + (e.message || e)));
+    }
   });
 }
 const accOf = loss => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * Math.max(0, loss)) - 3.1669));
@@ -16186,21 +16206,9 @@ function classify(an) {
     const exactBest = !!(m.uci && m.bestUci && m.uci === m.bestUci);
     let k = loss >= 200 ? "blunder" : loss >= 100 ? "mistake" : loss >= 50 ? "inaccuracy" : exactBest ? "best" : loss <= 15 ? "excellent" : "good";
 
-    // Brilliant is intentionally rare. It must be a real material investment,
-    // not simply a move with a tiny win-percentage change.
-    if (!exactBest && loss <= 25 && idx < ms.length - 1) {
-      const before = new Chess(m.before), afterReply = new Chess(ms[idx + 1].fen);
-      const materialFor = (g, side) => {
-        const vals = { p: 1, n: 3, b: 3, r: 5, q: 9 };
-        return g.board().flat().reduce((sum, p) => p && vals[p.type] ? sum + (p.color === side ? vals[p.type] : -vals[p.type]) : sum, 0);
-      };
-      const delta = materialFor(afterReply, m.white ? "w" : "b") - materialFor(before, m.white ? "w" : "b");
-      const next = ms[idx + 1];
-      const nextEval = m.white ? next.cpAfter : -next.cpAfter;
-      const afterEval = m.white ? m.cpAfter : -m.cpAfter;
-      const survivesReply = nextEval >= afterEval - 35;
-      if (delta <= -2 && survivesReply && afterEval > -150) k = "brilliant";
-    }
+    // Brilliant is intentionally not auto-awarded in this build.
+    // The current single-position analysis does not verify a sacrifice against
+    // a sufficiently deep best-reply line, so awarding it would be misleading.
     // Reward a uniquely strong conversion after the opponent has blundered,
     // but never let this override a genuine error classification.
     const prev = idx > 0 ? ms[idx - 1] : null;
@@ -16947,7 +16955,7 @@ window.chessnetDeep = DP;
 // ===== CHESSNET DEEP END =====
 
 window.cnAnalyse = analyse; window.cnClassify = classify;
-window.cnSaveReview = function (id, an) { try { keep("chessnet_review_" + id, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, cpLoss: m.cpLoss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, bestUci: m.bestUci, uci: m.uci, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n, v: 3, eng: an.eng || "" })); } catch (e) {} };
+window.cnSaveReview = function (id, an) { try { keep("chessnet_review_" + id, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, cpLoss: m.cpLoss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, bestUci: m.bestUci, uci: m.uci, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n, v: 4, eng: an.eng || "" })); } catch (e) {} };
 const TIPS = ["Before every move, check your opponent's checks, captures and threats.", "Ask yourself: what does my opponent want to do next?", "A piece that is not protected is a piece that can be lost.", "Develop your knights and bishops before moving the queen out.", "Castle early to keep your king safe.", "Control the centre and the rest of the board gets easier.", "When you are ahead, trade pieces. When you are behind, keep them on.", "Rooks belong on open files.", "Do not move the same piece twice in the opening without a reason.", "If you find a good move, look for a better one.", "Before you capture, check what your opponent can recapture.", "In the endgame, activate your king.", "Use your clock early. Time trouble loses won games.", "Every pawn move leaves weaknesses behind. Move them with care."];
 function loadUI(o) {
   try { window.chessnetDeep.css(); } catch (e) {}
@@ -16974,13 +16982,13 @@ window.chessnetReview = {
     try {
       const gm = await jget("/game/export/" + encodeURIComponent(gameId) + "?moves=true&clocks=true&opening=true&evals=true&accuracy=true");
       if (o._closed) return;
-      const ck = "chessnet_review_" + gameId;
-      let an = null; try { an = JSON.parse(read(ck) || "null"); if (an && an.v !== 3) an = null; } catch (e) {}
+      const ck = "chessnet_review_v4_" + gameId;
+      let an = null; try { an = JSON.parse(read(ck) || "null"); if (an && an.v !== 4) an = null; } catch (e) {}
       const L = loadUI(o);
       if (!an) {
         an = await analyse(gm, (i, n) => L.set(i / Math.max(1, n) * 55, "Checking move " + i + " of " + n + "..."));
         if (o._closed) return;
-        try { keep(ck, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, cpLoss: m.cpLoss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, bestUci: m.bestUci, uci: m.uci, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n, v: 3, eng: an.eng || "" })); } catch (e) {}
+        try { keep(ck, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, cpLoss: m.cpLoss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, bestUci: m.bestUci, uci: m.uci, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n, v: 4, eng: an.eng || "" })); } catch (e) {}
       }
       await explainAll(o, an, color || "white", L, ck.replace(/[^a-z0-9_]/gi, "").slice(0, 60));
       L.stop();
@@ -16994,13 +17002,13 @@ window.chessnetReview = {
     try {
       const gm = gmFromPgn(pgn);
       if (o._closed) return;
-      const ck = "chessnet_review_pgn_" + (gm.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 40) + "_" + (gm.moves || "").length;
-      let an = null; try { an = JSON.parse(read(ck) || "null"); if (an && an.v !== 3) an = null; } catch (e) {}
+      const ck = "chessnet_review_v4_pgn_" + (gm.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 40) + "_" + (gm.moves || "").length;
+      let an = null; try { an = JSON.parse(read(ck) || "null"); if (an && an.v !== 4) an = null; } catch (e) {}
       const L = loadUI(o);
       if (!an) {
         an = await analyse(gm, (i, n) => L.set(i / Math.max(1, n) * 55, "Checking move " + i + " of " + n + "..."));
         if (o._closed) return;
-        try { keep(ck, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, cpLoss: m.cpLoss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, bestUci: m.bestUci, uci: m.uci, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n, v: 3, eng: an.eng || "" })); } catch (e) {}
+        try { keep(ck, JSON.stringify({ moves: an.moves.map(m => ({ i: m.i, white: m.white, san: m.san, loss: m.loss, cpLoss: m.cpLoss, acc: m.acc, fen: m.fen, before: m.before, cpBefore: m.cpBefore, cpAfter: m.cpAfter, best: m.best, bestUci: m.bestUci, uci: m.uci, cls: m.cls, phase: m.phase })), cps: an.cps, source: an.source, n: an.n, v: 4, eng: an.eng || "" })); } catch (e) {}
       }
       await explainAll(o, an, color || "white", L, ck.replace(/[^a-z0-9_]/gi, "").slice(0, 60));
       L.stop();
