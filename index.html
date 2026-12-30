@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r18-20261229-1500">
+<meta name="chessnet-build" content="r19-20261230-1000">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
 try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
@@ -781,11 +781,13 @@ footer {
   var ACCENT = ["f044ad", "922de2", "8b3fd9", "a43fd9"];
   var BG = {
     midnight: { h: 0, s: 1, l: 1 }, ocean: { h: -52, s: 1, l: 1 }, forest: { h: -120, s: .9, l: 1 },
-    rose: { h: 70, s: 1, l: 1 }, ember: { h: 115, s: .9, l: 1 }, black: { h: 0, s: .12, l: .5 }
+    rose: { h: 70, s: 1, l: 1 }, ember: { h: 115, s: .9, l: 1 }, black: { h: 0, s: .12, l: .5 },
+    charcoal: { h: 130, s: .1, l: 1.18 }
   };
   var ACC = {
     pink: ["#f044ad", "#922de2"], violet: ["#8b5cf6", "#5b2bd9"], sky: ["#2d9cdb", "#2f5fe0"],
-    emerald: ["#2fbf71", "#178a6a"], amber: ["#f2994a", "#e0562a"]
+    emerald: ["#2fbf71", "#178a6a"], amber: ["#f2994a", "#e0562a"],
+    chesscom: ["#81b64c", "#5f8b35"]
   };
   var WALL = {
     none: "none",
@@ -811,6 +813,7 @@ footer {
   function rgb(hex) { return parseInt(hex.slice(1, 3), 16) + "," + parseInt(hex.slice(3, 5), 16) + "," + parseInt(hex.slice(5, 7), 16); }
   var DEFAULT = { bg: "midnight", accent: "pink", wall: "glow" };
   function read() {
+    try { if (localStorage.getItem("chessnet_mode") === "chesscom") return { bg: "charcoal", accent: "chesscom", wall: "none" }; } catch (e) {}
     try { var v = JSON.parse(localStorage.getItem("chessnet_theme") || "null"); if (v) return Object.assign({}, DEFAULT, v); } catch (e) {}
     return Object.assign({}, DEFAULT);
   }
@@ -833,6 +836,7 @@ footer {
   }
   window.chessnetTheme = { apply: apply, read: read, BG: BG, ACC: ACC, DEFAULT: DEFAULT,
     save: function (t) { try { localStorage.setItem("chessnet_theme", JSON.stringify(t)); } catch (e) {} } };
+  try { document.documentElement.setAttribute("data-cn-mode", localStorage.getItem("chessnet_mode") || "lichess"); } catch (e) {}
   apply(read());
 })();
 </script>
@@ -1374,6 +1378,39 @@ return '<img class="cn-flag" loading="lazy" alt="" src="https://flagcdn.com/w20/
     } catch (err) { return F.apply(this, arguments); }
   };
 })();</script>
+<style id="cn-link-css">
+.cn-mk{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;font:400 16px "Archivo Black",Arial,sans-serif;color:#fff;flex:none;margin-right:10px;vertical-align:middle}
+.cn-mk.l{background:linear-gradient(135deg,#a855f7,#6d2fb3)}
+.cn-mk.c{background:linear-gradient(135deg,#81b64c,#5f8b35);color:#16240a}
+.cn-ico{display:inline-grid;place-items:center;width:20px;height:20px;vertical-align:middle}
+.cn-ico.rapid{color:#5fd18a}.cn-ico.blitz{color:#ffc83d}.cn-ico.bullet{color:#ff6b4a}
+.cn-sp-row{display:flex;gap:16px;justify-content:center;margin:8px 0 12px;font-size:12px;font-weight:700}
+.cn-sp-row>span{display:flex;align-items:center;gap:5px}
+.cn-rl{display:flex!important;align-items:center;gap:5px}
+.cn-link-hero{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:6px}
+.cn-link-hero .cn-mk{width:52px;height:52px;font-size:24px;border-radius:15px;margin:0}
+.cn-link-x{font-size:22px;opacity:.7}
+.cn-tag{font:800 10px Arial,sans-serif;padding:2px 7px;border-radius:6px;margin-left:8px;vertical-align:middle}
+.cn-tag.vf{background:#1f4d2b;color:#9fd36a}.cn-tag.uv{background:#4d3d12;color:#f2c14e}
+.cn-vf{margin-top:10px}
+.cn-vfp{margin-top:8px;padding:10px;border-radius:12px;background:rgba(0,0,0,.28)}
+.cn-vfl{margin:0 0 10px 18px;padding:0;font-size:13px;line-height:1.55}
+.cn-code{font:400 18px "Archivo Black",Arial,sans-serif;letter-spacing:2px;color:#a7efbd}
+.cn-gate-cc{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14);display:flex;flex-direction:column;gap:8px}
+.cn-gate-or{text-align:center;font-size:12px;opacity:.7}
+.cn-gate-cc input{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:inherit;font-size:15px}
+.cn-gcc{background:linear-gradient(135deg,#81b64c,#5f8b35)!important;color:#16240a!important}
+</style>
+<script id="cn-link-icons">
+window.chessnetIcons = {
+  rapid: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 1.8M9.5 3h5"/></svg>',
+  blitz: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11l-1 8.5 9-11.5h-6.5z"/></svg>',
+  bullet: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 8.5h9.5c4.2 0 7.3 1.6 8.5 3.5-1.2 1.9-4.3 3.5-8.5 3.5H3z"/><path d="M7 8.5v7" stroke="#0008" stroke-width="1.6"/></svg>'
+};
+document.addEventListener("DOMContentLoaded", function () {
+  Array.prototype.forEach.call(document.querySelectorAll("[data-ico]"), function (el) { el.innerHTML = window.chessnetIcons[el.getAttribute("data-ico")] || ""; });
+});
+</script>
 </head>
 
 <body>
@@ -1567,19 +1604,20 @@ return '<img class="cn-flag" loading="lazy" alt="" src="https://flagcdn.com/w20/
   <section id="chess-accounts">
     <h2 class="section-title">Chess Accounts</h2>
     <div class="panel">
-      <h3>Lichess</h3>
+      <h3 style="display:flex;align-items:center"><span class="cn-mk l">L</span>Lichess</h3>
       <p class="muted">Connect your Lichess account.</p>
       <button class="btn" id="connect-lichess">Connect to Lichess</button>
       <p id="lichess-message" class="muted"></p>
     </div>
     <div class="panel cn-chesscom-panel" id="chesscom-connect-panel">
-      <div class="cn-cc-brand"><span class="cn-cc-mark">♟</span><div><h3>Chess.com</h3><p>Independent account connection</p></div></div>
+      <div class="cn-cc-brand"><span class="cn-mk c">C</span><div><h3>Chess.com</h3><p>Independent account connection</p></div></div>
+      <div class="cn-sp-row"><span><span class="cn-ico rapid" data-ico="rapid"></span>Rapid</span><span><span class="cn-ico blitz" data-ico="blitz"></span>Blitz</span><span><span class="cn-ico bullet" data-ico="bullet"></span>Bullet</span></div>
       <p class="muted">Enter your public Chess.com username. Chessnet will load your ratings and recent games.</p>
       <label for="chesscom-username" class="cn-cc-label">Chess.com username</label>
       <input id="chesscom-username" type="text" autocomplete="off" maxlength="40" placeholder="e.g. your_chesscom_name" class="cn-cc-input">
       <button class="cn-cc-button" id="connect-chesscom" type="button">Connect Chess.com</button>
       <p id="chesscom-message" class="muted" role="status"></p>
-      <small class="cn-cc-note">Chessnet is an independent project and is not affiliated with Chess.com. Chess.com does not provide this integration with OAuth, so this links a public profile by username; it does not prove account ownership.</small>
+      <small class="cn-cc-note">Chessnet is an independent project and is not affiliated with Chess.com. Chess.com has no sign-in for apps, so linking by username does not prove the account is yours. After linking, tap <b>Verify it is me</b> and put a one-time code in your Chess.com Location line. Only verified accounts count in club rankings.</small>
     </div>
   </section>
 
@@ -8831,19 +8869,42 @@ function computeLadder(members, base, games, tours) {
   function renderLichess(reconnect) {
     step = 2;
 
+    const ico = (k, t) => '<span><span class="cn-ico ' + k + '">' + (window.chessnetIcons ? window.chessnetIcons[k] : "") + "</span>" + t + "</span>";
     card.innerHTML =
-      '<div style="font-size:40px"><i class="ti ti-link" aria-hidden="true"></i></div>' +
+      '<div class="cn-link-hero"><span class="cn-mk l">L</span><span class="cn-link-x">&#8644;</span><span class="cn-mk c">C</span></div>' +
       stepsBar(2) +
-      "<h2>" + (reconnect ? "Reconnect Lichess" : "Connect Lichess") + "</h2>" +
+      "<h2>" + (reconnect ? "Reconnect Lichess" : "Link your chess account") + "</h2>" +
       '<p class="gate-sub">Step 2 of 2 · ' +
         (reconnect
           ? "Reconnect once to turn on online play."
-          : "Link your free Lichess account to see your ratings and game history, and to play online.") +
+          : "Link Lichess, Chess.com or both. One is enough. Your ratings and games show up for each.") +
       "</p>" +
+      '<div class="cn-sp-row">' + ico("rapid", "Rapid") + ico("blitz", "Blitz") + ico("bullet", "Bullet") + "</div>" +
       '<button type="button" class="gate-go" id="g-connect">Connect with Lichess</button>' +
       '<p class="gate-sub" style="margin-top:12px">On the next page tap <strong>Authorize</strong>. You will come back here automatically.</p>' +
       '<a class="gate-alt" target="_blank" rel="noopener" href="https://lichess.org/signup">No Lichess account? Create one free</a>' +
+      (reconnect ? "" :
+        '<div class="cn-gate-cc"><div class="cn-gate-or">or</div>' +
+        '<input id="g-cc-name" type="text" autocomplete="off" maxlength="60" placeholder="Your Chess.com username" aria-label="Chess.com username">' +
+        '<button type="button" class="gate-go cn-gcc" id="g-cc-go">Connect Chess.com</button>' +
+        '<p class="gate-sub" id="g-cc-msg" role="status"></p></div>') +
       '<button type="button" class="gate-link" id="g-later">Do this later</button>';
+
+    const ccGo = card.querySelector("#g-cc-go");
+    if (ccGo) {
+      const doCc = () => {
+        const nm = card.querySelector("#g-cc-name"), msg = card.querySelector("#g-cc-msg");
+        if (!window.chessnetChesscom || !window.chessnetChesscom.connect) { msg.textContent = "Chess.com is not ready yet. Try again in a moment."; return; }
+        ccGo.disabled = true; msg.textContent = "Checking Chess.com...";
+        window.chessnetChesscom.connect(nm.value).then(r => {
+          msg.textContent = r.message || "";
+          if (r.ok) setTimeout(closeGate, 1400);
+        }).then(() => { ccGo.disabled = false; });
+      };
+      ccGo.onclick = doCc;
+      const nmEl = card.querySelector("#g-cc-name");
+      if (nmEl) nmEl.addEventListener("keydown", e => { if (e.key === "Enter") doCc(); });
+    }
 
     card.querySelector("#g-connect").onclick = event => {
       event.target.disabled = true;
@@ -8889,18 +8950,21 @@ function computeLadder(members, base, games, tours) {
 
       const rows = await db
         .from("connected_chess_accounts")
-        .select("username")
+        .select("username,provider")
         .eq("user_id", session.user.id)
-        .eq("provider", "lichess");
+        .in("provider", ["lichess", "chesscom"]);
 
       if (rows.error) {
         closeGate();
         return;
       }
 
-      const linked = !!(rows.data && rows.data.length);
+      const linked = !!(rows.data && rows.data.some(r => r.provider === "lichess"));
+      const ccOnly = !linked && !!(rows.data && rows.data.some(r => r.provider === "chesscom"));
 
-      if ((!linked || !hasToken()) && !flag("gate_later")) {
+      if (ccOnly) {
+        closeGate();
+      } else if ((!linked || !hasToken()) && !flag("gate_later")) {
         if (!(step === 2 && isOpen())) renderLichess(linked);
         openGate();
       } else {
@@ -21519,7 +21583,7 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r18-20261229-1500", busy = false;
+  var BUILD = "r19-20261230-1000", busy = false;
   function offer() { try { window.dispatchEvent(new Event("cn-need-update")); } catch (e) {} }
   function showBar() {
     if (document.getElementById("cn-upd2") || document.getElementById("cn-upd")) return;
@@ -21601,17 +21665,116 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
   var peak = function (st, k) { var x = st && st[k] && st[k].best; return x && isFinite(+x.rating) ? Math.round(+x.rating) : null; };
   var rec = function (st, k) { var r = st && st[k] && st[k].record; return r ? (+r.win || 0) + "W " + (+r.draw || 0) + "D " + (+r.loss || 0) + "L" : ""; };
 
+  // ---- icons, ratings, verification (R19) ----
+  var ISVG = {
+    rapid: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 1.8M9.5 3h5"/></svg>',
+    blitz: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11l-1 8.5 9-11.5h-6.5z"/></svg>',
+    bullet: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 8.5h9.5c4.2 0 7.3 1.6 8.5 3.5-1.2 1.9-4.3 3.5-8.5 3.5H3z"/><path d="M7 8.5v7" stroke="#0008" stroke-width="1.6"/></svg>'
+  };
+  var sp = function (k) { return '<span class="cn-ico ' + k + '">' + ISVG[k] + "</span>"; };
+  var acct = { verified: false, code: "", note: "" };
+
   function ratingsHtml(st) {
-    return '<div class="cn-cc-ratings">' + [["Rapid", "chess_rapid", "#5fd18a"], ["Blitz", "chess_blitz", "#ffc83d"], ["Bullet", "chess_bullet", "#ff6b4a"]].map(function (x) {
-      var r = cur(st, x[1]), p = peak(st, x[1]);
-      return '<div class="cn-cc-rating" style="border-top:3px solid ' + x[2] + '"><small>' + x[0] + "</small><strong>" + (r == null ? "-" : r) + "</strong><small>" + (p ? "Peak " + p : "No games") + "</small>" + (rec(st, x[1]) ? "<small>" + rec(st, x[1]) + "</small>" : "") + "</div>";
+    return '<div class="cn-cc-ratings">' + [["Rapid", "chess_rapid", "#5fd18a", "rapid"], ["Blitz", "chess_blitz", "#ffc83d", "blitz"], ["Bullet", "chess_bullet", "#ff6b4a", "bullet"]].map(function (x) {
+      var r = cur(st, x[1]), p = peak(st, x[1]), rc = rec(st, x[1]);
+      return '<div class="cn-cc-rating" style="border-top:3px solid ' + x[2] + '"><small class="cn-rl">' + sp(x[3]) + x[0] + "</small><strong>" + (r == null ? "-" : r) + "</strong><small>" + (p ? "Peak " + p : "No games") + "</small>" + (rc ? "<small>" + rc + "</small>" : "") + "</div>";
     }).join("") + "</div>";
+  }
+  function tagHtml() { return acct.verified ? '<span class="cn-tag vf">Verified</span>' : '<span class="cn-tag uv">Unverified</span>'; }
+  function vfHtml() {
+    if (acct.verified) return '<p class="cn-cc-m" style="margin:10px 0 0">Verified. This Chess.com account is proven to be yours, so it can count in club rankings.</p>';
+    return '<div class="cn-vf"><button type="button" class="cn-cc-btn" data-cc-vf>Verify it is me</button><div class="cn-vfp" data-cc-vfp hidden></div></div>';
   }
   function cardHtml(name, data, inProfile) {
     var title = (data.player && data.player.title) ? '<b style="color:#ffc83d">' + safe(data.player.title) + "</b> " : "";
-    return '<div class="cn-cc-head"><div><h3 style="margin:0;color:#a7efbd;font-size:16px">Chess.com</h3><div style="font-size:13px;color:#d7f0df">' + title + safe(data.player.username || name) + "</div></div>" +
-      '<a class="cn-cc-link" href="https://www.chess.com/member/' + encodeURIComponent(name) + '" target="_blank" rel="noopener">Profile &#8599;</a></div>' + ratingsHtml(data.stats) +
+    return '<div class="cn-cc-head"><div style="display:flex;align-items:center"><span class="cn-mk c">C</span><div><h3 style="margin:0;color:#a7efbd;font-size:16px">Chess.com' + tagHtml() + '</h3><div style="font-size:13px;color:#d7f0df">' + title + safe(data.player.username || name) + "</div></div></div>" +
+      '<a class="cn-cc-link" href="https://www.chess.com/member/' + encodeURIComponent(name) + '" target="_blank" rel="noopener">Profile &#8599;</a></div>' + ratingsHtml(data.stats) + vfHtml() +
       '<div class="cn-cc-act"><button type="button" class="cn-cc-btn" data-cc-games>Recent games</button><button type="button" class="cn-cc-btn ghost" data-cc-unlink>Unlink</button></div><div class="cn-cc-hist" data-cc-hist></div>';
+  }
+
+  function makeCode() {
+    var A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", s = "", i;
+    try { var a = new Uint32Array(5); crypto.getRandomValues(a); for (i = 0; i < 5; i++) s += A.charAt(a[i] % A.length); }
+    catch (e) { for (i = 0; i < 5; i++) s += A.charAt(Math.floor(Math.random() * A.length)); }
+    return "CN-" + s;
+  }
+  function who() {
+    var c = sb(); if (!c) return Promise.resolve(null);
+    return c.auth.getUser().then(function (r) { var u = r && r.data && r.data.user; return u ? { c: c, uid: u.id } : null; }, function () { return null; });
+  }
+  function ensureCode() {
+    if (acct.code) return Promise.resolve(acct.code);
+    acct.code = makeCode();
+    return who().then(function (h) {
+      if (!h) return acct.code;
+      return h.c.from("connected_chess_accounts").update({ verify_code: acct.code }).eq("user_id", h.uid).eq("provider", "chesscom").then(function () { return acct.code; }, function () { return acct.code; });
+    });
+  }
+  function poll(h, vm, n) {
+    return h.c.from("connected_chess_accounts").select("verified,verify_note,verify_requested").eq("user_id", h.uid).eq("provider", "chesscom").limit(1).then(function (x) {
+      var r = x.data && x.data[0];
+      if (r && r.verified) { acct.verified = true; acct.note = ""; return true; }
+      if (r && r.verify_note && !r.verify_requested) { vm.textContent = r.verify_note; return false; }
+      if (n >= 30) { vm.textContent = "Still waiting for Chessnet's checker. Try again in a few minutes."; return false; }
+      return new Promise(function (res) { setTimeout(res, 6000); }).then(function () { return poll(h, vm, n + 1); });
+    });
+  }
+  function refreshCards() {
+    var old = document.getElementById("cc-prof-card"); if (old) old.remove();
+    if (linked) profileData(linked).then(function (d) { paintPanel(linked, d); }).catch(function () {});
+    paintProfile(); modeUpdate();
+  }
+  function runVerify(name, vm, btn) {
+    var code = acct.code; if (!code) { vm.textContent = "No code yet. Close this and open it again."; return; }
+    btn.disabled = true; vm.textContent = "Checking your Chess.com profile...";
+    fetch(API + encodeURIComponent(name.toLowerCase()), { headers: { Accept: "application/json" }, cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("Chess.com answered with error " + r.status + ". Try again in a minute.");
+      return r.json();
+    }, function () { throw new Error("Could not reach Chess.com. Check your connection."); }).then(function (p) {
+      if (String(p.location || "").toUpperCase().indexOf(code.toUpperCase()) < 0) throw new Error("Chess.com does not show the code in your Location line yet. Check that you saved it. Chess.com can take a few minutes to update.");
+      return who();
+    }).then(function (h) {
+      if (!h) throw new Error("Log in to Chessnet first.");
+      return h.c.from("connected_chess_accounts").update({ verify_requested: true, verify_note: null, verify_code: code }).eq("user_id", h.uid).eq("provider", "chesscom").then(function (x) {
+        if (x.error) throw new Error("Verification is not switched on yet. The Supabase setup step still has to be run.");
+        return h;
+      });
+    }).then(function (h) { vm.textContent = "Code found. Chessnet is confirming it..."; return poll(h, vm, 0); })
+      .then(function (ok) { if (ok) { say("Verified. This Chess.com account is yours."); refreshCards(); } })
+      .catch(function (e) { vm.textContent = e.message || "Could not verify."; })
+      .then(function () { btn.disabled = false; });
+  }
+  function wireVerify(root, name) {
+    var vb = root.querySelector("[data-cc-vf]"), panel = root.querySelector("[data-cc-vfp]");
+    if (!vb || !panel) return;
+    vb.onclick = function () {
+      if (!panel.hidden) { panel.hidden = true; return; }
+      ensureCode().then(function (code) {
+        panel.innerHTML = '<ol class="cn-vfl"><li>Copy your one-time code: <b class="cn-code">' + safe(code) + '</b> <button type="button" class="cn-cc-btn" data-cc-copy>Copy</button></li>' +
+          '<li>On Chess.com open <b>Edit Profile</b> and add the code to the <b>Location</b> line. Save it.</li>' +
+          '<li>Come back and tap Verify. You can remove the code afterwards.</li></ol>' +
+          '<button type="button" class="cn-cc-btn" data-cc-go>Verify now</button><p class="cn-cc-m" data-cc-vm></p>';
+        panel.hidden = false;
+        var cp = panel.querySelector("[data-cc-copy]"), go = panel.querySelector("[data-cc-go]"), vm = panel.querySelector("[data-cc-vm]");
+        cp.onclick = function () {
+          try { navigator.clipboard.writeText(code).then(function () { cp.textContent = "Copied"; }, function () { cp.textContent = "Select and copy it"; }); } catch (e) { cp.textContent = "Select and copy it"; }
+        };
+        go.onclick = function () { runVerify(name, vm, go); };
+      });
+    };
+  }
+
+  // ---- which look is on: Lichess only, Chess.com only, or both ----
+  var haveLichess = false;
+  function modeUpdate() {
+    var lc = haveLichess || !!lsGet("chessnet_lichess_token") || !!lsGet("chessnet_lichess_name");
+    var m = lc && linked ? "both" : linked ? "chesscom" : "lichess";
+    var prev = lsGet("chessnet_mode") || "lichess";
+    lsSet("chessnet_mode", m);
+    document.documentElement.setAttribute("data-cn-mode", m);
+    if (prev !== m && window.chessnetTheme) { try { window.chessnetTheme.apply(window.chessnetTheme.read()); } catch (e) {} }
+    try { window.dispatchEvent(new CustomEvent("cn-mode", { detail: { mode: m, chesscom: linked, verified: acct.verified } })); } catch (e) {}
+    return m;
   }
 
   // ---- games ----
@@ -21660,6 +21823,7 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
     if (gb) gb.onclick = function () { open = !open; hist.style.display = open ? "block" : "none"; gb.textContent = open ? "Hide games" : "Recent games"; if (open) showGames(hist, name); };
     if (hist) hist.style.display = "none";
     if (ub) ub.onclick = function () { unlink(); };
+    wireVerify(root, name);
   }
 
   // ---- saving ----
@@ -21668,16 +21832,22 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
     var c = sb(); if (!c) return Promise.resolve("local");
     return c.auth.getUser().then(function (r) {
       var u = r && r.data && r.data.user; if (!u) return "local";
-      return c.from("connected_chess_accounts").upsert({ user_id: u.id, provider: "chesscom", username: name, verified: false }, { onConflict: "user_id,provider" }).then(function (x) { return x.error ? "local:" + x.error.message : "cloud"; });
+      var code = makeCode();
+      return c.from("connected_chess_accounts").upsert({ user_id: u.id, provider: "chesscom", username: name, verified: false }, { onConflict: "user_id,provider" }).then(function (x) {
+        if (x.error) return "local:" + x.error.message;
+        acct = { verified: false, code: code, note: "" };
+        c.from("connected_chess_accounts").update({ verify_code: code, verify_requested: false, verify_note: null }).eq("user_id", u.id).eq("provider", "chesscom").then(function () {}, function () {});
+        return "cloud";
+      });
     }).catch(function (e) { return "local:" + (e && e.message || "error"); });
   }
   function unlink() {
-    var c = sb(); lsDel(LS); linked = ""; seq++;
+    var c = sb(); lsDel(LS); linked = ""; seq++; acct = { verified: false, code: "", note: "" };
     if (box) { box.hidden = true; box.innerHTML = ""; }
     if (input) input.value = "";
     if (button) button.textContent = "Connect Chess.com";
     say("Chess.com unlinked.");
-    paintProfile();
+    paintProfile(); modeUpdate();
     if (c) c.auth.getUser().then(function (r) { var u = r && r.data && r.data.user; if (u) return c.from("connected_chess_accounts").delete().eq("user_id", u.id).eq("provider", "chesscom"); }).catch(function () {});
   }
 
@@ -21688,20 +21858,24 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
     if (input) input.value = data.player.username || name;
     if (button) button.textContent = "Refresh Chess.com profile";
   }
-  function connect() {
-    if (busy || !input) return;
-    var name = input.value.trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?chess\.com\/member\//i, "").replace(/\/.*$/, "");
-    if (!/^[A-Za-z0-9_-]{2,40}$/.test(name)) { say("Enter a valid Chess.com username, like magnus."); return; }
-    busy = true; button.disabled = true; say("Checking Chess.com...");
-    profileData(name).then(function (data) {
+  function connect(override) {
+    var raw = typeof override === "string" ? override : (input ? input.value : "");
+    if (busy) return Promise.resolve({ ok: false, message: "One moment, still checking." });
+    var name = String(raw || "").trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?chess\.com\/member\//i, "").replace(/\/.*$/, "");
+    if (!/^[A-Za-z0-9_-]{2,40}$/.test(name)) { var bad = "Enter a valid Chess.com username, like magnus."; say(bad); return Promise.resolve({ ok: false, message: bad }); }
+    busy = true; if (button) button.disabled = true; say("Checking Chess.com...");
+    return profileData(name).then(function (data) {
       var canon = data.player.username || name;
-      return save(canon).then(function (how) {
-        linked = canon; paintPanel(canon, data); paintProfile();
-        say(how === "cloud" ? "Chess.com linked and saved to your Chessnet account. This confirms the public username exists, not that it is yours." : "Chess.com linked on this phone." + (how.indexOf("local:") === 0 ? " Saving to your account did not work (" + how.slice(6) + "), so other devices will not see it." : " Log in to save it to your account."));
+      var same = linked && linked.toLowerCase() === canon.toLowerCase() && acct.verified;
+      return (same ? Promise.resolve("cloud") : save(canon)).then(function (how) {
+        linked = canon; paintPanel(canon, data); paintProfile(); modeUpdate();
+        var msg = how === "cloud" ? "Chess.com linked. Tap \"Verify it is me\" to prove the account is yours." : "Chess.com linked on this phone." + (how.indexOf("local:") === 0 ? " Saving to your account did not work (" + how.slice(6) + ")." : " Log in to Chessnet to save it to your account.");
+        say(msg); return { ok: true, message: msg };
       });
-    }).catch(function (e) { say(e.message || "Could not connect Chess.com."); }).then(function () { busy = false; button.disabled = false; });
+    }).catch(function (e) { var m = e && e.message || "Could not connect Chess.com."; say(m); return { ok: false, message: m }; })
+      .then(function (r) { busy = false; if (button) button.disabled = false; return r; });
   }
-  if (button) button.addEventListener("click", connect);
+  if (button) button.addEventListener("click", function () { connect(); });
   if (input) input.addEventListener("keydown", function (e) { if (e.key === "Enter") connect(); });
 
   // ---- profile page card ----
@@ -21724,18 +21898,31 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
   if (pp) new MutationObserver(function () { if (pending) return; pending = requestAnimationFrame(function () { pending = 0; try { paintProfile(); } catch (e) {} }); }).observe(pp, { childList: true, subtree: true });
 
   // ---- start up and keep in step with the login ----
+  function handleRows(rows) {
+    haveLichess = rows.some(function (r) { return r.provider === "lichess"; });
+    var cc = rows.filter(function (r) { return r.provider === "chesscom"; })[0];
+    if (cc && cc.username) {
+      var wasV = acct.verified, wasN = linked;
+      acct = { verified: !!cc.verified, code: cc.verify_code || acct.code || "", note: cc.verify_note || "" };
+      if (cc.username !== linked) {
+        linked = cc.username; lsSet(LS, linked); if (input) input.value = linked;
+        profileData(linked).then(function (d) { if (linked === cc.username) paintPanel(linked, d); }).catch(function () {});
+        paintProfile();
+      } else if (wasV !== acct.verified && wasN) { refreshCards(); }
+    }
+    modeUpdate();
+  }
   function load() {
     var saved = lsGet(LS) || "";
     if (saved && saved !== linked) { linked = saved; if (input) input.value = saved; profileData(saved).then(function (d) { if (linked === saved) paintPanel(saved, d); }).catch(function (e) { say(e.message); }); paintProfile(); }
+    modeUpdate();
     var c = sb(); if (!c) return;
     c.auth.getUser().then(function (r) {
       var u = r && r.data && r.data.user; if (!u) return;
-      return c.from("connected_chess_accounts").select("username").eq("user_id", u.id).eq("provider", "chesscom").limit(1).then(function (x) {
-        if (x.error || !x.data || !x.data.length) return;
-        var n = x.data[0].username; if (!n || n === linked) return;
-        linked = n; lsSet(LS, n); if (input) input.value = n;
-        profileData(n).then(function (d) { if (linked === n) paintPanel(n, d); }).catch(function () {});
-        paintProfile();
+      var q = function (cols) { return c.from("connected_chess_accounts").select(cols).eq("user_id", u.id).in("provider", ["chesscom", "lichess"]); };
+      return q("provider,username,verified,verify_code,verify_note").then(function (x) {
+        if (x.error) return q("provider,username,verified").then(function (y) { if (!y.error && y.data) handleRows(y.data); });
+        if (x.data) handleRows(x.data);
       });
     }).catch(function () {});
   }
@@ -21744,11 +21931,17 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
     var c = sb();
     if (c) c.auth.onAuthStateChange(function (ev) {
       if (ev === "SIGNED_IN") setTimeout(load, 300);
-      if (ev === "SIGNED_OUT") { linked = ""; lsDel(LS); if (box) { box.hidden = true; box.innerHTML = ""; } if (input) input.value = ""; if (button) button.textContent = "Connect Chess.com"; paintProfile(); }
+      if (ev === "SIGNED_OUT") { linked = ""; haveLichess = false; acct = { verified: false, code: "", note: "" }; lsDel(LS); if (box) { box.hidden = true; box.innerHTML = ""; } if (input) input.value = ""; if (button) button.textContent = "Connect Chess.com"; paintProfile(); modeUpdate(); }
     });
   }
   start();
-  window.chessnetChesscom = { name: function () { return linked; }, data: function () { return linked ? profileData(linked) : Promise.reject(new Error("not linked")); } };
+  window.chessnetChesscom = {
+    name: function () { return linked; },
+    data: function () { return linked ? profileData(linked) : Promise.reject(new Error("not linked")); },
+    connect: function (n) { return connect(n); },
+    verified: function () { return acct.verified; },
+    mode: function () { return lsGet("chessnet_mode") || "lichess"; }
+  };
 })();
 </script>
 </body>
