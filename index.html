@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r23-20261231-1700">
+<meta name="chessnet-build" content="r24-20261231-2300">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
 try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
@@ -1434,6 +1434,29 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
 .r22-rn{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.r22-rn b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r22-rn small{font-size:11.5px;color:#cbbfe0}.r22-rn .r22-bar{height:5px}.cn-go{color:#9a8fb5;font-size:22px}
 .r22-pcl{display:flex;justify-content:space-between;gap:8px;background:rgba(255,255,255,.06);border-radius:12px;padding:9px 12px;margin:8px 0;font-size:12.5px}.r22-pcl b{color:#ffd96b}.r22-pcl span{color:#fff}
 .l7-pr{display:flex;align-items:center;gap:8px;margin:6px 0}.l7-pr span{width:40px;font-weight:800;color:#ffd96b;font-size:13px}.l7-pr input{flex:1}
+</style>
+
+<style id="r24-css">
+#l7-res .sa-hd{display:flex;gap:8px;font-size:10.5px;font-weight:800;letter-spacing:.8px;color:#9a8fb5;padding:8px 4px 4px}
+#l7-res .sa-hd span:nth-child(1){width:26px}#l7-res .sa-hd span:nth-child(2){flex:1}#l7-res .sa-hd span:nth-child(3){width:46px;text-align:right}
+#l7-res .sa-r{display:flex;align-items:center;gap:8px;min-height:58px;padding:8px 6px;border-top:1px solid rgba(255,255,255,.07);border-left:3px solid transparent;cursor:pointer}
+#l7-res .sa-r.me{background:rgba(240,68,173,.15);border-left-color:#f044ad;border-radius:0 12px 12px 0}
+#l7-res .sa-k{width:24px;font-family:var(--nl-d,"Archivo Black",Arial,sans-serif);font-size:14px}
+#l7-res .sa-m{flex:1;min-width:0}
+#l7-res .sa-n{display:flex;align-items:baseline;gap:6px;white-space:nowrap;color:#fff}
+#l7-res .sa-n b{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+#l7-res .sa-n i{font-size:11px;color:#9a8fb5;font-style:italic}
+#l7-res .sa-ch{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px;align-items:center}
+#l7-res .sa-c{width:17px;height:17px;border-radius:5px;color:#10091f;font-style:normal;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}
+#l7-res .sa-rec{font-size:11.5px;color:#b3a7cf;margin-left:2px}
+#l7-res .sa-p{width:46px;text-align:right}
+#l7-res .sa-p b{display:block;font-family:var(--nl-d,"Archivo Black",Arial,sans-serif);font-size:17px;color:#fff}
+#l7-res .sa-p small{font-size:10.5px;color:#9a8fb5}
+#l7-res .sa-bar{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(90deg,#4a1d8f,#c0338f);display:flex;align-items:center;gap:12px;z-index:4}
+#l7-res .sa-bar b{font-family:var(--nl-d,"Archivo Black",Arial,sans-serif);font-size:22px}
+#l7-res .sa-bar span{display:flex;flex-direction:column}#l7-res .sa-bar strong{font-size:13px}#l7-res .sa-bar small{font-size:11.5px;color:#f1e4ff}
+#l7-res .bd-n::before{content:"BD";display:block;font-size:9px;color:#9a8fb5;font-weight:800}
+#l7-res .bd-n:empty::before{content:none}
 </style>
 </head>
 
@@ -21097,13 +21120,30 @@ window.addEventListener("focus",function(){window.cnTheme()});
   }
   function standTable(el, d, kind, S) {
     const me = myName(), rows = d.rows.slice().sort((a, b) => (a.rank || 999) - (b.rank || 999));
-    const trs = rows.map(r => {
-      const ss = sheetStats(r), nm = nmOf(r), st = S && S[nm.toLowerCase()];
-      const g = ss ? ss.g : st ? st.g : "-", w = ss ? ss.w : st ? st.w : "-", dr = ss ? ss.d : st ? st.d : "-", l = ss ? ss.l : st ? st.l : "-";
-      return '<tr data-n="' + esc(nm.toLowerCase()) + '" class="' + (me && nm.toLowerCase() === me ? "me" : "") + '"><td class="num">' + esc(r.rank) + "</td><td class=\"nm\">" + (r.title ? "<b style='color:#ffc83d'>" + esc(r.title) + "</b> " : "") + esc(nm) + '</td><td class="num">' + esc(r.rating || "-") + '</td><td class="num"><b>' + esc(ptsOf(r)) + '</b></td><td class="num">' + esc(g) + '</td><td class="num"><span class="w">' + esc(w) + '</span></td><td class="num"><span class="d">' + esc(dr) + '</span></td><td class="num"><span class="l">' + esc(l) + '</span></td><td class="num">' + esc(r.performance || "-") + "</td></tr>";
+    const sw = kind === "swiss", medal = ["#ffd96b", "#d5d9ee", "#e0955a"];
+    const COL = { 1: "#5fd18a", 0.5: "#b9aed6", 0: "#ff7a8a" }, TXT = { 1: "1", 0.5: "\u00bd", 0: "0" };
+    const body = rows.map(r => {
+      const nm = nmOf(r), key = nm.toLowerCase(), st = S && S[key], ss = sheetStats(r);
+      let chips = "";
+      if (st) {
+        const l = st.list.filter(x => x.sc != null).map(x => x.sc);
+        chips = (sw ? l : l.slice(-10)).map(sc => '<i class="sa-c" style="background:' + COL[sc] + '">' + TXT[sc] + "</i>").join("");
+      }
+      const g = ss ? ss : st ? { g: st.g, w: st.w, d: st.d, l: st.l } : null;
+      const rec = !sw && g ? '<span class="sa-rec">' + g.g + " games &middot; " + g.w + "W " + g.d + "D " + g.l + "L</span>" : "";
+      const rk = Number(r.rank) || 0;
+      return '<div class="sa-r' + (me && key === me ? " me" : "") + '" data-n="' + esc(key) + '"><span class="sa-k" style="color:' + (medal[rk - 1] || "#9a8fb5") + '">' + esc(r.rank) + '</span>' +
+        '<div class="sa-m"><div class="sa-n"><b>' + (r.title ? '<em class="bd-t">' + esc(r.title) + "</em> " : "") + esc(nm) + "</b><i>" + esc(r.rating || "") + '</i></div><div class="sa-ch">' + (chips || rec || '<span class="sa-rec">Loading rounds...</span>') + (chips && !sw ? rec : "") + "</div></div>" +
+        '<div class="sa-p"><b>' + esc(ptsOf(r)) + "</b><small>" + esc(r.tieBreak != null ? r.tieBreak : r.performance || "") + "</small></div></div>";
     }).join("");
-    return '<input class="l7-q" placeholder="Search a player" data-q><div class="l7-tw"><table class="bd-tb"><thead><tr><th class="num">#</th><th>Player</th><th class="num">Rtg</th><th class="num">Pts</th><th class="num">Gm</th><th class="num">W</th><th class="num">D</th><th class="num">L</th><th class="num">Perf</th></tr></thead><tbody>' + trs + "</tbody></table></div>" +
-      '<p class="l7-fine">Tap a player to see every game they played' + (kind === "swiss" ? ", round by round, with their board." : ".") + "</p>";
+    let bar = "";
+    const mr = me && rows.find(r => nmOf(r).toLowerCase() === me);
+    if (mr) {
+      const ss = sheetStats(mr), st = S && S[me], g = ss ? ss : st ? { w: st.w, d: st.d, l: st.l } : null;
+      bar = '<div class="sa-bar"><b>' + esc(mr.rank) + '</b><span><strong>' + esc(nmOf(mr)) + " &middot; " + esc(ptsOf(mr)) + " points</strong><small>" + (g ? g.w + " wins &middot; " + g.d + " draws &middot; " + g.l + " losses" : "") + (mr.performance ? " &middot; Performance " + esc(mr.performance) : "") + "</small></span></div>";
+    }
+    return '<input class="l7-q" placeholder="Search a player" data-q><div class="sa-hd"><span>#</span><span>PLAYER' + (sw ? " AND ROUNDS" : "") + "</span><span>PTS</span></div><div class=\"sa-l\">" + body + "</div>" +
+      '<p class="l7-fine">Green is a win, grey a draw, red a loss' + (sw ? ", in round order. A bye or forfeit has no game, so it is not shown" : ". Chessnet shows the last 10 games") + ". Tap a player to see every game." + "</p>" + bar;
   }
   function augment(el, d, kind, id) {
     if ($(".l7-seg", el)) return;
@@ -21119,18 +21159,18 @@ window.addEventListener("focus",function(){window.cnTheme()});
     kids.forEach((k, i) => { if (i <= ci || k === tail) return; (si >= 0 && i >= si ? stand : over).appendChild(k); });
     stand.innerHTML = '<div class="l7-sec">Standings (' + d.rows.length + " players)</div><div data-st></div>";
     const seg = document.createElement("div"); seg.className = "l7-seg";
-    seg.innerHTML = '<button type="button" data-p="over" class="on">Overview</button><button type="button" data-p="stand">Standings</button><button type="button" data-p="boards">' + (sw ? "Boards" : "Games") + "</button>";
+    seg.innerHTML = '<button type="button" data-p="stand" class="on">Standings</button><button type="button" data-p="boards">' + (sw ? "Boards" : "Games") + '</button><button type="button" data-p="over">Overview</button>';
     chips.insertAdjacentElement("afterend", seg);
     seg.insertAdjacentElement("afterend", over); over.insertAdjacentElement("afterend", stand); stand.insertAdjacentElement("afterend", bds);
-    el.dataset.pane = "over";
+    el.dataset.pane = "stand";
     let S = null, games = null, round = 0, onlyMine = false, qn = "", more = 40;
     const paintStand = () => {
       const box = $("[data-st]", stand); if (!box) return;
       const q = $("[data-q]", box), keep = q ? q.value : "";
       box.innerHTML = standTable(el, d, kind, S);
-      const q2 = $("[data-q]", box), f = () => { const v = q2.value.trim().toLowerCase(); $$("tbody tr", box).forEach(tr => { tr.style.display = !v || tr.dataset.n.indexOf(v) >= 0 ? "" : "none"; }); };
+      const q2 = $("[data-q]", box), f = () => { const v = q2.value.trim().toLowerCase(); $$(".sa-r", box).forEach(tr => { tr.style.display = !v || tr.dataset.n.indexOf(v) >= 0 ? "" : "none"; }); };
       q2.value = keep; q2.oninput = f; if (keep) f();
-      $$("tbody tr", box).forEach(tr => { tr.onclick = () => playerSheet(el, d, kind, d.rows.map(nmOf).find(n => n.toLowerCase() === tr.dataset.n) || tr.dataset.n, S); });
+      $$(".sa-r", box).forEach(tr => { tr.onclick = () => playerSheet(el, d, kind, d.rows.map(nmOf).find(n => n.toLowerCase() === tr.dataset.n) || tr.dataset.n, S); });
     };
     const bind = box => $$(".bd-r", box).forEach(b => { b.onclick = () => {
       const me = myName(), g = (games || []).find(x => x.id === b.dataset.g);
@@ -21173,7 +21213,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
     bds.innerHTML = '<p class="l7-fine">Loading ' + (sw ? "the boards" : "every game") + " from Lichess...</p>";
     let started = false;
     const begin = () => { if (started) return; started = true; refresh(false); };
-    if (sw) setTimeout(begin, 300);
+    if (sw) setTimeout(begin, 150);
     seg.onclick = e => {
       const b = e.target.closest("button[data-p]"); if (!b) return;
       el.dataset.pane = b.dataset.p;
@@ -21189,6 +21229,23 @@ window.addEventListener("focus",function(){window.cnTheme()});
   }
   window.__cnBoards = augment;
   window.chessnetFullResults = openResults;
+  document.addEventListener("click", e => {
+    const t = e.target; if (!t || !t.closest) return;
+    const vb = t.closest("button[data-view]");
+    if (vb) {
+      const who = vb.closest(".who"), at = who && Date.parse(who.dataset.at || "");
+      if (at && at <= Date.now() + 60000) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        const nm = who.querySelector("strong");
+        openResults(vb.dataset.kind === "swiss" ? "swiss" : "arena", vb.dataset.view, nm ? nm.textContent : "");
+      }
+      return;
+    }
+    const card = t.closest(".cn-t[data-tid]");
+    if (card && !t.closest("button,a,input,select,.l7-pl,.l7-live .r")) {
+      openResults(card.dataset.kind === "swiss" ? "swiss" : "arena", card.dataset.tid, "");
+    }
+  }, true);
 
   /* ---------- Results button on every tournament card, and live standings ---------- */
   const liveAt = {};
@@ -21817,7 +21874,7 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r23-20261231-1700", busy = false, T0 = Date.now(), hiddenAt = 0;
+  var BUILD = "r24-20261231-2300", busy = false, T0 = Date.now(), hiddenAt = 0;
   // A reload is only allowed in the first seconds after opening, or after the app was away for 30 s+.
   function calm() {
     try {
