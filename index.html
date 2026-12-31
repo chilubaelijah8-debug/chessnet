@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r21-20261231-0700">
+<meta name="chessnet-build" content="r22-20261231-1300">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
 try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
@@ -1391,7 +1391,31 @@ window.chessnetIcons = {
 document.addEventListener("DOMContentLoaded", function () {
   Array.prototype.forEach.call(document.querySelectorAll("[data-ico]"), function (el) { el.innerHTML = window.chessnetIcons[el.getAttribute("data-ico")] || ""; });
 });
-</script></head>
+</script>
+<style id="r22-css">
+.r22-sh{padding:2px 0 14px;color:#fff}
+.r22-h{font:400 20px "Archivo Black",Arial,sans-serif;margin:4px 0 12px}.r22-t{background:#ffd34d;color:#2b2106;border-radius:6px;padding:2px 7px;font:800 11px Arial;vertical-align:middle}
+.r22-score{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0 10px}.r22-score div{text-align:center}.r22-score b{display:block;font:400 44px "Archivo Black",Arial,sans-serif;line-height:1}.r22-score span{font-size:12px;color:#cbbfe0}.r22-score i{font-style:normal;font-size:30px;color:#9a8fb5}
+.r22-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.1)}
+.r22-dim{font-size:12.5px;color:#cbbfe0;margin:8px 0}.r22-rv{background:linear-gradient(135deg,#ff5fb5,#9b3be8);border-radius:6px;padding:2px 8px;color:#fff}
+.r22-h4{font:400 13px "Archivo Black",Arial,sans-serif;margin:16px 0 6px;letter-spacing:.3px}.r22-h4 small{font:600 11px Arial;color:#9a8fb5;margin-left:6px}
+.r22-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.1);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:#fff;text-align:left;font:inherit}
+.r22-row b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}.r22-row span{font-size:12px;color:#cbbfe0;white-space:nowrap}.r22-row small{font-size:12px;color:#ffd96b;min-width:62px;text-align:right}
+.r22-rvb{cursor:pointer}
+.r22-chs{display:flex;flex-wrap:wrap;gap:6px}.r22-ch{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:800 12px Arial;color:#10241a;text-decoration:none}.r22-ch.w{background:#5fd18a}.r22-ch.d{background:#b6abd0}.r22-ch.l{background:#ff7a8a}
+.r22-g2,.r22-g3{display:grid;gap:8px;margin:12px 0}.r22-g2{grid-template-columns:1fr 1fr}.r22-g3{grid-template-columns:repeat(3,1fr)}
+.r22-g2>div,.r22-g3>div{background:rgba(255,255,255,.06);border-radius:12px;padding:10px;text-align:center}.r22-g2 span,.r22-g3 span{display:block;font-size:11px;color:#cbbfe0}.r22-g2 b,.r22-g3 b{font:400 22px "Archivo Black",Arial,sans-serif}
+.r22-up{color:#7ddf9b;font-weight:800}.r22-dn{color:#ff8a98;font-weight:800}.r22-eq{color:#9a8fb5}
+.r22-sp{background:rgba(255,255,255,.05);border-radius:12px;padding:8px}
+.r22-hb{margin-top:8px;width:100%}
+.r22-rank{background:linear-gradient(145deg,rgba(255,95,181,.16),rgba(155,59,232,.18));border:1px solid rgba(255,95,181,.35);border-radius:14px;padding:12px;margin:0 0 12px}
+.r22-rk-h{display:flex;align-items:center;gap:12px}.r22-rk-h i{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#ff5fb5,#9b3be8);display:flex;align-items:center;justify-content:center;font-style:normal}.r22-rk-h i .cni{width:26px;height:26px;color:#fff}
+.r22-rk-h small{display:block;font-size:11px;color:#cbbfe0}.r22-rk-h b{font:400 20px "Archivo Black",Arial,sans-serif}
+.r22-pg{margin-top:8px}.r22-pg span{font-size:11.5px;color:#cbbfe0}.r22-pb{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px}.r22-pb i{display:block;height:100%;background:linear-gradient(90deg,#ff5fb5,#9b3be8)}
+.r22-fine{font-size:11px;color:#9a8fb5;margin:10px 0 0}
+#player-profile .v2>.r22-st,#player-profile .v2>.cn-badges{visibility:visible!important}
+</style>
+</head>
 
 <body>
 <div id="cn-splash" aria-label="Chessnet is opening"><div class="sp-bd"></div><div class="sp-c"><div class="sp-ic"><img src="/icon-192.png" alt="" decoding="sync" fetchpriority="high" style="opacity:0" onload="this.style.opacity=1" onerror="this.remove()"></div>
@@ -18214,21 +18238,30 @@ const BADGES = [
   ["str10", "10 win streak", "Win 10 games in a row", s => s.streak >= 10], ["str5", "5 win streak", "Win 5 games in a row", s => s.streak >= 5],
   ["r1500", "1500 club", "Reach 1500 in any rating", s => s.peak >= 1500], ["r1800", "1800 club", "Reach 1800 in any rating", s => s.peak >= 1800], ["r2000", "2000 club", "Reach 2000 in any rating", s => s.peak >= 2000],
   ["pz7", "Puzzle week", "Keep a 7 day puzzle streak", s => s.pz >= 7], ["rush10", "Rush 10", "Solve 10 in Puzzle Rush", s => s.rush >= 10],
+  ["giant", "Giant killer", "Beat a player rated 200+ above you", s => s.giant], ["rise", "On the rise", "Gain 50 rating in 30 days", s => s.rise >= 50],
+  ["tac", "Tactical genius", "Solve 500 puzzles", s => s.puzzles >= 500], ["bul", "Bullet demon", "Play 200 bullet games", s => s.bullet >= 200],
+  ["blz", "Blitz lover", "Play 200 blitz games", s => s.blitz >= 200], ["rap", "Rapid thinker", "Play 100 rapid games", s => s.rapid >= 100],
+  ["allr", "All-rounder", "Play 50 games in each speed", s => s.bullet >= 50 && s.blitz >= 50 && s.rapid >= 50],
   ["ko", "Knockout champion", "Win a Chessnet knockout", s => s.ko], ["rev", "Student", "Review a game", s => s.rev]
 ];
 async function badgeStats() {
   const me = myId(); if (!me) return null;
   const u = await jget("/api/user/" + encodeURIComponent(me));
-  let streak = 0, cur = 0;
-  try { (await jget("/api/games/user/" + encodeURIComponent(me) + "?max=100&moves=false&finished=true", "application/x-ndjson")).reverse().forEach(g => { const white = g.players.white.user && g.players.white.user.id === me; if (g.winner === (white ? "white" : "black")) { cur++; streak = Math.max(streak, cur); } else cur = 0; }); } catch (e) {}
+  let streak = 0, cur = 0, gl = [];
+  try { gl = await jget("/api/games/user/" + encodeURIComponent(me) + "?max=100&moves=false&finished=true", "application/x-ndjson"); gl.slice().reverse().forEach(g => { const white = g.players.white.user && g.players.white.user.id === me; if (g.winner === (white ? "white" : "black")) { cur++; streak = Math.max(streak, cur); } else cur = 0; }); } catch (e) {}
   const peak = Math.max(0, ...Object.values(u.perfs || {}).map(p => p.rating || 0));
+  const pf = u.perfs || {}, pg = k => (pf[k] && pf[k].games) || 0;
+  const playPeak = Math.max(0, ...["bullet", "blitz", "rapid", "classical", "correspondence"].map(k => pf[k] && !pf[k].prov && pf[k].games >= 20 ? pf[k].rating || 0 : 0));
+  const giant = gl.some(g => { const w = g.players.white, b = g.players.black, white = w.user && w.user.id === me, my = white ? w : b, op = white ? b : w; return g.winner === (white ? "white" : "black") && my.rating && op.rating && op.rating - my.rating >= 200; });
+  let rise = 0;
+  try { r22histPts && (await jget("/api/user/" + encodeURIComponent(me) + "/rating-history")).forEach(h => { if (!/^(bullet|blitz|rapid|classical)$/i.test(h.name)) return; const p = r22histPts([h], String(h.name).toLowerCase()); if (p.length > 1) rise = Math.max(rise, p[p.length - 1] - p[0]); }); } catch (e) {}
   let pz = 0; try { pz = (JSON.parse(read("chessnet_puzzle_progress") || "{}")).streak || 0; } catch (e) {}
   const rush = Math.max(0, ...THEMES.map(t => Number(read("chessnet_rush_best_" + t[0]) || 0)));
   let ko = false, rev = false; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^chessnet_ko_done_/.test(k) && localStorage.getItem(k) === me) ko = true; if (/^chessnet_review_/.test(k)) rev = true; } } catch (e) {}
-  return { wins: (u.count && u.count.win) || 0, games: (u.count && u.count.all) || 0, streak: streak, peak: peak, pz: pz, rush: rush, ko: ko, rev: rev };
+  return { giant: giant, rise: rise, puzzles: pg("puzzle"), bullet: pg("bullet"), blitz: pg("blitz"), rapid: pg("rapid"), playPeak: playPeak, wins: (u.count && u.count.win) || 0, games: (u.count && u.count.all) || 0, streak: streak, peak: peak, pz: pz, rush: rush, ko: ko, rev: rev };
 }
 function badgeHtml(s) {
-  return '<div class="cn-bd">' + BADGES.map(b => { const on = b[3](s); return '<div class="' + (on ? "on" : "") + '"><i>' + ico(on ? "medal" : "lock") + "</i><b>" + safe(b[1]) + "</b><small>" + safe(b[2]) + "</small></div>"; }).join("") + "</div>";
+  return r22rankCard(s) + '<div class="cn-bd">' + BADGES.map(b => { const on = b[3](s); return '<div class="' + (on ? "on" : "") + '"><i>' + ico(on ? "medal" : "lock") + "</i><b>" + safe(b[1]) + "</b><small>" + safe(b[2]) + "</small></div>"; }).join("") + "</div>";
 }
 async function badgesView() {
   const o = overlay("Badges"); o.body.innerHTML = '<p class="cn-msg">Checking your progress...</p>';
@@ -18243,6 +18276,160 @@ new MutationObserver(() => {
   const card = document.createElement("div"); card.className = "v2-card cn-badges"; card.innerHTML = '<h3>Badges</h3><p class="v2-dim">Loading...</p>'; pr.appendChild(card);
   badgeStats().then(s => { if (!s) { card.remove(); return; } const n = BADGES.filter(b => b[3](s)).length; card.innerHTML = "<h3>Badges <span class=\"v2-dim\">" + n + "/" + BADGES.length + "</span></h3>" + badgeHtml(s); }).catch(() => card.remove()).finally(() => setTimeout(() => { badgeShown = false; }, 60000));
 }).observe(document.body, { childList: true, subtree: true });
+
+// ===== RELEASE 22: head-to-head screen, Chessnet Rank, Stats tab =====
+const r22memo = {};
+function r22cache(key, ttl, fn) { const c = r22memo[key]; if (c && Date.now() - c.t < ttl) return c.p; const p = fn(); r22memo[key] = { t: Date.now(), p: p }; p.catch(() => { delete r22memo[key]; }); return p; }
+const r22nd = path => jget(path, "application/x-ndjson");
+const r22cap = s => String(s || "").replace(/^./, c => c.toUpperCase());
+function r22norm(g, me) {
+  const w = g.players && g.players.white || {}, b = g.players && g.players.black || {};
+  const white = !!(w.user && w.user.id === me), my = white ? w : b, op = white ? b : w;
+  if (g.status === "aborted" || g.status === "noStart") return null;
+  return { id: g.id, perf: g.perf || g.speed || "", white: white, res: g.winner ? (g.winner === (white ? "white" : "black") ? "w" : "l") : "d", myR: my.rating || 0, opR: op.rating || 0, op: (op.user && op.user.id) || "", opName: (op.user && op.user.name) || "Anonymous", opening: (g.variant === "standard" && g.opening && g.opening.name) || "", at: g.createdAt || 0 };
+}
+const r22tri = (n) => n > 0 ? '<span class="r22-up">&#9650; +' + n + "</span>" : n < 0 ? '<span class="r22-dn">&#9660; ' + n + "</span>" : '<span class="r22-eq">&ndash;</span>';
+const r22wdl = (a) => { const t = a.w + a.d + a.l || 1; return '<div class="r22-bar"><i style="width:' + a.w / t * 100 + '%;background:#5fd18a"></i><i style="width:' + a.d / t * 100 + '%;background:#9a8fb5"></i><i style="width:' + a.l / t * 100 + '%;background:#ff7a8a"></i></div>'; };
+function r22count(list) { const a = { w: 0, d: 0, l: 0 }; list.forEach(x => { a[x.res]++; }); return a; }
+function r22spark(pts, w, h) {
+  if (pts.length < 2) return "";
+  const mn = Math.min.apply(null, pts), mx = Math.max.apply(null, pts), rg = Math.max(1, mx - mn);
+  const d = pts.map((v, i) => (i ? "L" : "M") + (i / (pts.length - 1) * w).toFixed(1) + " " + (h - 4 - (v - mn) / rg * (h - 8)).toFixed(1)).join(" ");
+  return '<svg viewBox="0 0 ' + w + " " + h + '" width="100%" height="' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" fill="none" stroke="#ff5fb5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+
+// ---------- head to head ----------
+async function r22h2h(rawId) {
+  const me = myId(), id = String(rawId || "").toLowerCase();
+  if (!me) { toast("Connect your Lichess account first."); return; }
+  if (!id || id === me) return;
+  const o = overlay("Head to head");
+  o.body.innerHTML = '<p class="cn-msg">Looking up your games together...</p>';
+  try {
+    const [ct, games, opp, mine] = await Promise.all([
+      jget("/api/crosstable/" + encodeURIComponent(me) + "/" + encodeURIComponent(id)).catch(() => null),
+      r22nd("/api/games/user/" + encodeURIComponent(me) + "?vs=" + encodeURIComponent(id) + "&max=200&moves=false&opening=true&finished=true"),
+      jget("/api/user/" + encodeURIComponent(id)).catch(() => null),
+      jget("/api/user/" + encodeURIComponent(me)).catch(() => null)
+    ]);
+    if (o._closed) return;
+    const name = (opp && opp.username) || id;
+    const list = games.map(g => r22norm(g, me)).filter(Boolean);
+    const tot = r22count(list);
+    const a = ct && ct.users ? (ct.users[me] || 0) : tot.w + tot.d / 2, b = ct && ct.users ? (ct.users[id] || 0) : tot.l + tot.d / 2, n = ct && ct.nbGames != null ? ct.nbGames : list.length;
+    if (!n) { o.body.innerHTML = '<div class="r22-sh"><h3 class="r22-h">You vs ' + safe(name) + '</h3><p class="cn-msg">You have not played each other yet.</p><a class="cn-btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://lichess.org/?user=' + encodeURIComponent(id) + '#friend">Challenge ' + safe(name) + "</a></div>"; return; }
+    const chrono = list.slice().reverse();
+    let best = 0, cur = 0, theirBest = 0, tcur = 0;
+    chrono.forEach(x => { if (x.res === "w") { cur++; best = Math.max(best, cur); } else cur = 0; if (x.res === "l") { tcur++; theirBest = Math.max(theirBest, tcur); } else tcur = 0; });
+    const speeds = ["rapid", "blitz", "bullet"].map(k => { const l = list.filter(x => x.perf === k); if (!l.length) return ""; const c = r22count(l), pm = mine && mine.perfs && mine.perfs[k], po = opp && opp.perfs && opp.perfs[k]; return '<div class="r22-row"><b>' + r22cap(k) + '</b><span>' + c.w + " W &middot; " + c.d + " D &middot; " + c.l + " L</span><small>" + (pm && po ? pm.rating + " vs " + po.rating : "") + "</small></div>"; }).join("");
+    const ops = {}; list.forEach(x => { if (!x.opening) return; const f = x.opening.split(":")[0]; (ops[f] = ops[f] || []).push(x); });
+    const opRows = Object.keys(ops).sort((x, y) => ops[y].length - ops[x].length).slice(0, 3).map(k => { const c = r22count(ops[k]); return '<div class="r22-row"><b>' + safe(k) + "</b><span>" + ops[k].length + " games</span><small>" + Math.round((c.w + c.d / 2) / ops[k].length * 100) + "% for you</small></div>"; }).join("");
+    const chips = list.slice(0, 12).map(x => '<a class="r22-ch ' + x.res + '" target="_blank" rel="noopener" href="https://lichess.org/' + safe(x.id) + '" title="' + r22cap(x.perf) + '">' + x.res.toUpperCase() + "</a>").join("");
+    const rival = n >= 8 && Math.abs(a - b) <= 3;
+    o.body.innerHTML = '<div class="r22-sh"><h3 class="r22-h">You vs ' + safe(name) + (opp && opp.title ? ' <small class="r22-t">' + safe(opp.title) + "</small>" : "") + "</h3>" +
+      '<div class="r22-score"><div><b>' + a + "</b><span>You</span></div><i>&ndash;</i><div><b>" + b + "</b><span>" + safe(name) + "</span></div></div>" +
+      r22wdl(tot.w + tot.d + tot.l ? tot : { w: a, d: 0, l: b }) +
+      '<p class="r22-dim">' + n + " games in total" + (n - a - b > 0 ? ", " + Math.round(n - a - b) + " drawn" : "") + (rival ? ' &middot; <b class="r22-rv">Rivals</b>' : "") + "</p>" +
+      (speeds ? '<h4 class="r22-h4">By speed</h4>' + speeds : "") +
+      (list.length ? '<h4 class="r22-h4">Last results <small>newest first, tap to open</small></h4><div class="r22-chs">' + chips + "</div>" +
+        '<div class="r22-g2"><div><span>Your best streak</span><b>' + best + '</b></div><div><span>Their best streak</span><b>' + theirBest + "</b></div></div>" : "") +
+      (opRows ? '<h4 class="r22-h4">Openings you play against each other</h4>' + opRows : "") +
+      '<a class="cn-btn" style="display:block;text-align:center;text-decoration:none;margin-top:14px" target="_blank" rel="noopener" href="https://lichess.org/?user=' + encodeURIComponent(id) + '#friend">Challenge ' + safe(name) + " to a rematch</a>" +
+      (list.length >= 200 ? '<p class="r22-dim">Streaks and results use your last 200 games together.</p>' : "") + "</div>";
+  } catch (e) { if (!o._closed) o.body.innerHTML = '<p class="cn-msg">' + safe(e.message || "Could not load this.") + "</p>"; }
+}
+window.chessnetH2H = r22h2h;
+new MutationObserver(() => {
+  $$("#zed-hub .rk-open").forEach(box => {
+    if (box.dataset.r22) return; box.dataset.r22 = "1";
+    const row = box.previousElementSibling, id = row && row.dataset && row.dataset.row, me = myId();
+    if (!id || !me || id.toLowerCase() === me) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "cn-btn o r22-hb"; b.textContent = "Full head to head";
+    b.onclick = e => { e.stopPropagation(); r22h2h(id); };
+    box.appendChild(b);
+  });
+}).observe(document.body, { childList: true, subtree: true });
+
+// ---------- Chessnet Rank ----------
+const R22RANKS = [["Newcomer", 0, 0], ["Rising Star", 50, 0], ["Chessnet Pro", 200, 1500], ["Chessnet Master", 500, 1900], ["Chessnet Elite", 1000, 2200]];
+function r22rank(s) { let i = 0; R22RANKS.forEach((r, k) => { if (s.games >= r[1] && s.playPeak >= r[2]) i = k; }); return i; }
+function r22rankCard(s) {
+  const i = r22rank(s), cur = R22RANKS[i], nx = R22RANKS[i + 1];
+  let body = "";
+  if (nx) {
+    const g = Math.min(100, Math.round(s.games / nx[1] * 100)), r = nx[2] ? Math.min(100, Math.round(s.playPeak / nx[2] * 100)) : 100;
+    body = '<p class="r22-dim">Next: <b>' + safe(nx[0]) + "</b></p>" +
+      '<div class="r22-pg"><span>Games ' + Math.min(s.games, nx[1]) + " / " + nx[1] + '</span><div class="r22-pb"><i style="width:' + g + '%"></i></div></div>' +
+      (nx[2] ? '<div class="r22-pg"><span>Best rating ' + Math.min(s.playPeak, nx[2]) + " / " + nx[2] + '</span><div class="r22-pb"><i style="width:' + r + '%"></i></div></div>' : "");
+  } else body = '<p class="r22-dim">You have reached the top Chessnet Rank.</p>';
+  return '<div class="r22-rank"><div class="r22-rk-h"><i>' + ico("medal") + "</i><div><small>Chessnet Rank</small><b>" + safe(cur[0]) + '</b></div></div>' + body +
+    '<p class="r22-fine">Earned from games played and your best rating in Bullet, Blitz or Rapid. It is Chessnet\u2019s own level, not a FIDE title.</p></div>';
+}
+
+// ---------- Stats tab ----------
+async function r22statsData() {
+  const me = myId(); if (!me) return null;
+  return r22cache("st:" + me, 600000, async () => {
+    const [games, hist] = await Promise.all([
+      r22nd("/api/games/user/" + encodeURIComponent(me) + "?since=" + (Date.now() - 30 * 864e5) + "&max=300&moves=false&opening=true&finished=true&perfType=bullet,blitz,rapid,classical"),
+      jget("/api/user/" + encodeURIComponent(me) + "/rating-history").catch(() => [])
+    ]);
+    return { me: me, list: games.map(g => r22norm(g, me)).filter(Boolean), hist: hist || [] };
+  });
+}
+function r22histPts(hist, perf) {
+  const h = (hist || []).find(x => String(x.name).toLowerCase() === perf); if (!h) return [];
+  const from = Date.now() - 30 * 864e5;
+  return (h.points || []).filter(p => new Date(p[0], p[1], p[2]).getTime() >= from).map(p => p[3]);
+}
+function r22statsHtml(d) {
+  const list = d.list; if (!list.length) return '<p class="r22-dim">No rated games in the last 30 days. Play a few and this page fills in.</p>';
+  const tot = r22count(list), n = list.length, pct = (c, m) => m ? Math.round((c.w + c.d / 2) / m * 100) : 0;
+  const wh = list.filter(x => x.white), bl = list.filter(x => !x.white);
+  const speeds = ["rapid", "blitz", "bullet", "classical"].map(k => {
+    const l = list.filter(x => x.perf === k); if (!l.length) return "";
+    const c = r22count(l), pts = r22histPts(d.hist, k), dl = pts.length > 1 ? pts[pts.length - 1] - pts[0] : 0;
+    return '<div class="r22-row"><b>' + r22cap(k) + "</b><span>" + l.length + " games &middot; " + pct(c, l.length) + "% score</span><small>" + (pts.length > 1 ? r22tri(dl) : "") + "</small></div>";
+  }).join("");
+  const main = ["rapid", "blitz", "bullet", "classical"].map(k => [k, list.filter(x => x.perf === k).length]).sort((a, b) => b[1] - a[1])[0];
+  const pts = main && main[1] ? r22histPts(d.hist, main[0]) : [];
+  const fam = {}; list.forEach(x => { if (!x.opening) return; const f = x.opening.split(":")[0].split(",")[0]; (fam[f] = fam[f] || []).push(x); });
+  const op = Object.keys(fam).filter(k => fam[k].length >= 4).map(k => ({ k: k, n: fam[k].length, p: pct(r22count(fam[k]), fam[k].length) }));
+  const bestOp = op.slice().sort((a, b) => b.p - a.p || b.n - a.n).slice(0, 3), worstOp = op.slice().sort((a, b) => a.p - b.p || b.n - a.n).slice(0, 3).filter(x => x.p < 50);
+  const row = x => '<div class="r22-row"><b>' + safe(x.k) + "</b><span>" + x.n + " games</span><small>" + x.p + "% score</small></div>";
+  const rv = {}; list.forEach(x => { if (x.op) (rv[x.op] = rv[x.op] || { id: x.op, name: x.opName, l: [] }).l.push(x); });
+  const rivals = Object.values(rv).filter(x => x.l.length >= 3).sort((a, b) => b.l.length - a.l.length).slice(0, 3);
+  return '<div class="r22-g3"><div><span>Games</span><b>' + n + '</b></div><div><span>Win rate</span><b>' + Math.round(tot.w / n * 100) + '%</b></div><div><span>Score</span><b>' + pct(tot, n) + "%</b></div></div>" + r22wdl(tot) +
+    '<p class="r22-dim">' + tot.w + " W &middot; " + tot.d + " D &middot; " + tot.l + " L in the last 30 days</p>" +
+    '<h4 class="r22-h4">White and Black</h4><div class="r22-row"><b>As White</b><span>' + wh.length + " games</span><small>" + pct(r22count(wh), wh.length) + '% score</small></div><div class="r22-row"><b>As Black</b><span>' + bl.length + " games</span><small>" + pct(r22count(bl), bl.length) + "% score</small></div>" +
+    (speeds ? '<h4 class="r22-h4">By speed <small>rating change in 30 days</small></h4>' + speeds : "") +
+    (pts.length > 1 ? '<h4 class="r22-h4">' + r22cap(main[0]) + ' rating, 30 days</h4><div class="r22-sp">' + r22spark(pts, 300, 60) + "</div>" : "") +
+    (bestOp.length ? '<h4 class="r22-h4">Your strongest openings</h4>' + bestOp.map(row).join("") : "") +
+    (worstOp.length ? '<h4 class="r22-h4">Openings to work on</h4>' + worstOp.map(row).join("") : "") +
+    (!op.length ? '<p class="r22-dim">Openings show once you have 4 or more games in the same one.</p>' : "") +
+    (rivals.length ? '<h4 class="r22-h4">Your rivals <small>tap for head to head</small></h4>' + rivals.map(x => { const c = r22count(x.l); return '<button type="button" class="r22-row r22-rvb" data-rv="' + safe(x.id) + '"><b>' + safe(x.name) + "</b><span>" + x.l.length + " games</span><small>" + c.w + "-" + c.d + "-" + c.l + "</small></button>"; }).join("") : "");
+}
+let r22stLoad = 0;
+async function r22fillStats(card) {
+  if (card.dataset.loaded === "1" || r22stLoad) return; r22stLoad = 1;
+  card.querySelector("[data-b]").innerHTML = '<p class="r22-dim">Loading your last 30 days...</p>';
+  try {
+    const d = await r22statsData();
+    if (!d) { card.querySelector("[data-b]").innerHTML = '<p class="r22-dim">Connect your Lichess account to see your stats.</p>'; }
+    else { card.querySelector("[data-b]").innerHTML = r22statsHtml(d); card.dataset.loaded = "1"; card.querySelectorAll("[data-rv]").forEach(b => b.onclick = () => r22h2h(b.dataset.rv)); }
+  } catch (e) { card.querySelector("[data-b]").innerHTML = '<p class="r22-dim">' + safe(e.message || "Could not load.") + ' <button type="button" class="cn-btn o" data-retry>Try again</button></p>'; const rb = card.querySelector("[data-retry]"); if (rb) rb.onclick = () => { card.dataset.loaded = ""; r22fillStats(card); }; }
+  finally { r22stLoad = 0; }
+}
+new MutationObserver(() => {
+  const v = $("#player-profile .v2"); if (!v || $(".r22-st", v)) return;
+  const c = document.createElement("div"); c.className = "v2-card r22-st"; c.dataset.l6 = "st";
+  c.innerHTML = '<h3>Your last 30 days</h3><div data-b><p class="r22-dim">Open this tab to load your stats.</p></div>';
+  const tb = $(":scope > .l6-tabs", v); if (tb) tb.insertAdjacentElement("afterend", c); else v.appendChild(c);
+}).observe(document.body, { childList: true, subtree: true });
+document.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest('.l6-tabs button[data-t="st"]'); if (!t) return;
+  const c = $("#player-profile .r22-st"); if (c) setTimeout(() => r22fillStats(c), 50);
+});
 
 // ===== MATCH ALERTS =====
 window.chessnetRemind = function (id, name, at) {
@@ -19896,7 +20083,8 @@ window.addEventListener("focus",function(){window.cnTheme()});
 #player-profile .v2[data-l6tab="ov"]>[data-l6]:not([data-l6="ov"]):not([data-l6="all"]),
 #player-profile .v2[data-l6tab="gm"]>[data-l6]:not([data-l6="gm"]):not([data-l6="all"]),
 #player-profile .v2[data-l6tab="rv"]>[data-l6]:not([data-l6="rv"]):not([data-l6="all"]),
-#player-profile .v2[data-l6tab="bd"]>[data-l6]:not([data-l6="bd"]):not([data-l6="all"]){display:none!important}
+#player-profile .v2[data-l6tab="bd"]>[data-l6]:not([data-l6="bd"]):not([data-l6="all"]),
+#player-profile .v2[data-l6tab="st"]>[data-l6]:not([data-l6="st"]):not([data-l6="all"]){display:none!important}
 </style>
 <script>
 // CHESSNET LOOK 6: Home C (stories, latest results with awards, ladder spot, review) and Profile C (banner, tabs, rating arrows)
@@ -19997,11 +20185,12 @@ window.addEventListener("focus",function(){window.cnTheme()});
   }
 
   // ================= PROFILE C =================
-  const TABS = [["ov", "Overview"], ["gm", "Games"], ["rv", "Review"], ["bd", "Badges"]];
+  const TABS = [["ov", "Overview"], ["gm", "Games"], ["st", "Stats"], ["rv", "Review"], ["bd", "Badges"]];
   let tab = "ov";
   function classify(c) {
     if (c.classList.contains("l6-banner") || c.classList.contains("l6-tabs") || c.classList.contains("pf-head") || c.classList.contains("v2-grid") || c.classList.contains("nl-over") || c.classList.contains("pc-gauge")) return "all";
     if (c.classList.contains("cn-badges")) return "bd";
+    if (c.classList.contains("r22-st")) return "st";
     if (c.classList.contains("nl-score") || c.classList.contains("pf-stats")) return "ov";
     const t = ((c.querySelector("h3") || {}).textContent || c.textContent || "").trim().slice(0, 60);
     if (c.classList.contains("nl-form") || /history|^last \d|games per/i.test(t)) return "gm";
@@ -21501,7 +21690,7 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r21-20261231-0700", busy = false, T0 = Date.now(), hiddenAt = 0;
+  var BUILD = "r22-20261231-1300", busy = false, T0 = Date.now(), hiddenAt = 0;
   // A reload is only allowed in the first seconds after opening, or after the app was away for 30 s+.
   function calm() {
     try {
