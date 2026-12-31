@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r22-20261231-1300">
+<meta name="chessnet-build" content="r23-20261231-1700">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
 try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
@@ -11,7 +11,7 @@ if(!has&&bk){var o=JSON.parse(bk);if(o&&o.k&&o.v){localStorage.setItem(o.k,o.v)}
 </script>
 
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#a51c91">
 <meta name="application-name" content="Chessnet">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1414,6 +1414,26 @@ document.addEventListener("DOMContentLoaded", function () {
 .r22-pg{margin-top:8px}.r22-pg span{font-size:11.5px;color:#cbbfe0}.r22-pb{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px}.r22-pb i{display:block;height:100%;background:linear-gradient(90deg,#ff5fb5,#9b3be8)}
 .r22-fine{font-size:11px;color:#9a8fb5;margin:10px 0 0}
 #player-profile .v2>.r22-st,#player-profile .v2>.cn-badges{visibility:visible!important}
+</style>
+
+<style id="r23-css">
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.r22-md{display:block;flex:none}.r22-md:not(.on){filter:grayscale(1) brightness(.5)}.r22-md.on{filter:drop-shadow(0 0 7px var(--g)) drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+.r22-bgh{font:400 13px "Archivo Black",Arial,sans-serif;letter-spacing:.4px;margin:18px 0 8px;color:#fff}
+.r22-bg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}
+.r22-b{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}
+.r22-b b{font-size:12px;line-height:1.2;color:#fff}.r22-b small{font-size:10.5px;line-height:1.25;color:#b3a7cf}.r22-b:not(.on) b{color:#a79bc4}
+.r22-bp{width:70%;height:5px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}.r22-bp i{display:block;height:100%;background:linear-gradient(90deg,#ff5fb5,#9b3be8)}
+.r22-rank{background:radial-gradient(circle at 12% 0,rgba(255,95,181,.28),transparent 55%),linear-gradient(160deg,#241046,#120a2b);border:1px solid rgba(255,95,181,.4);border-radius:18px;padding:14px;margin:0 0 6px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.r22-rk-h{display:flex;align-items:center;gap:14px;margin-bottom:10px}.r22-rk-h small{display:block;font-size:10px;letter-spacing:2px;color:#ff9ad2;font-weight:800}.r22-rk-h b{display:block;font:400 22px "Archivo Black",Arial,sans-serif;line-height:1.1;margin:2px 0}.r22-rk-h span{font-size:12px;color:#b3a7cf}
+.r22-nx{font-size:12.5px;color:#cbbfe0;margin:2px 0 4px}.r22-nx b{color:#fff}
+.r22-pg{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin-top:8px;align-items:center}.r22-pg span{font-size:11.5px;color:#cbbfe0}.r22-pg em{font-style:normal;font-size:11.5px;color:#fff;text-align:right}.r22-pg .r22-pb{grid-column:1/3}
+.r22-pb{height:7px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}.r22-pb i{display:block;height:100%;background:linear-gradient(90deg,#ff5fb5,#9b3be8)}
+.r22-av{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#ff5fb5,#9b3be8);display:flex;align-items:center;justify-content:center;font:400 13px "Archivo Black",Arial,sans-serif;color:#fff;flex:none}
+.r22-rv{display:flex;align-items:center;gap:12px;width:100%;background:rgba(255,255,255,.05);border:0;border-radius:14px;padding:10px;margin:0 0 8px;color:#fff;text-align:left;cursor:pointer;font:inherit}
+.r22-rn{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.r22-rn b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r22-rn small{font-size:11.5px;color:#cbbfe0}.r22-rn .r22-bar{height:5px}.cn-go{color:#9a8fb5;font-size:22px}
+.r22-pcl{display:flex;justify-content:space-between;gap:8px;background:rgba(255,255,255,.06);border-radius:12px;padding:9px 12px;margin:8px 0;font-size:12.5px}.r22-pcl b{color:#ffd96b}.r22-pcl span{color:#fff}
+.l7-pr{display:flex;align-items:center;gap:8px;margin:6px 0}.l7-pr span{width:40px;font-weight:800;color:#ffd96b;font-size:13px}.l7-pr input{flex:1}
 </style>
 </head>
 
@@ -6557,7 +6577,7 @@ body:has(.online-overlay.open) #cn-install-banner,body:has(#nl-watch.open) #cn-i
 })();
 </script>
   <!-- CHESSNET 2x2 HOME + MATCHING ICONS -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" media="print" onload="this.media='all'">
 
 <style>
 main .home-shortcuts{
@@ -7753,6 +7773,7 @@ function computeLadder(members, base, games, tours) {
       }
       acts += '<button type="button" class="btn btn-outline" data-pc-msg>Message</button>';
     }
+    if (!me) acts += '<button type="button" class="btn btn-outline" data-pc-h2h>Head to head</button>';
     acts += '<a class="btn btn-outline" target="_blank" rel="noopener" href="' + API + "/@/" + enc + '">View on Lichess</a>';
 
     box.innerHTML = '<div class="pc-top"><div class="pc-av">' + safe(initials) + '</div><div><div class="pc-name">' +
@@ -7766,6 +7787,11 @@ function computeLadder(members, base, games, tours) {
       graph + '<div class="pc-acts">' + acts + "</div>";
     const ch = box.querySelector("[data-pc-ch]");
     if (ch) ch.onclick = () => challenge(user.username);
+    const hh = box.querySelector("[data-pc-h2h]");
+    if (hh) {
+      hh.onclick = () => window.chessnetH2H && window.chessnetH2H(user.username);
+      if (window.chessnetH2HLine) window.chessnetH2HLine(user.username).then(h => { const rec = box.querySelector(".pc-rec"); if (h && rec && !box.querySelector(".r22-pcl")) rec.insertAdjacentHTML("afterend", h); }).catch(() => {});
+    }
     const mg = box.querySelector("[data-pc-msg]");
     if (mg) mg.onclick = () => {
       if (window.chessnetMessages) window.chessnetMessages.openWith(user.username);
@@ -7897,8 +7923,8 @@ function computeLadder(members, base, games, tours) {
         '<label>Start date and time</label><input id="t-start" type="datetime-local">' +
         '<label>Rating</label><select id="t-rated"><option value="true">Rated</option><option value="false">Casual</option></select>' +
         '<label>Entry</label><select id="t-entry"><option value="">Not stated</option><option value="Free">Free to enter</option><option value="paid">Pay to enter</option></select>' +
-        '<input id="t-fee" placeholder="Entry fee, for example K50" maxlength="20" style="display:none">' +
-        '<label>Prizes (optional, you pay them out yourself)</label><div class="l7-pf"><input id="t-p1" maxlength="20" placeholder="1st, for example K500"><input id="t-p2" maxlength="20" placeholder="2nd, for example K300"><input id="t-p3" maxlength="20" placeholder="3rd, for example K100"></div>' +
+        '<input id="t-fee" inputmode="numeric" placeholder="Entry fee in Kwacha, for example 10" maxlength="10" style="display:none">' +
+        '<label>Prizes (optional, you pay them out yourself)</label><select id="t-np"><option value="0">No prizes listed</option>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => '<option value="' + n + '"' + (n === 3 ? "" : "") + ">" + n + (n === 1 ? " place is paid" : " places are paid") + "</option>").join("") + '</select><div id="t-pbox"></div><p class="hub-msg" id="t-pool"></p>' +
         '<button type="button" id="t-create">Create on Lichess</button></div>' +
         '<p class="hub-msg" id="t-msg"></p><div id="t-share"></div>';
     }
@@ -7913,6 +7939,10 @@ function computeLadder(members, base, games, tours) {
         remember("form_" + mode, open ? "yes" : "no");
       };
       $("#t-entry").onchange = e => { $("#t-fee").style.display = e.target.value === "paid" ? "block" : "none"; };
+      const ORD = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
+      const kw = v => { v = String(v || "").trim(); return /^\d[\d,.]*$/.test(v) ? "K" + v : v; };
+      const pool = () => { const vals = Array.from(el.querySelectorAll("#t-pbox input")).map(i => parseFloat(String(i.value).replace(/[^\d.]/g, ""))).filter(Number.isFinite); $("#t-pool").textContent = vals.length ? "Prize pool: K" + vals.reduce((a, b) => a + b, 0) : ""; };
+      $("#t-np").onchange = e => { const n = +e.target.value; $("#t-pbox").innerHTML = Array.from({ length: n }, (_, i) => '<div class="l7-pr"><span>' + ORD[i] + '</span><input inputmode="numeric" maxlength="10" placeholder="Amount in Kwacha"></div>').join(""); el.querySelectorAll("#t-pbox input").forEach(i => i.oninput = pool); pool(); };
       if (!isFree) $("#t-type").onchange = e => {
         const swiss = e.target.value === "swiss";
         $("#t-swiss").style.display = swiss ? "block" : "none";
@@ -7935,14 +7965,12 @@ function computeLadder(members, base, games, tours) {
           : { name: name, clockTime: time[0] / 60, clockIncrement: time[1],
               minutes: $("#t-minutes").value, startDate: start, rated: $("#t-rated").value };
         if (type === "arena" && !isFree) data["conditions.teamMember.teamId"] = TEAM;
-        const pz = { p: [$("#t-p1").value.trim(), $("#t-p2").value.trim(), $("#t-p3").value.trim()], entry: $("#t-entry").value === "paid" ? $("#t-fee").value.trim() : $("#t-entry").value };
+        const pz = { p: Array.from(el.querySelectorAll("#t-pbox input")).map(i => kw(i.value)), entry: $("#t-entry").value === "paid" ? kw($("#t-fee").value) : $("#t-entry").value };
         if ($("#t-entry").value === "paid" && !pz.entry) { msg.textContent = "Enter the entry fee, or choose Free."; return; }
         if (pz.p.some(Boolean) || pz.entry) {
           const parts = [];
           if (pz.entry) parts.push("Entry: " + pz.entry);
-          if (pz.p[0]) parts.push("1st: " + pz.p[0]);
-          if (pz.p[1]) parts.push("2nd: " + pz.p[1]);
-          if (pz.p[2]) parts.push("3rd: " + pz.p[2]);
+          pz.p.forEach((v, i) => { if (v) parts.push(ORD[i] + ": " + v); });
           data.description = "Chessnet prizes | " + parts.join(" | ");
         }
 
@@ -13120,12 +13148,12 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   const gate0 = Date.now();
   const gate = () => {
     const u = window.__cnUpd || { done: false, reloading: false };
-    const cap = u.reloading ? 9000 : 3800;
+    const cap = u.reloading ? 2500 : 700;
     if ((u.done && !u.reloading) || Date.now() - gate0 > cap) requestAnimationFrame(() => requestAnimationFrame(openSplash));
     else setTimeout(gate, 80);
   };
   setTimeout(gate, wait);
-  setTimeout(openSplash, wait + 9500);
+  setTimeout(openSplash, wait + 3000);
   if (!main) return;
 
   // Home heading and the shortcut name
@@ -18261,7 +18289,7 @@ async function badgeStats() {
   return { giant: giant, rise: rise, puzzles: pg("puzzle"), bullet: pg("bullet"), blitz: pg("blitz"), rapid: pg("rapid"), playPeak: playPeak, wins: (u.count && u.count.win) || 0, games: (u.count && u.count.all) || 0, streak: streak, peak: peak, pz: pz, rush: rush, ko: ko, rev: rev };
 }
 function badgeHtml(s) {
-  return r22rankCard(s) + '<div class="cn-bd">' + BADGES.map(b => { const on = b[3](s); return '<div class="' + (on ? "on" : "") + '"><i>' + ico(on ? "medal" : "lock") + "</i><b>" + safe(b[1]) + "</b><small>" + safe(b[2]) + "</small></div>"; }).join("") + "</div>";
+  return r22rankCard(s) + r22badgeGrid(s);
 }
 async function badgesView() {
   const o = overlay("Badges"); o.body.innerHTML = '<p class="cn-msg">Checking your progress...</p>';
@@ -18353,7 +18381,7 @@ new MutationObserver(() => {
 // ---------- Chessnet Rank ----------
 const R22RANKS = [["Newcomer", 0, 0], ["Rising Star", 50, 0], ["Chessnet Pro", 200, 1500], ["Chessnet Master", 500, 1900], ["Chessnet Elite", 1000, 2200]];
 function r22rank(s) { let i = 0; R22RANKS.forEach((r, k) => { if (s.games >= r[1] && s.playPeak >= r[2]) i = k; }); return i; }
-function r22rankCard(s) {
+function r22rankCardOld(s) {
   const i = r22rank(s), cur = R22RANKS[i], nx = R22RANKS[i + 1];
   let body = "";
   if (nx) {
@@ -18366,6 +18394,81 @@ function r22rankCard(s) {
     '<p class="r22-fine">Earned from games played and your best rating in Bullet, Blitz or Rapid. It is Chessnet\u2019s own level, not a FIDE title.</p></div>';
 }
 
+// ===== Badge art and rank medallion (Release 23) =====
+const R22T = { bronze: ["#ffd2a0", "#d98a4a", "#6e3517"], silver: ["#ffffff", "#b8c4dc", "#5d6a86"], sapphire: ["#d6e8ff", "#5a97ff", "#1c3a99"], gold: ["#fff3b0", "#f5bb2e", "#9a6204"], legend: ["#ffd6f2", "#ff5fb5", "#7a2cff"] };
+const R22G = {
+  pawn: '<circle cx="12" cy="7" r="3.3"/><path d="M8.5 19c.3-4 1.2-6 3.500-8 2.300 2 3.200 4 3.500 8z"/><path d="M7 19.500h10V22H7z"/>',
+  star: '<path d="M12 2.500l2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500L2.500 9.400l6.600-.9z"/>',
+  trophy: '<path d="M7 3h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" fill="none"/><path d="M12 13v4M8 21.500h8M9.500 17h5l.5 4.500H9z"/>',
+  flame: '<path d="M12 2.500c.8 3.500 4.800 5 4.800 9.800a4.800 4.800 0 0 1-9.600 0c0-2 1-3.200 2-4.200 0 1.800.8 2.800 1.800 3 .4-3 .2-5.500 1-8.600z"/>',
+  bolt: '<path d="M13.500 2 5 13.500h5.500L9.500 22 19 10h-5.800z"/>',
+  crown: '<path d="M3 8l4.500 4L12 4.500 16.500 12 21 8l-2 12H5z"/>',
+  target: '<circle cx="12" cy="12" r="9" fill="none"/><circle cx="12" cy="12" r="5" fill="none"/><circle cx="12" cy="12" r="1.700"/>',
+  puzzle: '<path d="M9.500 3.500a2.500 2.500 0 0 1 5 0V6H19v4.500h-1.500a2.500 2.500 0 0 0 0 5H19V20h-4.500v-1.500a2.500 2.500 0 0 0-5 0V20H5v-4.500h1.500a2.500 2.500 0 0 0 0-5H5V6h4.500z"/>',
+  book: '<path d="M4 4.500A2 2 0 0 1 6 2.500h13v16H6.500a2.500 2.500 0 0 0-2.500 2.500z"/><path d="M8.500 7h7" fill="none"/>',
+  bullet: '<path d="M3 9h11c3 0 6 1.500 6 3s-3 3-6 3H3z"/>',
+  clock: '<circle cx="12" cy="12" r="9" fill="none"/><path d="M12 7v5l3.500 2" fill="none"/>',
+  mountain: '<path d="M2 20 9 7l4 6.500 3-4L22 20z"/>',
+  rise: '<path d="M12 3l8 9h-5v9H9v-9H4z"/>',
+  shield: '<path d="M12 2 4 5v6c0 5.200 3.300 9.200 8 11 4.700-1.800 8-5.800 8-11V5z"/>',
+  medal: '<circle cx="12" cy="9" r="6"/><path d="M8.500 14 7 22l5-3 5 3-1.500-8"/>',
+  hourglass: '<path d="M6 2.500h12M6 21.500h12M7 2.500c0 5 3 6 5 9.500-2 3.500-5 4.500-5 9.500M17 2.500c0 5-3 6-5 9.500 2 3.500 5 4.500 5 9.500" fill="none"/>',
+  swords: '<path d="M4 4l9 9M20 4l-9 9M7 14l-3 3 2 2 3-3M17 14l3 3-2 2-3-3" fill="none"/>'
+};
+let r22uid = 0;
+function r22md(glyph, tier, on, size) {
+  const id = "m" + (++r22uid), T = R22T[tier] || R22T.bronze;
+  return '<svg class="r22-md' + (on ? " on" : "") + '" style="--g:' + T[1] + '" viewBox="0 0 100 100" width="' + size + '" height="' + size + '" aria-hidden="true"><defs>' +
+    '<linearGradient id="' + id + 'r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + T[0] + '"/><stop offset=".5" stop-color="' + T[1] + '"/><stop offset="1" stop-color="' + T[2] + '"/></linearGradient>' +
+    '<radialGradient id="' + id + 'd" cx=".5" cy=".28" r=".9"><stop offset="0" stop-color="#43307f"/><stop offset="1" stop-color="#0d0720"/></radialGradient></defs>' +
+    '<path d="M50 2 92 25.500v49L50 98 8 74.500v-49z" fill="url(#' + id + 'r)"/>' +
+    '<path d="M50 10 85 29.500v41L50 90 15 70.500v-41z" fill="url(#' + id + 'd)" stroke="rgba(255,255,255,.3)" stroke-width="1.200"/>' +
+    '<path d="M50 2 92 25.500 50 49 8 25.500z" fill="#fff" opacity=".2"/>' +
+    '<path d="M23 36 50 21l27 15" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2" stroke-linecap="round"/>' +
+    '<g transform="translate(29.500 28) scale(1.710)" fill="' + T[0] + '" stroke="' + T[1] + '" stroke-width="1.100" stroke-linejoin="round" stroke-linecap="round">' + glyph + "</g></svg>";
+}
+// id: [glyph, tier, group, current value, goal]
+const R22B = {
+  win1: ["swords", "bronze", "Getting started", s => s.wins, 1], g100: ["pawn", "bronze", "Getting started", s => s.games, 100], rev: ["book", "bronze", "Getting started", s => s.rev ? 1 : 0, 1],
+  win10: ["swords", "bronze", "Winning", s => s.wins, 10], win100: ["trophy", "gold", "Winning", s => s.wins, 100], str5: ["flame", "silver", "Winning", s => s.streak, 5], str10: ["flame", "gold", "Winning", s => s.streak, 10], giant: ["mountain", "gold", "Winning", s => s.giant ? 1 : 0, 1],
+  r1500: ["medal", "bronze", "Rating", s => s.peak, 1500], r1800: ["medal", "silver", "Rating", s => s.peak, 1800], r2000: ["medal", "gold", "Rating", s => s.peak, 2000], rise: ["rise", "silver", "Rating", s => s.rise, 50],
+  bul: ["bullet", "silver", "Speed", s => s.bullet, 200], blz: ["bolt", "silver", "Speed", s => s.blitz, 200], rap: ["clock", "silver", "Speed", s => s.rapid, 100], allr: ["shield", "gold", "Speed", s => Math.min(s.bullet, s.blitz, s.rapid), 50],
+  g1000: ["hourglass", "legend", "Dedication", s => s.games, 1000],
+  pz7: ["puzzle", "silver", "Puzzles", s => s.pz, 7], rush10: ["target", "silver", "Puzzles", s => s.rush, 10], tac: ["puzzle", "gold", "Puzzles", s => s.puzzles, 500],
+  ko: ["crown", "legend", "Chessnet", s => s.ko ? 1 : 0, 1]
+};
+const R22GROUPS = ["Getting started", "Winning", "Rating", "Speed", "Dedication", "Puzzles", "Chessnet"];
+function r22badgeGrid(s) {
+  return R22GROUPS.map(gp => {
+    const items = BADGES.filter(b => R22B[b[0]] && R22B[b[0]][2] === gp); if (!items.length) return "";
+    return '<h4 class="r22-bgh">' + gp + "</h4><div class=\"r22-bg\">" + items.map(b => {
+      const m = R22B[b[0]], on = !!b[3](s), v = Math.max(0, Math.min(m[4], Math.round(+m[3](s) || 0))), pc = Math.round(v / m[4] * 100);
+      return '<div class="r22-b' + (on ? " on" : "") + '">' + r22md(R22G[m[0]], m[1], on, 78) + "<b>" + safe(b[1]) + "</b>" +
+        (on ? "<small>" + safe(b[2]) + "</small>" : '<div class="r22-bp"><i style="width:' + pc + '%"></i></div><small>' + (m[4] > 1 ? v + " / " + m[4] : safe(b[2])) + "</small>") + "</div>";
+    }).join("") + "</div>";
+  }).join("");
+}
+const R22RK = [["pawn", "bronze"], ["star", "silver"], ["shield", "sapphire"], ["crown", "gold"], ["crown", "legend"]];
+function r22rankCard(s) {
+  const i = r22rank(s), cur = R22RANKS[i], nx = R22RANKS[i + 1];
+  let body = "";
+  if (nx) {
+    const g = Math.min(100, Math.round(s.games / nx[1] * 100)), r = nx[2] ? Math.min(100, Math.round(s.playPeak / nx[2] * 100)) : 100;
+    body = '<div class="r22-nx">Next rank <b>' + safe(nx[0]) + "</b></div>" +
+      '<div class="r22-pg"><span>Games</span><em>' + Math.min(s.games, nx[1]) + " / " + nx[1] + '</em><div class="r22-pb"><i style="width:' + g + '%"></i></div></div>' +
+      (nx[2] ? '<div class="r22-pg"><span>Best rating</span><em>' + Math.min(s.playPeak, nx[2]) + " / " + nx[2] + '</em><div class="r22-pb"><i style="width:' + r + '%"></i></div></div>' : "");
+  } else body = '<div class="r22-nx">You have reached the top Chessnet Rank.</div>';
+  return '<div class="r22-rank"><div class="r22-rk-h">' + r22md(R22G[R22RK[i][0]], R22RK[i][1], true, 92) + '<div><small>CHESSNET RANK</small><b>' + safe(cur[0]) + "</b><span>" + (i + 1) + " of " + R22RANKS.length + "</span></div></div>" + body +
+    '<p class="r22-fine">Earned from games played and your best Bullet, Blitz or Rapid rating. It is Chessnet\u2019s own level, not a FIDE title.</p></div>';
+}
+
+// one line for the player profile card
+window.chessnetH2HLine = async function (id) {
+  const me = myId(); id = String(id || "").toLowerCase(); if (!me || !id || id === me) return "";
+  const x = await jget("/api/crosstable/" + encodeURIComponent(me) + "/" + encodeURIComponent(id));
+  const a = x.users && x.users[me] || 0, b = x.users && x.users[id] || 0, n = x.nbGames || 0;
+  return '<div class="r22-pcl">' + (n ? "<b>You vs them</b><span>" + a + " &ndash; " + b + " in " + n + " games</span>" : "<b>You vs them</b><span>No games together yet</span>") + "</div>";
+};
 // ---------- Stats tab ----------
 async function r22statsData() {
   const me = myId(); if (!me) return null;
@@ -18397,8 +18500,6 @@ function r22statsHtml(d) {
   const op = Object.keys(fam).filter(k => fam[k].length >= 4).map(k => ({ k: k, n: fam[k].length, p: pct(r22count(fam[k]), fam[k].length) }));
   const bestOp = op.slice().sort((a, b) => b.p - a.p || b.n - a.n).slice(0, 3), worstOp = op.slice().sort((a, b) => a.p - b.p || b.n - a.n).slice(0, 3).filter(x => x.p < 50);
   const row = x => '<div class="r22-row"><b>' + safe(x.k) + "</b><span>" + x.n + " games</span><small>" + x.p + "% score</small></div>";
-  const rv = {}; list.forEach(x => { if (x.op) (rv[x.op] = rv[x.op] || { id: x.op, name: x.opName, l: [] }).l.push(x); });
-  const rivals = Object.values(rv).filter(x => x.l.length >= 3).sort((a, b) => b.l.length - a.l.length).slice(0, 3);
   return '<div class="r22-g3"><div><span>Games</span><b>' + n + '</b></div><div><span>Win rate</span><b>' + Math.round(tot.w / n * 100) + '%</b></div><div><span>Score</span><b>' + pct(tot, n) + "%</b></div></div>" + r22wdl(tot) +
     '<p class="r22-dim">' + tot.w + " W &middot; " + tot.d + " D &middot; " + tot.l + " L in the last 30 days</p>" +
     '<h4 class="r22-h4">White and Black</h4><div class="r22-row"><b>As White</b><span>' + wh.length + " games</span><small>" + pct(r22count(wh), wh.length) + '% score</small></div><div class="r22-row"><b>As Black</b><span>' + bl.length + " games</span><small>" + pct(r22count(bl), bl.length) + "% score</small></div>" +
@@ -18407,7 +18508,30 @@ function r22statsHtml(d) {
     (bestOp.length ? '<h4 class="r22-h4">Your strongest openings</h4>' + bestOp.map(row).join("") : "") +
     (worstOp.length ? '<h4 class="r22-h4">Openings to work on</h4>' + worstOp.map(row).join("") : "") +
     (!op.length ? '<p class="r22-dim">Openings show once you have 4 or more games in the same one.</p>' : "") +
-    (rivals.length ? '<h4 class="r22-h4">Your rivals <small>tap for head to head</small></h4>' + rivals.map(x => { const c = r22count(x.l); return '<button type="button" class="r22-row r22-rvb" data-rv="' + safe(x.id) + '"><b>' + safe(x.name) + "</b><span>" + x.l.length + " games</span><small>" + c.w + "-" + c.d + "-" + c.l + "</small></button>"; }).join("") : "");
+    '<div id="r22-rivals"></div>';
+}
+async function r22rivalsData() {
+  const me = myId(); if (!me) return null;
+  const key = "cn_rivals_" + me;
+  try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c && Date.now() - c.at < 43200000) return c; } catch (e) {}
+  const games = await r22nd("/api/games/user/" + encodeURIComponent(me) + "?max=3000&moves=false&finished=true");
+  const m = {};
+  games.forEach(g => { if (g.aiLevel) return; const x = r22norm(g, me); if (!x || !x.op) return; const r = m[x.op] || (m[x.op] = { id: x.op, name: x.opName, n: 0, w: 0, d: 0, l: 0 }); r.n++; r[x.res]++; });
+  const out = { at: Date.now(), total: games.length, list: Object.values(m).filter(r => r.n > 10).sort((a, b) => b.n - a.n).slice(0, 30) };
+  try { localStorage.setItem(key, JSON.stringify(out)); } catch (e) {}
+  return out;
+}
+async function r22fillRivals(card) {
+  const box = card.querySelector("#r22-rivals"); if (!box) return;
+  box.innerHTML = '<h4 class="r22-h4">Your rivals</h4><p class="r22-dim">Counting your games...</p>';
+  try {
+    const d = await r22rivalsData(); if (!d) { box.innerHTML = ""; return; }
+    box.innerHTML = '<h4 class="r22-h4">Your rivals <small>more than 10 games</small></h4>' + (d.list.length ? d.list.map(r => {
+      const t = r.w + r.d + r.l || 1;
+      return '<button type="button" class="r22-rv" data-rv="' + safe(r.id) + '"><span class="r22-av">' + safe(String(r.name).slice(0, 2).toUpperCase()) + '</span><span class="r22-rn"><b>' + safe(r.name) + "</b><small>" + r.n + " games &middot; " + r.w + " W &middot; " + r.d + " D &middot; " + r.l + ' L</small><span class="r22-bar"><i style="width:' + r.w / t * 100 + '%;background:#5fd18a"></i><i style="width:' + r.d / t * 100 + '%;background:#9a8fb5"></i><i style="width:' + r.l / t * 100 + '%;background:#ff7a8a"></i></span></span><span class="cn-go">&rsaquo;</span></button>';
+    }).join("") : '<p class="r22-dim">No one yet. A rival appears after you play the same person 11 times.</p>') + '<p class="r22-fine">Counted from your last ' + d.total + ' games. Tap a name for the full head to head.</p>';
+    box.querySelectorAll("[data-rv]").forEach(b => b.onclick = () => r22h2h(b.dataset.rv));
+  } catch (e) { box.innerHTML = '<h4 class="r22-h4">Your rivals</h4><p class="r22-dim">' + safe(e.message || "Could not load.") + "</p>"; }
 }
 let r22stLoad = 0;
 async function r22fillStats(card) {
@@ -18416,7 +18540,7 @@ async function r22fillStats(card) {
   try {
     const d = await r22statsData();
     if (!d) { card.querySelector("[data-b]").innerHTML = '<p class="r22-dim">Connect your Lichess account to see your stats.</p>'; }
-    else { card.querySelector("[data-b]").innerHTML = r22statsHtml(d); card.dataset.loaded = "1"; card.querySelectorAll("[data-rv]").forEach(b => b.onclick = () => r22h2h(b.dataset.rv)); }
+    else { card.querySelector("[data-b]").innerHTML = r22statsHtml(d); card.dataset.loaded = "1"; r22fillRivals(card); }
   } catch (e) { card.querySelector("[data-b]").innerHTML = '<p class="r22-dim">' + safe(e.message || "Could not load.") + ' <button type="button" class="cn-btn o" data-retry>Try again</button></p>'; const rb = card.querySelector("[data-retry]"); if (rb) rb.onclick = () => { card.dataset.loaded = ""; r22fillStats(card); }; }
   finally { r22stLoad = 0; }
 }
@@ -20512,7 +20636,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
 .l7-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.08)}
 .l7-row:first-of-type{border-top:0}
 .l7-medal{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#10151a;flex:none}
-.l7-m1{background:linear-gradient(135deg,#fff3a8,#ffc83d)}.l7-m2{background:linear-gradient(135deg,#fff,#b9b5cf)}.l7-m3{background:linear-gradient(135deg,#f0c09a,#c9803f)}
+.l7-m4{background:linear-gradient(135deg,#d9cff0,#8f7fbd)}.l7-m1{background:linear-gradient(135deg,#fff3a8,#ffc83d)}.l7-m2{background:linear-gradient(135deg,#fff,#b9b5cf)}.l7-m3{background:linear-gradient(135deg,#f0c09a,#c9803f)}
 .l7-who{flex:1;min-width:0}.l7-who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.l7-who small{color:var(--nl-dim,#cbbfe0);font-size:12px}
 .l7-prize{font-weight:900;color:#8ee7ae;font-size:16px;white-space:nowrap}
 .l7-prize.none{color:var(--nl-dim,#9e8db8);font-weight:700;font-size:12px}
@@ -20584,16 +20708,19 @@ window.addEventListener("focus",function(){window.cnTheme()});
     if (!d) return null;
     const s = String(d).replace(/[*_`]/g, "");
     const g = re => { const m = re.exec(s); return m ? m[1].trim().replace(/[|\u00b7\u2022,;]+$/, "").trim() : ""; };
-    const p1 = g(/1st\s*[:\-]?\s*([^|\u00b7\u2022\n;]+)/i), p2 = g(/2nd\s*[:\-]?\s*([^|\u00b7\u2022\n;]+)/i), p3 = g(/3rd\s*[:\-]?\s*([^|\u00b7\u2022\n;]+)/i);
+    const ord = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
+    const p = ord.map(o => g(new RegExp("\\b" + o + "\\s*[:\\-]?\\s*([^|\\u00b7\\u2022\\n;]+)", "i")));
+    while (p.length > 3 && !p[p.length - 1]) p.pop();
     const entry = g(/entry(?:\s*fee)?\s*[:\-]?\s*([^|\u00b7\u2022\n;]+)/i);
-    if (!p1 && !p2 && !p3 && !entry) return null;
-    return { p: [p1, p2, p3], entry: entry, free: /^(free|none|no fee|nil|0|k\s?0)\b/i.test(entry) };
+    if (!p.some(Boolean) && !entry) return null;
+    return { p: p, entry: entry, free: /^(free|none|no fee|nil|0|k\s?0)\b/i.test(entry) };
   }
   const localPrize = id => { try { return JSON.parse(store.get("l7_prize_" + id) || "null"); } catch (e) { return null; } };
   function entryChip(pz) {
     if (!pz || !pz.entry) return '<span class="l7-entry na">Entry not stated</span>';
     return pz.free ? '<span class="l7-entry free">Free entry</span>' : '<span class="l7-entry paid">Entry fee: ' + esc(pz.entry) + "</span>";
   }
+  const poolLine = pz => { const n = (pz.p || []).map(x => { const m = /(\d[\d,]*(?:\.\d+)?)/.exec(x || ""); return m ? parseFloat(m[1].replace(/,/g, "")) : NaN; }); const ok = n.filter(Number.isFinite); if (!ok.length || ok.length !== n.filter((_, i) => pz.p[i]).length) return ""; const cur = /^\s*K/i.test((pz.p.find(Boolean) || "")) ? "K" : ""; return "Prize pool: " + cur + ok.reduce((a, b) => a + b, 0) + ". "; };
   const FINE = "Prize amounts and entry fees are set by the organiser. Chessnet only shows them. It does not collect entry fees or pay out prizes.";
 
   /* ---------- load everything about one tournament ---------- */
@@ -20830,8 +20957,8 @@ window.addEventListener("focus",function(){window.cnTheme()});
           (ss ? "<br>" + ss.w + " wins · " + ss.d + " draws · " + ss.l + " losses" : "") + "</div>";
       }
       const prizeHTML = d.pz ? '<div class="l7-sec">Entry and prizes</div><div class="l7-card">' + entryChip(d.pz) +
-        [0, 1, 2].map(i => '<div class="l7-row"><span class="l7-medal l7-m' + (i + 1) + '">' + (i + 1) + '</span><span class="l7-who"><b>' + ["1st place", "2nd place", "3rd place"][i] + "</b>" + (rows[i] ? "<small>" + esc(nmOf(rows[i])) + "</small>" : "") + '</span><span class="l7-prize' + (d.pz.p[i] ? "" : " none") + '">' + (d.pz.p[i] ? esc(d.pz.p[i]) : "Not listed") + "</span></div>").join("") +
-        '<p class="l7-fine">' + esc(FINE) + "</p></div>"
+        Array.from({ length: Math.max(3, d.pz.p.length) }, (_, i) => i).map(i => '<div class="l7-row"><span class="l7-medal l7-m' + Math.min(i + 1, 4) + '">' + (i + 1) + '</span><span class="l7-who"><b>' + ["1st", "2nd", "3rd"][i] + (i > 2 ? (i + 1) + "th" : "") + " place</b>" + (rows[i] ? "<small>" + esc(nmOf(rows[i])) + "</small>" : "") + '</span><span class="l7-prize' + (d.pz.p[i] ? "" : " none") + '">' + (d.pz.p[i] ? esc(d.pz.p[i]) : "Not listed") + "</span></div>").join("") +
+        '<p class="l7-fine">' + esc(poolLine(d.pz)) + esc(FINE) + "</p></div>"
         : '<div class="l7-sec">Entry and prizes</div><div class="l7-card"><span class="l7-entry na">Not stated by the organiser</span><p class="l7-fine">The organiser has not listed an entry fee or prizes for this tournament. ' + esc(FINE) + "</p></div>";
       const hasSheet = rows.some(r => sheetStats(r));
       const trs = r => { const ss = sheetStats(r); return '<tr data-n="' + esc(nmOf(r).toLowerCase()) + '" class="' + (me && nmOf(r).toLowerCase() === me ? "me" : "") + '"><td class="num">' + esc(r.rank) + "</td><td>" + (r.title ? "<b style='color:#ffc83d'>" + esc(r.title) + "</b> " : "") + esc(nmOf(r)) + '</td><td class="num">' + esc(r.rating || "") + '</td><td class="num">' + esc(r.performance || "") + '</td><td class="num"><b>' + esc(ptsOf(r)) + "</b></td>" + (hasSheet ? '<td class="num">' + (ss ? '<span class="w">' + ss.w + '</span>/<span class="d">' + ss.d + '</span>/<span class="l">' + ss.l + "</span>" : "") + '</td><td class="num">' + (ss ? ss.g : "") + "</td>" : "") + "</tr>"; };
@@ -21690,7 +21817,7 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r22-20261231-1300", busy = false, T0 = Date.now(), hiddenAt = 0;
+  var BUILD = "r23-20261231-1700", busy = false, T0 = Date.now(), hiddenAt = 0;
   // A reload is only allowed in the first seconds after opening, or after the app was away for 30 s+.
   function calm() {
     try {
@@ -21713,34 +21840,38 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
   }
   function apply(to) {
     try { if (to) sessionStorage.setItem("cn_upd_to", to); sessionStorage.setItem("cn_reload_quick", "1"); } catch (e) {}
-    var jobs = [];
-    try { if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return (n.indexOf("chessnet-app-") === 0 || n.indexOf("chessnet-shell-") === 0); }).map(function (n) { return caches.delete(n); })); })); } catch (e) {}
-    try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistration().then(function (r) { return r && r.update(); })); } catch (e) {}
-    Promise.all(jobs.map(function (j) { return j.catch(function () {}); })).then(function () { location.reload(); });
+    location.reload();
   }
   function finish() { try { if (window.__cnUpd) window.__cnUpd.done = true; } catch (e) {} }
-  function check() {
-    if (busy || document.hidden || navigator.onLine === false) { finish(); return; }
-    busy = true;
-    fetch("/?cb=" + Date.now(), { cache: "no-store", headers: { "Cache-Control": "no-cache" } })
-      .then(function (r) { return r.ok ? r.text() : ""; })
-      .then(function (t) {
-        var m = /name="chessnet-build" content="([^"]+)"/.exec(t || "");
-        if (!m || m[1] === BUILD) return;
-        var tried = ""; try { tried = sessionStorage.getItem("cn_upd_to") || ""; } catch (e) {}
-        if (!mayReload() || tried === m[1]) { showBar(); return; }
-        try { if (window.__cnUpd) window.__cnUpd.reloading = true; } catch (e) {}
-        apply(m[1]);
-      })
-      .catch(function () {})
-      .then(function () { busy = false; finish(); });
+  finish();
+  var CACHE = "chessnet-app-v7", lastAsk = 0;
+  function cachedBuild() {
+    if (!window.caches) return Promise.resolve("");
+    return caches.open(CACHE).then(function (c) { return c.match("/"); }).then(function (r) { return r ? r.text() : ""; }).then(function (t) {
+      var m = /name="chessnet-build" content="([^"]+)"/.exec((t || "").slice(0, 8000)); return m ? m[1] : "";
+    }).catch(function () { return ""; });
   }
-  check();
+  function askWorker() {
+    if (Date.now() - lastAsk < 300000) return; lastAsk = Date.now();
+    try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage("refresh"); } catch (e) {}
+  }
+  function check() {
+    if (busy || document.hidden) return;
+    busy = true; askWorker();
+    cachedBuild().then(function (b) {
+      if (!b || b === BUILD) return;
+      var tried = ""; try { tried = sessionStorage.getItem("cn_upd_to") || ""; } catch (e) {}
+      if (!mayReload() || tried === b) { showBar(); return; }
+      try { if (window.__cnUpd) window.__cnUpd.reloading = true; } catch (e) {}
+      apply(b);
+    }).then(function () { busy = false; }, function () { busy = false; });
+  }
+  setTimeout(check, 2500); setTimeout(check, 15000); setTimeout(check, 45000);
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) { hiddenAt = Date.now(); return; }
     setTimeout(function () { check(); }, 400);
   });
-  setInterval(check, 120000);
+  setInterval(check, 300000);
 })();
 </script></body>
 </html>
