@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="chessnet-build" content="r24-20261231-2300">
+<meta name="chessnet-build" content="r25-20270101-1500">
 <script id="l10-early">
 (function(){try{var K=/^sb-.+-auth-token$/;window.cnHasSavedLogin=function(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(K.test(k)&&localStorage.getItem(k))return true}}catch(e){}return false};
 try{if(!localStorage.getItem("cn_look9")){var b0=localStorage.getItem("chessnet_board_theme"),p0=localStorage.getItem("chessnet_piece_set");if(!b0||b0==="space")localStorage.setItem("chessnet_board_theme","blue");if(!p0||p0==="space")localStorage.setItem("chessnet_piece_set","cburnett");localStorage.setItem("cn_look9","1")}}catch(e){}
@@ -1457,6 +1457,14 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
 #l7-res .sa-bar span{display:flex;flex-direction:column}#l7-res .sa-bar strong{font-size:13px}#l7-res .sa-bar small{font-size:11.5px;color:#f1e4ff}
 #l7-res .bd-n::before{content:"BD";display:block;font-size:9px;color:#9a8fb5;font-weight:800}
 #l7-res .bd-n:empty::before{content:none}
+</style>
+
+<style id="r25-css">
+#nl-home .nl-pill{font:inherit;color:inherit;border:0;cursor:pointer}
+#nl-home .nl-pill.on{background:linear-gradient(120deg,#f044ad,#922de2);color:#fff}
+#pc-over{z-index:9700!important}
+#l7-res [data-u],#l7-res .sa-n b{cursor:pointer}
+#l7-res .sa-n b{text-decoration:underline;text-decoration-color:rgba(255,255,255,.25);text-underline-offset:3px}
 </style>
 </head>
 
@@ -6866,8 +6874,11 @@ main .home-shortcuts small{display:block}
     hub.querySelector("#hub-private").style.display = isMember ? "block" : "none";
     const note = hub.querySelector("#hub-access");
     note.style.display = isMember ? "none" : "block";
-    note.textContent = loading ? "Checking your team..." :
-      loadError || "Log in and connect Lichess to see your team.";
+    if (loading) note.textContent = "Checking your team...";
+    else {
+      const msg = loadError || "Log in and connect Lichess to see your team.";
+      note.innerHTML = safe(msg) + (/not in this team/i.test(msg) ? '<br><a class="hub-btn" target="_blank" rel="noopener" href="' + API + "/team/" + TEAM + '">Join ZED Chess of the Elites on Lichess</a><br><small>This group is only for its members. Your own Lichess teams are listed under My Groups.</small>' : "");
+    }
   }
 
   function tabButtons(el, list, current, pick) {
@@ -7516,7 +7527,8 @@ function computeLadder(members, base, games, tours) {
     listEl.innerHTML = (shown.length ? shown.map(rowHtml).join("") : '<p class="hub-msg">No players in this filter yet.</p>') + (l8Rf === "all" && rest.length ? '<div class="wk-sep">Not ranked yet</div>' + rest.map(restHtml).join("") : "") +
       '<p class="l8-fn">Tags compare your strength rank with your rating rank. Rating numbers are not shown here.</p>';
     listEl.onclick = e => {
-      const b = e.target.closest(".wk-go"); if (!b) return;
+      const b = e.target.closest(".wk-go");
+      if (!b) { const r = e.target.closest(".l8-r[data-row], .wk-rest[data-row]"); if (r && r.dataset.row) openCard(r.dataset.row, statuses[r.dataset.row]); return; }
       const box = listEl.querySelector('.wk-why[data-for="' + b.getAttribute("data-w") + '"]');
       if (box) { box.hidden = !box.hidden; b.textContent = box.hidden ? "Why" : "Hide"; }
     };
@@ -7725,6 +7737,7 @@ function computeLadder(members, base, games, tours) {
     if (m < 1440) return Math.round(m / 60) + " h ago";
     return Math.round(m / 1440) + " days ago";
   }
+  window.chessnetPlayerCard = openCard;
   async function openCard(username, status) {
     document.getElementById("pc-over")?.remove();
     const over = document.createElement("div");
@@ -11984,7 +11997,8 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     const alive = st.last === dayKey() || st.last === dayKey(1);
     const streak = alive ? st.streak : 0;
     return '<div class="pz-head"><h3><i class="ti ti-puzzle" aria-hidden="true"></i> Daily puzzle</h3>' +
-      '<span class="pz-streak' + (streak ? " on" : "") + '"><i class="ti ti-flame" aria-hidden="true"></i> ' + streak + (streak === 1 ? " day" : " days") + "</span></div>" + (extra || "");
+      '<span class="pz-streak' + (streak ? " on" : "") + '"><i class="ti ti-flame" aria-hidden="true"></i> ' + streak + (streak === 1 ? " day" : " days") + "</span></div>" + (extra || "") +
+      '<button type="button" class="btn btn-outline" data-pzmore style="margin-top:10px;width:100%"><i class="ti ti-puzzle" aria-hidden="true"></i> More puzzles: Easy, Hard, Very hard</button>';
   }
 
   function fail() {
@@ -12111,6 +12125,7 @@ main .home-shortcuts .home-shortcut .shortcut-icon{width:44px;height:44px;font-s
     }
   }
 
+  box.addEventListener("click", e => { if (e.target.closest("[data-pzmore]") && window.chessnetPuzzles) window.chessnetPuzzles(); });
   cloneBoardRules();
   start();
   window.addEventListener("hashchange", syncTheme);
@@ -13717,20 +13732,30 @@ main .home-hero p.cn-sub{display:block!important;margin:2px 0 0!important;font-s
   paintStatus();
 
   // ----- ratings with trend -----
+  let curPerf = store.get("nl_perf") || "rapid", perfCache = null, histCache = null, meIdCache = null;
+  const PN = { rapid: "Rapid", blitz: "Blitz", bullet: "Bullet", classical: "Classical" };
   function paintRatings(perfs) {
-    const r = perfs && perfs.rapid, d = r && typeof r.prog === "number" ? r.prog : null;
+    if (perfs) perfCache = perfs;
+    const P = perfCache || {}; let k = curPerf; if (!P[k]) k = P.rapid ? "rapid" : Object.keys(PN).find(x => P[x]) || "rapid";
+    const r = P[k], d = r && typeof r.prog === "number" ? r.prog : null;
     $("#nl-rb", home).textContent = r ? r.rating : "–";
+    const lab = $(".nl-rl small", home); if (lab) lab.textContent = PN[k] + " rating";
     const de = $("#nl-rd", home); de.textContent = d ? (d > 0 ? "+" : "") + d + " lately" : ""; de.className = d < 0 ? "dn" : "";
-    $("#nl-rt", home).innerHTML = [["Blitz", "blitz"], ["Bullet", "bullet"], ["Classical", "classical"]].map(p => { const x = perfs && perfs[p[1]]; return x ? '<span class="nl-pill">' + p[0] + " <b>" + safe(x.rating) + "</b></span>" : ""; }).join("");
+    $("#nl-rt", home).innerHTML = ["rapid", "blitz", "bullet", "classical"].map(p => { const x = P[p]; return x ? '<button type="button" class="nl-pill' + (p === k ? " on" : "") + '" data-p="' + p + '">' + PN[p] + " <b>" + safe(x.rating) + "</b></button>" : ""; }).join("");
+    if (meIdCache) sparkline(meIdCache);
   }
+  $("#nl-rt", home).addEventListener("click", e => { const b = e.target.closest("[data-p]"); if (!b) return; curPerf = b.dataset.p; store.set("nl_perf", curPerf); paintRatings(); });
   async function sparkline(id) {
     try {
-      const h = await jget("/api/user/" + encodeURIComponent(id) + "/rating-history");
-      const set = ["Rapid", "Blitz", "Classical", "Bullet"].map(n => (h.find(x => x.name === n) || {}).points || []).find(x => x.length >= 2);
-      if (!set) return;
+      meIdCache = id;
+      if (!histCache) histCache = await jget("/api/user/" + encodeURIComponent(id) + "/rating-history");
+      const h = histCache, want = PN[curPerf] || "Rapid";
+      const set = ((h.find(x => x.name === want) || {}).points || []);
+      const box = $("#nl-sp", home);
+      if (set.length < 2) { box.innerHTML = ""; return; }
       const v = set.slice(-40).map(x => x[3]), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), span = Math.max(hi - lo, 20);
       const pts = v.map((y, i) => (i / (v.length - 1) * 120).toFixed(1) + "," + (34 - (y - lo) / span * 30).toFixed(1));
-      $("#nl-sp", home).innerHTML = '<svg viewBox="0 0 120 38" preserveAspectRatio="none"><defs><linearGradient id="nlsg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f044ad" stop-opacity=".45"/><stop offset="1" stop-color="#f044ad" stop-opacity="0"/></linearGradient></defs><path d="M0,38 L' + pts.join(" L") + ' L120,38 Z" fill="url(#nlsg)"/><polyline points="' + pts.join(" ") + '" fill="none" stroke="#f044ad" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+      box.innerHTML = '<svg viewBox="0 0 120 38" preserveAspectRatio="none"><defs><linearGradient id="nlsg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f044ad" stop-opacity=".45"/><stop offset="1" stop-color="#f044ad" stop-opacity="0"/></linearGradient></defs><path d="M0,38 L' + pts.join(" L") + ' L120,38 Z" fill="url(#nlsg)"/><polyline points="' + pts.join(" ") + '" fill="none" stroke="#f044ad" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
     } catch (e) {}
   }
   try { paintRatings(JSON.parse(store.get("nl_ratings") || "null")); } catch (e) { paintRatings(null); }
@@ -17591,6 +17616,116 @@ function rush() {
 }
 
 
+// ===== PUZZLE LEVELS (practice only: your Lichess puzzle rating never changes) =====
+const PZLV = [["easier", "Easy", "A little easier than your level"], ["normal", "Medium", "Close to your level"], ["harder", "Hard", "Harder than your level"], ["hardest", "Very hard", "Much harder than your level"]];
+function puzzleLevels() {
+  const o = overlay("Puzzles");
+  let level = read("chessnet_pzl_level") || "normal", theme = read("chessnet_pzl_theme") || "mix";
+  if (!PZLV.some(l => l[0] === level)) level = "normal";
+  const stats = () => { try { return JSON.parse(read("chessnet_pzl_stats") || "{}") || {}; } catch (e) { return {}; } };
+  const bump = (lv, ok) => { const s = stats(), x = s[lv] || (s[lv] = { t: 0, s: 0 }); x.t++; if (ok) x.s++; keep("chessnet_pzl_stats", JSON.stringify(s)); };
+  const FILES = "abcdefgh", GL = { k: "\u265a", q: "\u265b", r: "\u265c", b: "\u265d", n: "\u265e", p: "\u265f" };
+  const name = k => (THEMES.find(t => t[0] === k) || [k, String(k).replace(/([A-Z0-9])/g, " $1").toLowerCase().replace(/^./, c => c.toUpperCase())])[1];
+  const SKIP = ["short", "long", "veryLong", "oneMove", "advantage", "crushing", "equality"];
+  const home = () => {
+    const st = stats();
+    o.body.innerHTML = '<p class="cn-sub">Practice puzzles from Lichess. Nothing here changes your Lichess puzzle rating.</p>' +
+      '<div class="cn-lab">Level</div><div class="cn-chips" data-lv>' + PZLV.map(l => '<button type="button" data-k="' + l[0] + '" class="' + (l[0] === level ? "on" : "") + '">' + l[1] + "</button>").join("") + '</div><p class="cn-sub" data-ld></p>' +
+      '<div class="cn-lab">Theme</div><div class="cn-chips" data-th>' + THEMES.map(t => '<button type="button" data-k="' + t[0] + '" class="' + (t[0] === theme ? "on" : "") + '">' + t[1] + "</button>").join("") + "</div>" +
+      '<button type="button" class="cn-btn" data-go style="width:100%;margin-top:12px">Start</button><p class="cn-sub" data-st style="text-align:center"></p>';
+    const paint = () => {
+      const l = PZLV.find(x => x[0] === level), s = st[level];
+      $("[data-ld]", o.body).textContent = l[2] + ". Levels follow your own Lichess puzzle rating when you are connected.";
+      $("[data-st]", o.body).textContent = s && s.t ? "Your " + l[1] + " puzzles: " + s.s + " solved of " + s.t + "." : "No " + l[1] + " puzzles yet.";
+    };
+    paint();
+    $$("[data-lv] button", o.body).forEach(b => b.onclick = () => { level = b.dataset.k; keep("chessnet_pzl_level", level); $$("[data-lv] button", o.body).forEach(x => x.classList.toggle("on", x === b)); paint(); });
+    $$("[data-th] button", o.body).forEach(b => b.onclick = () => { theme = b.dataset.k; keep("chessnet_pzl_theme", theme); $$("[data-th] button", o.body).forEach(x => x.classList.toggle("on", x === b)); });
+    $("[data-go]", o.body).onclick = run;
+  };
+  async function run() {
+    o.body.innerHTML = '<p class="cn-msg">Getting puzzles...</p>';
+    let queue = [];
+    try { queue = (await jget("/api/puzzle/batch/" + encodeURIComponent(theme) + "?nb=30&difficulty=" + encodeURIComponent(level))).puzzles || []; }
+    catch (e) { o.body.innerHTML = '<p class="cn-msg">Puzzles could not load (' + safe(e.message || "error") + ').</p><button type="button" class="cn-btn o" data-bk style="width:100%">Back</button>'; $("[data-bk]", o.body).onclick = home; return; }
+    if (!queue.length) { o.body.innerHTML = '<p class="cn-msg">No puzzles for this choice right now.</p><button type="button" class="cn-btn o" data-bk style="width:100%">Back</button>'; $("[data-bk]", o.body).onclick = home; return; }
+    o.body.innerHTML = '<div class="cn-rush-h"><b data-pr></b><span data-sc></span></div><div id="pz-wrap"><div id="pz-board" class="pz-board cn-rb"></div></div><p class="cn-msg" data-m></p>' +
+      '<div class="pz-acts"><button type="button" class="cn-btn o" data-hint>Hint</button><button type="button" class="cn-btn o" data-skip>Show answer</button></div>' +
+      '<button type="button" class="cn-btn" data-nx style="display:none;width:100%;margin-top:8px">Next puzzle</button><button type="button" class="cn-btn o" data-bk style="width:100%;margin-top:8px">Change level</button>';
+    const wrap = $("#pz-wrap", o.body); wrap.dataset.board = read("chessnet_board_theme") || "space"; wrap.dataset.pieces = read("chessnet_piece_set") || "space";
+    let qi = 0, n = 0, solvedN = 0, chess, pz, idx, color, sel = null, last = null, tries = 0, locked = false, hinted = false;
+    const say = (t, c) => { const m = $("[data-m]", o.body); if (m) { m.textContent = t; m.style.color = c === "good" ? "#55dfa0" : c === "bad" ? "#ff8a94" : ""; } };
+    const hud = () => { const p = $("[data-pr]", o.body), s = $("[data-sc]", o.body), l = PZLV.find(x => x[0] === level); if (p) p.textContent = "Puzzle " + n + " \u00b7 rating " + (pz ? Number(pz.rating) : "-"); if (s) s.textContent = l[1] + " \u00b7 solved " + solvedN; };
+    const draw = () => {
+      const white = color === "w", board = chess.board(), legal = sel ? chess.moves({ square: sel, verbose: true }) : [];
+      let h = "";
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const row = white ? r : 7 - r, col = white ? c : 7 - c, sq = FILES[col] + (8 - row), p = board[row][col], t = legal.find(m => m.to === sq);
+        h += '<button type="button" class="chess-square ' + ((row + col) % 2 === 0 ? "chess-light" : "chess-dark") + (sel === sq ? " selected" : "") + (last && (last.from === sq || last.to === sq) ? " last-move" : "") + (t ? " legal-move" + (p ? " capture" : "") : "") + '" data-sq="' + sq + '" aria-label="' + sq + '">' + (p ? '<span class="piece ' + p.color + '">' + GL[p.type] + "\uFE0E</span>" : "") + "</button>";
+      }
+      const g = $("#pz-board", o.body); if (!g) return; g.innerHTML = h; $$("[data-sq]", g).forEach(b => b.onclick = () => tap(b.dataset.sq));
+    };
+    const showNext = () => { const nx = $("[data-nx]", o.body); if (nx) nx.style.display = "block"; const a = $(".pz-acts", o.body); if (a) a.style.display = "none"; };
+    const load = () => {
+      while (qi < queue.length) {
+        const d = queue[qi++], ch = new Chess();
+        if (!(d.game && ch.load_pgn(d.game.pgn))) continue;
+        const f = d.puzzle.solution[0], probe = new Chess(ch.fen());
+        if (!probe.move({ from: f.slice(0, 2), to: f.slice(2, 4), promotion: f[4] })) continue;
+        chess = ch; pz = d.puzzle; idx = 0; color = ch.turn(); sel = null; last = null; tries = 0; locked = false; hinted = false; n++;
+        const nx = $("[data-nx]", o.body); if (nx) nx.style.display = "none"; const a = $(".pz-acts", o.body); if (a) a.style.display = "";
+        hud(); draw(); say((color === "w" ? "White" : "Black") + " to move. Find the best move.", ""); return true;
+      }
+      return false;
+    };
+    function tap(sq) {
+      if (locked) return;
+      const p = chess.get(sq);
+      if (sel) { const m = chess.moves({ square: sel, verbose: true }).find(x => x.to === sq); if (m) { attempt(m); return; } }
+      sel = p && p.color === color ? sq : null; draw();
+    }
+    function done(ok, text) {
+      locked = true; sel = null; bump(level, ok); if (ok) solvedN++;
+      hud(); draw();
+      const th = (pz.themes || []).filter(x => SKIP.indexOf(x) < 0).slice(0, 3).map(name).join(", ");
+      say(text + (th ? " Themes: " + th + "." : ""), ok ? "good" : "bad"); showNext();
+      window.chessnetSound && window.chessnetSound.play(ok ? "notify" : "end");
+    }
+    function attempt(m) {
+      const exp = pz.solution[idx], promo = m.flags.indexOf("p") > -1 ? "q" : undefined, probe = new Chess(chess.fen());
+      probe.move({ from: m.from, to: m.to, promotion: promo });
+      const ok = (m.from + m.to === exp.slice(0, 4)) || probe.in_checkmate();
+      sel = null;
+      if (!ok) {
+        tries++; window.chessnetSound && window.chessnetSound.play("end"); draw();
+        if (tries >= 2) { const t = new Chess(chess.fen()), mv = t.move({ from: exp.slice(0, 2), to: exp.slice(2, 4), promotion: exp[4] }); last = chess.move({ from: exp.slice(0, 2), to: exp.slice(2, 4), promotion: exp[4] }) || null; done(false, "The best move was " + (mv ? mv.san : exp) + "."); }
+        else say("Not the best move. Try once more.", "bad");
+        return;
+      }
+      last = chess.move({ from: m.from, to: m.to, promotion: exp.length > 4 ? exp[4] : promo }); idx++;
+      window.chessnetSound && window.chessnetSound.play("move");
+      if (idx >= pz.solution.length || chess.in_checkmate()) { done(true, hinted ? "Solved with a hint." : "Solved!"); return; }
+      draw(); locked = true; say("Correct. Keep going...", "good");
+      setTimeout(() => {
+        if (o._closed) return;
+        const r = pz.solution[idx], mv = chess.move({ from: r.slice(0, 2), to: r.slice(2, 4), promotion: r[4] }); if (mv) last = mv; idx++;
+        if (idx >= pz.solution.length) { done(true, hinted ? "Solved with a hint." : "Solved!"); return; }
+        locked = false; draw(); say("Your move.", "");
+      }, 600);
+    }
+    $("[data-hint]", o.body).onclick = () => { if (locked) return; hinted = true; sel = pz.solution[idx].slice(0, 2); draw(); say("Try moving the highlighted piece.", ""); };
+    $("[data-skip]", o.body).onclick = () => {
+      if (locked) return; const exp = pz.solution[idx], t = new Chess(chess.fen()), mv = t.move({ from: exp.slice(0, 2), to: exp.slice(2, 4), promotion: exp[4] });
+      last = chess.move({ from: exp.slice(0, 2), to: exp.slice(2, 4), promotion: exp[4] }) || null; done(false, "The best move was " + (mv ? mv.san : exp) + ".");
+    };
+    $("[data-nx]", o.body).onclick = () => { if (!load()) run(); };
+    $("[data-bk]", o.body).onclick = home;
+    if (!load()) { o.body.innerHTML = '<p class="cn-msg">Could not set up these puzzles. Try another theme.</p><button type="button" class="cn-btn o" data-bk style="width:100%">Back</button>'; $("[data-bk]", o.body).onclick = home; }
+  }
+  home();
+}
+window.chessnetPuzzles = puzzleLevels;
+
 // ===== REVIEW ANY GAME (link or PGN) =====
 function reviewAny() {
   const o = overlay("Review any game");
@@ -20262,9 +20397,9 @@ window.addEventListener("focus",function(){window.cnTheme()});
     h.dataset.l6 = "1";
     const stories = document.createElement("div"); stories.id = "l6-stories";
     const S = [["Live", I.live, "linear-gradient(140deg,#ff4d5e,#ff9a3d)", () => scrollTo($("#nl-ls", h))],
-      ["ZED Chess", I.group, "var(--nl-grad)", () => go("#chessnet-groups")],
+      ["Groups", I.group, "var(--nl-grad)", () => go("#chessnet-groups")],
       ["Results", I.cup, "linear-gradient(140deg,#ffc83d,#ff9a3d)", () => scrollTo($("#l6-results"))],
-      ["Puzzle", I.bulb, "linear-gradient(140deg,#5fd18a,#2fa86b)", () => scrollTo($("#nl-pz", h))],
+      ["Puzzle", I.bulb, "linear-gradient(140deg,#5fd18a,#2fa86b)", () => { if (window.chessnetPuzzles) window.chessnetPuzzles(); else scrollTo($("#nl-pz", h)); }],
       ["Events", I.cal, "linear-gradient(140deg,#4aa8ff,#3b6dff)", () => go("#chess-events")]];
     S.forEach(s => { const b = document.createElement("button"); b.type = "button"; b.className = "l6-st"; b.innerHTML = '<span class="l6-ring" style="background:' + s[2] + '"><span>' + s[1] + "</span></span>" + s[0]; b.onclick = s[3]; stories.appendChild(b); });
     me.insertAdjacentElement("afterend", stories);
@@ -20898,7 +21033,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
     const sorted = d.rows.slice().sort((a, b) => (a.rank || 999) - (b.rank || 999)).slice(0, 3);
     return sorted.map((r, i) => {
       const pr = d.pz && d.pz.p[i];
-      return '<div class="l7-row"><span class="l7-medal l7-m' + (i + 1) + '">' + (i + 1) + '</span><span class="l7-who"><b>' + esc(nmOf(r)) + "</b><small>" + esc(ptsOf(r)) + " pts" + (r.performance ? " · perf " + r.performance : "") + "</small></span>" +
+      return '<div class="l7-row" data-u="' + esc(nmOf(r)) + '"><span class="l7-medal l7-m' + (i + 1) + '">' + (i + 1) + '</span><span class="l7-who"><b>' + esc(nmOf(r)) + "</b><small>" + esc(ptsOf(r)) + " pts" + (r.performance ? " · perf " + r.performance : "") + "</small></span>" +
         (withPrize ? '<span class="l7-prize' + (pr ? "" : " none") + '">' + (pr ? esc(pr) : "No prize listed") + "</span>" : "") + "</div>";
     }).join("");
   }
@@ -20945,8 +21080,18 @@ window.addEventListener("focus",function(){window.cnTheme()});
   const fmtDT = ms => { try { return new Date(ms).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
   async function openResults(kind, id, name) {
     const el = sheetEl();
-    el.classList.add("on"); document.documentElement.style.overflow = "hidden";
-    const close = () => { el.classList.remove("on"); document.documentElement.style.overflow = ""; };
+    if (el._bdT) { clearInterval(el._bdT); el._bdT = 0; }
+    $$("#l7-pl", el).forEach(x => x.remove());
+    el.style.display = ""; el.classList.add("on"); document.documentElement.style.overflow = "hidden";
+    let popped = false;
+    const onPop = () => { popped = true; close(); };
+    const close = () => {
+      el.classList.remove("on"); document.documentElement.style.overflow = "";
+      if (el._bdT) { clearInterval(el._bdT); el._bdT = 0; }
+      window.removeEventListener("popstate", onPop);
+      if (!popped) { try { if (history.state && history.state.cnres) history.back(); } catch (e) {} }
+    };
+    try { history.pushState({ cnres: 1 }, ""); window.addEventListener("popstate", onPop); } catch (e) {}
     el.innerHTML = '<div class="l7-bar"><button type="button" data-x>‹ Close</button><b style="color:#fff">Results</b></div><p style="color:#cbbfe0">Loading every detail from Lichess...</p>';
     $("[data-x]", el).onclick = close;
     try {
@@ -20996,6 +21141,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
         (rows.length ? "" : '<p style="color:#cbbfe0">No standings yet.</p>') +
         '<a class="l7-btn o" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="' + API + "/" + (sw ? "swiss" : "tournament") + "/" + encodeURIComponent(id) + '">Open on Lichess</a>';
       $("[data-x]", el).onclick = close;
+      el.onclick = e => { const u = e.target.closest && e.target.closest("[data-u]"); if (u && window.chessnetPlayerCard) window.chessnetPlayerCard(u.dataset.u); };
       { const bar = $(".l7-bar", el); if (bar && rows.length) { const shb = document.createElement("button"); shb.type = "button"; shb.textContent = "Share card"; shb.style.marginLeft = "auto"; shb.style.background = "linear-gradient(120deg,#f044ad,#922de2)"; shb.onclick = () => shareResultCard(d, shb); bar.appendChild(shb); } }
       const q = $("[data-q]", el);
       if (q) q.oninput = () => { const v = q.value.trim().toLowerCase(); $$("tbody tr", el).forEach(tr => { tr.style.display = !v || tr.dataset.n.indexOf(v) >= 0 ? "" : "none"; }); };
@@ -21114,6 +21260,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
       (strip ? '<div class="bd-sq">' + strip + "</div>" : "") +
       '<div class="l7-sec">' + (sw ? "Round by round" : "Games in order") + "</div>" + (lines || '<p class="l7-fine">' + (S ? "No games found for this player." : "Loading games...") + "</p>") + "</div>";
     el.appendChild(box);
+    { const hd = $(".bd-hd", box); if (hd && window.chessnetPlayerCard) { const pb = document.createElement("button"); pb.type = "button"; pb.className = "l7-btn o"; pb.style.cssText = "margin:0 0 10px;width:100%"; pb.textContent = "Profile and head to head"; pb.onclick = () => window.chessnetPlayerCard(name); hd.insertAdjacentElement("afterend", pb); } }
     $("[data-cl]", box).onclick = () => box.remove();
     box.addEventListener("click", e => { if (e.target === box) box.remove(); });
     $$(".bd-pg", box).forEach(b => { b.onclick = () => { box.remove(); openGame(el, b.dataset.g, b.dataset.c); }; });
@@ -21143,7 +21290,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
       bar = '<div class="sa-bar"><b>' + esc(mr.rank) + '</b><span><strong>' + esc(nmOf(mr)) + " &middot; " + esc(ptsOf(mr)) + " points</strong><small>" + (g ? g.w + " wins &middot; " + g.d + " draws &middot; " + g.l + " losses" : "") + (mr.performance ? " &middot; Performance " + esc(mr.performance) : "") + "</small></span></div>";
     }
     return '<input class="l7-q" placeholder="Search a player" data-q><div class="sa-hd"><span>#</span><span>PLAYER' + (sw ? " AND ROUNDS" : "") + "</span><span>PTS</span></div><div class=\"sa-l\">" + body + "</div>" +
-      '<p class="l7-fine">Green is a win, grey a draw, red a loss' + (sw ? ", in round order. A bye or forfeit has no game, so it is not shown" : ". Chessnet shows the last 10 games") + ". Tap a player to see every game." + "</p>" + bar;
+      '<p class="l7-fine">Green is a win, grey a draw, red a loss' + (sw ? ", in round order. A bye or forfeit has no game, so it is not shown" : ". Chessnet shows the last 10 games") + ". Tap a name for the profile and head to head. Tap the row for every game." + "</p>" + bar;
   }
   function augment(el, d, kind, id) {
     if ($(".l7-seg", el)) return;
@@ -21170,6 +21317,7 @@ window.addEventListener("focus",function(){window.cnTheme()});
       box.innerHTML = standTable(el, d, kind, S);
       const q2 = $("[data-q]", box), f = () => { const v = q2.value.trim().toLowerCase(); $$(".sa-r", box).forEach(tr => { tr.style.display = !v || tr.dataset.n.indexOf(v) >= 0 ? "" : "none"; }); };
       q2.value = keep; q2.oninput = f; if (keep) f();
+      $$(".sa-n b", box).forEach(b => { b.onclick = e => { e.stopPropagation(); const r = b.closest(".sa-r"); if (r && window.chessnetPlayerCard) window.chessnetPlayerCard(r.dataset.n); }; });
       $$(".sa-r", box).forEach(tr => { tr.onclick = () => playerSheet(el, d, kind, d.rows.map(nmOf).find(n => n.toLowerCase() === tr.dataset.n) || tr.dataset.n, S); });
     };
     const bind = box => $$(".bd-r", box).forEach(b => { b.onclick = () => {
@@ -21874,7 +22022,7 @@ html.cn-nohome #home:not(:has(#nl-home))::before{display:none}
 <script id="cn-autoupdate">
 // ===== AUTO UPDATE: every upload reaches the app by itself =====
 (function () {
-  var BUILD = "r24-20261231-2300", busy = false, T0 = Date.now(), hiddenAt = 0;
+  var BUILD = "r25-20270101-1500", busy = false, T0 = Date.now(), hiddenAt = 0;
   // A reload is only allowed in the first seconds after opening, or after the app was away for 30 s+.
   function calm() {
     try {
